@@ -33,8 +33,9 @@
   .muted { color: var(--muted); font-size: 0.85rem; }
   .search { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
     background: var(--surface); color: var(--text); font-size: 0.9rem; margin-bottom: 12px; }
-  input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
-    background: var(--surface); color: var(--text); font-size: 0.92rem; margin-bottom: 10px; }
+  input, textarea, select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: 0.92rem; margin-bottom: 10px; font-family: inherit; }
+  textarea { resize: vertical; min-height: 64px; }
   label { display: block; font-size: 0.8rem; color: var(--muted); margin: 6px 0 4px; }
   .btn-primary { width: 100%; padding: 11px; border-radius: 8px; border: none; background: #282828; color: #F4F1EA; font-size: 0.92rem; cursor: pointer; }
   .btn-secondary { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid var(--border); background: none; color: var(--muted); font-size: 0.9rem; cursor: pointer; }
@@ -47,6 +48,16 @@
   .empty { text-align: center; color: var(--muted); padding: 30px 10px; font-size: 0.88rem; }
   .error { color: #b3472b; font-size: 0.82rem; margin: -4px 0 8px; }
   .badge { display: inline-block; font-size: 0.72rem; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+  .badge.live { color: #b3472b; border-color: #b3472b; }
+  .quick-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .quick-actions .pill-btn { flex: 1; min-width: 90px; text-align: center; }
+  .hist-item { padding: 10px 0; border-bottom: 1px solid var(--border); cursor: default; }
+  .hist-item:last-child { border-bottom: none; }
+  .hist-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .hist-canal { font-weight: 600; font-size: 0.88rem; }
+  .hist-when { color: var(--muted); font-size: 0.76rem; margin-top: 1px; }
+  .hist-obs { font-size: 0.82rem; margin-top: 6px; }
+  .hist-item.clickable { cursor: pointer; }
   .bottomnav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--border);
     display: flex; z-index: 9; padding-bottom: env(safe-area-inset-bottom, 0px); }
   .bottomnav button { flex: 1; border: none; background: none; padding: 10px 2px 8px; color: var(--muted); font-size: 0.68rem; cursor: pointer; }
@@ -57,11 +68,14 @@
   .sheet-backdrop.open { display: block; }
   .sheet { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); max-width: 480px; margin: 0 auto;
     border-radius: 16px 16px 0 0; padding: 10px 18px calc(20px + env(safe-area-inset-bottom, 0px));
-    transform: translateY(100%); transition: transform 0.2s ease; z-index: 21; }
+    transform: translateY(100%); transition: transform 0.2s ease; z-index: 21; max-height: 80vh; overflow-y: auto; }
   .sheet.open { transform: translateY(0); }
   .sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 6px auto 14px; }
   .sheet-actions { display: flex; gap: 10px; margin-top: 18px; }
   .sheet-actions > * { flex: 1; }
+  .choice-group { display: flex; gap: 8px; margin-bottom: 10px; }
+  .choice-group button { flex: 1; padding: 9px; border-radius: 8px; border: 1px solid var(--border); background: none; color: var(--muted); font-size: 0.85rem; cursor: pointer; }
+  .choice-group button.selected { background: #282828; color: #F4F1EA; border-color: #282828; }
 </style>
 </head>
 <body>
@@ -82,6 +96,12 @@
   </div>
 </div>
 
+<div class="sheet-backdrop" id="sheet2-backdrop"></div>
+<div class="sheet" id="sheet2">
+  <div class="sheet-handle"></div>
+  <div id="sheet2-body"></div>
+</div>
+
 <script>
   const SUPABASE_URL = 'https://xfkyxssykcbduwdcceuj.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_eheIlyQJkB692tUzEYIqow_t1nw9sWv';
@@ -89,6 +109,8 @@
   const app = document.getElementById('app');
   const sheet = document.getElementById('sheet');
   const backdrop = document.getElementById('sheet-backdrop');
+  const sheet2 = document.getElementById('sheet2');
+  const sheet2Backdrop = document.getElementById('sheet2-backdrop');
 
   try {
     const saved = localStorage.getItem('gv-theme');
@@ -98,13 +120,25 @@
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
+  function formatWhen(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' +
+           d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+  function formatDuracao(inicio, fim) {
+    const mins = Math.max(0, Math.round((new Date(fim) - new Date(inicio)) / 60000));
+    if (mins < 60) return mins + 'min';
+    return Math.floor(mins / 60) + 'h ' + (mins % 60) + 'min';
+  }
 
   let session = null;
   let fornecedores = [];
+  let interacoes = []; // do fornecedor aberto no perfil
   let current = 'inicio';
   let authMode = 'login';
   let search = '';
-  let openFornecedorId = null; // quando preenchido, mostra o perfil em vez da lista
+  let openFornecedorId = null;
 
   function renderAuth() {
     app.innerHTML = `
@@ -184,11 +218,18 @@
     if (!error) { fornecedores = data; renderView(); }
   }
 
+  async function loadInteracoes(fornecedorId) {
+    const { data, error } = await sb.from('interacoes').select('*')
+      .eq('fornecedor_id', fornecedorId).order('criado_em', { ascending: false });
+    if (!error) { interacoes = data; renderView(); }
+  }
+
   async function toggleAtivo(id, ativo) {
     const { error } = await sb.from('fornecedores').update({ ativo: !ativo }).eq('id', id);
     if (error) alert('Não consegui salvar agora.'); else loadFornecedores();
   }
 
+  // ---------- sheet 1: novo fornecedor ----------
   function openSheet() {
     document.getElementById('sheet-error').style.display = 'none';
     sheet.classList.add('open'); backdrop.classList.add('open');
@@ -217,6 +258,115 @@
     }
   };
 
+  // ---------- sheet 2: contato / negociação / fechar visita ----------
+  function closeSheet2() {
+    sheet2.classList.remove('open'); sheet2Backdrop.classList.remove('open');
+  }
+  sheet2Backdrop.onclick = closeSheet2;
+
+  const ESTADOS = [
+    { v: 'aberta', l: 'Aberta' },
+    { v: 'aguardando_resposta', l: 'Aguardando resposta' },
+    { v: 'encerrada_com_compra', l: 'Encerrada com compra' },
+    { v: 'encerrada_sem_compra', l: 'Encerrada sem compra' },
+    { v: 'adiada', l: 'Adiada' }
+  ];
+  function estadoLabel(v) { return (ESTADOS.find(e => e.v === v) || {}).l || v; }
+
+  function openContatoSheet(canal, fornecedorId, existing) {
+    const isEdit = !!existing;
+    const body = document.getElementById('sheet2-body');
+    body.innerHTML = `
+      <strong>${isEdit ? 'Editar' : (canal === 'whatsapp' ? 'Novo contato — WhatsApp' : 'Novo contato — Ligação')}</strong>
+      <div id="s2-error" class="error" style="display:none"></div>
+      <label>Estado da negociação</label>
+      <select id="s2-estado">
+        ${ESTADOS.map(e => `<option value="${e.v}">${e.l}</option>`).join('')}
+      </select>
+      <label>Observação</label>
+      <textarea id="s2-obs" placeholder="Ex.: pediu tabela nova, prometeu responder até sexta..."></textarea>
+      <div class="sheet-actions">
+        <button class="btn-secondary" id="s2-cancel">Cancelar</button>
+        <button class="btn-primary" id="s2-save">Salvar</button>
+      </div>`;
+    document.getElementById('s2-estado').value = existing ? existing.estado : 'aberta';
+    document.getElementById('s2-obs').value = existing ? (existing.observacao || '') : '';
+    document.getElementById('s2-cancel').onclick = closeSheet2;
+    document.getElementById('s2-save').onclick = async () => {
+      const estado = document.getElementById('s2-estado').value;
+      const observacao = document.getElementById('s2-obs').value.trim() || null;
+      let error;
+      if (isEdit) {
+        ({ error } = await sb.from('interacoes').update({ estado, observacao }).eq('id', existing.id));
+      } else {
+        ({ error } = await sb.from('interacoes').insert({
+          fornecedor_id: fornecedorId, user_id: session.user.id, canal, estado, observacao
+        }));
+      }
+      if (error) {
+        document.getElementById('s2-error').textContent = 'Não consegui salvar: ' + error.message;
+        document.getElementById('s2-error').style.display = 'block';
+      } else {
+        closeSheet2();
+        loadInteracoes(fornecedorId);
+      }
+    };
+    sheet2.classList.add('open'); sheet2Backdrop.classList.add('open');
+  }
+
+  function openFecharVisitaSheet(visita) {
+    const body = document.getElementById('sheet2-body');
+    let houveCompra = null;
+    body.innerHTML = `
+      <strong>Registrar saída</strong>
+      <div id="s2-error" class="error" style="display:none"></div>
+      <label>Houve compra?</label>
+      <div class="choice-group">
+        <button type="button" data-v="true">Sim</button>
+        <button type="button" data-v="false">Não</button>
+      </div>
+      <label>Observação</label>
+      <textarea id="s2-obs" placeholder="Ex.: negociou desconto, ficou de enviar tabela..."></textarea>
+      <div class="sheet-actions">
+        <button class="btn-secondary" id="s2-cancel">Cancelar</button>
+        <button class="btn-primary" id="s2-save">Salvar</button>
+      </div>`;
+    body.querySelectorAll('.choice-group button').forEach(b => {
+      b.onclick = () => {
+        houveCompra = b.dataset.v === 'true';
+        body.querySelectorAll('.choice-group button').forEach(x => x.classList.toggle('selected', x === b));
+      };
+    });
+    document.getElementById('s2-cancel').onclick = closeSheet2;
+    document.getElementById('s2-save').onclick = async () => {
+      if (houveCompra === null) {
+        document.getElementById('s2-error').textContent = 'Toque em Sim ou Não.';
+        document.getElementById('s2-error').style.display = 'block';
+        return;
+      }
+      const observacao = document.getElementById('s2-obs').value.trim() || null;
+      const { error } = await sb.from('interacoes').update({
+        saida: new Date().toISOString(), houve_compra: houveCompra, observacao
+      }).eq('id', visita.id);
+      if (error) {
+        document.getElementById('s2-error').textContent = 'Não consegui salvar: ' + error.message;
+        document.getElementById('s2-error').style.display = 'block';
+      } else {
+        closeSheet2();
+        loadInteracoes(visita.fornecedor_id);
+      }
+    };
+    sheet2.classList.add('open'); sheet2Backdrop.classList.add('open');
+  }
+
+  async function registrarChegada(fornecedorId) {
+    const { error } = await sb.from('interacoes').insert({
+      fornecedor_id: fornecedorId, user_id: session.user.id, canal: 'presencial', chegada: new Date().toISOString()
+    });
+    if (error) alert('Não consegui registrar a chegada.'); else loadInteracoes(fornecedorId);
+  }
+
+  // ---------- navegação principal ----------
   function renderView() {
     const title = document.getElementById('page-title');
     const backBtn = document.getElementById('back-btn');
@@ -235,7 +385,7 @@
     document.querySelectorAll('.bottomnav button').forEach(b => b.classList.toggle('active', b.dataset.view === current));
 
     if (current === 'inicio') {
-      view.innerHTML = `<div class="card"><strong>Fase 2 — fornecedores</strong><p class="muted">Conectado ao Supabase. ${fornecedores.length} fornecedores, ${fornecedores.filter(f=>f.ativo).length} ativos.</p></div>`;
+      view.innerHTML = `<div class="card"><strong>Fase 3 — visitas e contatos</strong><p class="muted">Conectado ao Supabase. ${fornecedores.length} fornecedores, ${fornecedores.filter(f=>f.ativo).length} ativos.</p></div>`;
     } else if (current === 'fornecedores') {
       const term = search.trim().toLowerCase();
       const filtered = fornecedores.filter(f =>
@@ -257,8 +407,8 @@
       };
       view.querySelectorAll('[data-open]').forEach(row => {
         row.onclick = (e) => {
-          if (e.target.closest('[data-id]')) return; // clique foi no botão ativar/desativar
-          openFornecedorId = row.dataset.open; renderView();
+          if (e.target.closest('[data-id]')) return;
+          openFornecedorId = row.dataset.open; loadInteracoes(openFornecedorId); renderView();
         };
       });
       view.querySelectorAll('[data-id]').forEach(btn => {
@@ -276,6 +426,35 @@
     nav.style.display = 'none';
     fab.style.display = 'none';
     title.textContent = f.nome;
+
+    const visitaAberta = interacoes.find(i => i.canal === 'presencial' && !i.saida);
+
+    const histHtml = interacoes.length ? interacoes.map(i => {
+      if (i.canal === 'presencial') {
+        const emAndamento = !i.saida;
+        const quando = formatWhen(i.chegada);
+        const statusTxt = emAndamento ? 'Em andamento' : formatDuracao(i.chegada, i.saida) +
+          (i.houve_compra === null ? '' : (i.houve_compra ? ' · com compra' : ' · sem compra'));
+        return `
+          <div class="hist-item">
+            <div class="hist-top">
+              <div><div class="hist-canal">Visita</div><div class="hist-when">${quando}</div></div>
+              <span class="badge ${emAndamento ? 'live' : ''}">${statusTxt}</span>
+            </div>
+            ${i.observacao ? `<div class="hist-obs muted">${escapeHtml(i.observacao)}</div>` : ''}
+          </div>`;
+      }
+      const canalLabel = i.canal === 'whatsapp' ? 'WhatsApp' : 'Ligação';
+      return `
+        <div class="hist-item clickable" data-edit="${i.id}">
+          <div class="hist-top">
+            <div><div class="hist-canal">${canalLabel}</div><div class="hist-when">${formatWhen(i.criado_em)}</div></div>
+            <span class="badge">${estadoLabel(i.estado)}</span>
+          </div>
+          ${i.observacao ? `<div class="hist-obs muted">${escapeHtml(i.observacao)}</div>` : ''}
+        </div>`;
+    }).join('') : '<div class="empty">Ainda sem visitas, contatos ou cotações registrados.</div>';
+
     view.innerHTML = `
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:flex-start">
@@ -288,10 +467,33 @@
         <button class="pill-btn" id="profile-toggle" style="margin-top:14px">${f.ativo ? 'Desativar fornecedor' : 'Reativar fornecedor'}</button>
       </div>
       <div class="card">
+        <strong>Registrar contato</strong>
+        <div class="quick-actions">
+          ${visitaAberta
+            ? `<button class="pill-btn" id="act-saida">Registrar saída</button>`
+            : `<button class="pill-btn" id="act-visita">Visita chegou agora</button>`}
+          <button class="pill-btn" id="act-whatsapp">WhatsApp</button>
+          <button class="pill-btn" id="act-ligacao">Ligação</button>
+        </div>
+      </div>
+      <div class="card">
         <strong>Histórico</strong>
-        <div class="empty" style="padding:18px 0 4px">Ainda sem visitas, contatos ou cotações registrados.<br>Essa parte chega na Fase 3.</div>
+        <div style="margin-top:8px">${histHtml}</div>
       </div>`;
     document.getElementById('profile-toggle').onclick = () => toggleAtivo(f.id, f.ativo);
+    if (visitaAberta) {
+      document.getElementById('act-saida').onclick = () => openFecharVisitaSheet(visitaAberta);
+    } else {
+      document.getElementById('act-visita').onclick = () => registrarChegada(f.id);
+    }
+    document.getElementById('act-whatsapp').onclick = () => openContatoSheet('whatsapp', f.id, null);
+    document.getElementById('act-ligacao').onclick = () => openContatoSheet('ligacao', f.id, null);
+    view.querySelectorAll('[data-edit]').forEach(el => {
+      el.onclick = () => {
+        const item = interacoes.find(i => i.id === el.dataset.edit);
+        if (item) openContatoSheet(item.canal, f.id, item);
+      };
+    });
   }
 
   sb.auth.onAuthStateChange((_event, s) => {
