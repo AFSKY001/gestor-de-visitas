@@ -106,6 +106,7 @@
   const hoje = () => ymd(new Date());
   function addDias(n) { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); }
   const diaDe = x => ymd(new Date(x));
+  const DIAS_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
   function fmtData(x) {
     if (!x) return '';
     const d = /^\d{4}-\d{2}-\d{2}$/.test(x) ? new Date(x + 'T12:00:00') : new Date(x);
@@ -150,6 +151,8 @@
   let search = '', buscaInicio = '', openFornecedorId = null, loadError = null;
   let histFiltro = { tipo: 'todos', dias: 0 };
   let fornecedores = [], agenda = [], pendencias = [];
+  let historico = { visitas: [], entregas: [] };
+  let decisoesHoje = [];
   let profile = emptyProfile();
   let pickerCb = null, dirty = false;
 
@@ -171,6 +174,16 @@
     const { data, error } = await sb.from('pendencias').select('*').order('criado_em', { ascending: false });
     if (error) throw error; pendencias = data;
   }
+  async function loadHistorico() {
+    const [v, e, d] = await Promise.all([
+      sb.from('interacoes').select('id,fornecedor_id,chegada,saida,houve_compra').eq('canal', 'presencial').not('chegada', 'is', null).order('chegada'),
+      sb.from('entregas').select('fornecedor_id,chegada,previsao').order('chegada'),
+      sb.from('decisoes_agenda').select('*').eq('data_referencia', hoje())
+    ]);
+    for (const r of [v, e, d]) if (r.error) throw r.error;
+    historico = { visitas: v.data, entregas: e.data };
+    decisoesHoje = d.data;
+  }
   async function loadProfile(fid) {
     const [a, b, c, d] = await Promise.all([
       sb.from('interacoes').select('*').eq('fornecedor_id', fid).order('criado_em', { ascending: false }),
@@ -184,16 +197,79 @@
 
   async function refresh() {
     try {
-      if (current === 'inicio') await Promise.all([loadFornecedores(), loadAgenda(), loadPendencias()]);
+      if (current === 'inicio') await Promise.all([loadFornecedores(), loadAgenda(), loadPendencias(), loadHistorico()]);
       else if (current === 'fornecedores') {
         await loadFornecedores();
-        if (openFornecedorId) await Promise.all([loadProfile(openFornecedorId), loadPendencias()]);
+        if (openFornecedorId) await Promise.all([loadProfile(openFornecedorId), loadPendencias(), loadHistorico()]);
       }
-      else if (current === 'agenda') await Promise.all([loadFornecedores(), loadAgenda()]);
+      else if (current === 'agenda') await Promise.all([loadFornecedores(), loadAgenda(), loadHistorico()]);
       else if (current === 'pendencias') await Promise.all([loadFornecedores(), loadPendencias()]);
       loadError = null;
     } catch (e) { loadError = e; }
     render();
+  }
+
+  // ---------- aprendizado a partir do histórico (sem IA; só contagens) ----------
+  // Só aparece padrão com 3 ou mais registros. Mudança de dia só é sugerida
+  // quando as 3 últimas visitas caem no mesmo dia diferente do habitual.
+  function padroesVisitas(fid) {
+    const vs = historico.visitas.filter(v => v.fornecedor_id === fid);
+    const n = vs.length;
+    if (n < 3) return { n, poucos: true, habitual: null, mudouPara: null, freq90: 0 };
+    const dias = vs.map(v => new Date(v.chegada).getDay());
+    const cont = [0, 0, 0, 0, 0, 0, 0];
+    dias.forEach(d => cont[d]++);
+    const top = cont.indexOf(Math.max(...cont));
+    const share = cont[top] / n;
+    const habitual = share >= 0.5 ? top : null;
+    const datas = [...new Set(vs.map(v => diaDe(v.chegada)))].sort();
+    let intervalo = null;
+    if (datas.length >= 2) {
+      const difs = [];
+      for (let i = 1; i < datas.length; i++) difs.push((new Date(datas[i]) - new Date(datas[i - 1])) / 864e5);
+      intervalo = Math.round(difs.reduce((a, b) => a + b, 0) / difs.length);
+    }
+    const mins = vs.map(v => { const d = new Date(v.chegada); return d.getHours() * 60 + d.getMinutes(); }).sort((a, b) => a - b);
+    const med = mins[Math.floor(mins.length / 2)];
+    const ult3 = dias.slice(-3);
+    const mudouPara = habitual !== null && ult3.every(d => d === ult3[0]) && ult3[0] !== habitual ? ult3[0] : null;
+    const corte = Date.now() - 90 * 864e5;
+    const freq90 = vs.filter(v => new Date(v.chegada) >= corte).length;
+    const ultima = vs[n - 1].chegada;
+    return {
+      n, poucos: false, habitual, share, intervalo, mudouPara, freq90, ultima,
+      horario: pad(Math.floor(med / 60)) + ':' + pad(med % 60)
+    };
+  }
+  function padroesEntregas(fid) {
+    const es = historico.entregas.filter(e => e.fornecedor_id === fid);
+    const n = es.length;
+    const atrasadas = es.filter(e => classificaEntrega(e) === 'Atrasada').length;
+    if (n < 3) return { n, habitual: null, atrasadas };
+    const cont = [0, 0, 0, 0, 0, 0, 0];
+    es.forEach(e => cont[new Date(e.chegada).getDay()]++);
+    const top = cont.indexOf(Math.max(...cont));
+    return { n, habitual: cont[top] / n >= 0.5 ? top : null, atrasadas };
+  }
+  // Fornecedores no dia habitual de visita que ainda não têm nada para hoje.
+  function sugeridosHoje() {
+    const t = hoje(), wd = new Date().getDay();
+    return fornecedores.filter(f => f.ativo).filter(f => {
+      const p = padroesVisitas(f.id);
+      return p.habitual === wd
+        && !agenda.some(a => a.fornecedor_id === f.id && diaDe(a.programada_para) === t)
+        && !historico.visitas.some(v => v.fornecedor_id === f.id && diaDe(v.chegada) === t)
+        && !decisoesHoje.some(d => d.fornecedor_id === f.id);
+    });
+  }
+  function atrasados() {
+    const t = Date.now();
+    return fornecedores.filter(f => f.ativo).map(f => ({ f, p: padroesVisitas(f.id) }))
+      .filter(({ p }) => p.intervalo && p.ultima && (t - new Date(p.ultima)) / 864e5 > p.intervalo * 1.5)
+      .map(({ f, p }) => ({ f, dias: Math.round((t - new Date(p.ultima)) / 864e5), intervalo: p.intervalo }));
+  }
+  function mudancas() {
+    return fornecedores.filter(f => f.ativo).map(f => ({ f, p: padroesVisitas(f.id) })).filter(x => x.p.mudouPara !== null);
   }
 
   // ---------- telas de autenticação ----------
@@ -294,7 +370,7 @@
     if (n) { n.focus(); n.setSelectionRange(pos, pos); }
   }
 
-  // ---------- Início ----------
+  // ---------- sugestões da agenda ----------
   function rowAgenda(a) {
     return `<div class="row">
       <div class="row-main"><div class="row-title">${esc(nomeForn(a.fornecedor_id))}</div>
@@ -304,6 +380,25 @@
         <button class="pill-btn" data-act="agenda-remover" data-id="${a.id}">Remover</button>
       </div></div>`;
   }
+  function blocoSugestoes() {
+    const s = sugeridosHoje();
+    if (!s.length) return `<div class="empty">Nenhum fornecedor costuma vir hoje sem visita já marcada.</div>`;
+    return s.map(f => {
+      const p = padroesVisitas(f.id);
+      return `<div class="row">
+        <div class="row-main">
+          <div class="row-title">${esc(f.nome)}</div>
+          <div class="row-sub">Costuma vir às ${esc(DIAS_SEMANA[p.habitual])}s · ${p.n} visitas registradas · horário habitual ${p.horario}</div>
+        </div>
+        <div class="row-actions">
+          <button class="pill-btn" data-act="dec-comprar" data-id="${f.id}">Comprar</button>
+          <button class="pill-btn" data-act="dec-adiar" data-id="${f.id}">Adiar</button>
+          <button class="pill-btn" data-act="dec-nao" data-id="${f.id}">Não precisa</button>
+        </div></div>`;
+    }).join('') + `<p class="muted" style="margin:8px 4px 0">Sugestão pelo dia habitual. "Não precisa" não altera a frequência de visitas.</p>`;
+  }
+
+  // ---------- Início ----------
   function renderInicio(view) {
     const t = hoje(), lim = addDias(3);
     const abertas = pendencias.filter(p => p.estado === 'pendente');
@@ -313,6 +408,10 @@
     const alertas = [];
     if (vencidas) alertas.push(`${vencidas} pendência(s) vencida(s)`);
     if (proximas) alertas.push(`${proximas} pendência(s) vencendo nos próximos 3 dias`);
+    const atr = atrasados();
+    if (atr.length) alertas.push(`${atr.length} fornecedor(es) fora do intervalo habitual de visita`);
+    const mud = mudancas();
+    if (mud.length) alertas.push(`${mud.length} fornecedor(es) com sinal de mudança de dia`);
     const termo = buscaInicio.trim().toLowerCase();
     const achados = termo ? fornecedores.filter(f => f.nome.toLowerCase().includes(termo) || (f.razao_social || '').toLowerCase().includes(termo)).slice(0, 6) : [];
     view.innerHTML = `
@@ -330,6 +429,16 @@
       </div>
       <div class="section-title">Visitas de hoje</div>
       <div class="card">${hojeAg.map(rowAgenda).join('') || '<div class="empty">Nenhuma visita programada para hoje.</div>'}</div>
+      <div class="section-title">Costumam vir hoje</div>
+      <div class="card">${blocoSugestoes()}</div>
+      ${atr.length ? `<div class="section-title">Fora do intervalo habitual</div>
+        <div class="card">${atr.map(x => `<div class="row" data-act="open-forn" data-id="${x.f.id}" style="cursor:pointer">
+          <div class="row-main"><div class="row-title">${esc(x.f.nome)}</div>
+          <div class="row-sub warn">Última visita há ${x.dias} dias · costuma voltar a cada ~${x.intervalo}</div></div></div>`).join('')}</div>` : ''}
+      ${mud.length ? `<div class="section-title">Possível mudança de dia</div>
+        <div class="card">${mud.map(x => `<div class="row" data-act="open-forn" data-id="${x.f.id}" style="cursor:pointer">
+          <div class="row-main"><div class="row-title">${esc(x.f.nome)}</div>
+          <div class="row-sub">As últimas 3 visitas foram às ${esc(DIAS_SEMANA[x.p.mudouPara])}s. Abra o perfil para confirmar.</div></div></div>`).join('')}</div>` : ''}
       <div class="section-title">Busca rápida</div>
       <input class="search" data-input="busca-inicio" placeholder="Nome ou razão social" value="${esc(buscaInicio)}">
       ${termo ? `<div class="card">${achados.map(f => `<div class="forn-item" data-act="open-forn" data-id="${f.id}">
@@ -394,6 +503,28 @@
     }
     return '';
   }
+  function cardPadrao(fid) {
+    const p = padroesVisitas(fid), e = padroesEntregas(fid);
+    let linhas = '';
+    if (p.poucos) {
+      linhas += `<div class="muted">Ainda há ${p.n} visita(s) registrada(s). O padrão aparece a partir de 3.</div>`;
+    } else {
+      linhas += `<div class="row-sub">${p.habitual !== null ? `Dia habitual: ${esc(DIAS_SEMANA[p.habitual])} (${Math.round(p.share * 100)}% das visitas)` : 'Ainda sem dia habitual claro'}</div>
+        <div class="row-sub">Horário habitual de chegada: ${p.horario}</div>
+        <div class="row-sub">${p.intervalo ? `Intervalo médio: ~${p.intervalo} dias` : 'Intervalo médio: ainda sem dados'} · visitas nos últimos 90 dias: ${p.freq90}</div>`;
+      if (p.mudouPara !== null) {
+        linhas += `<div class="row-sub warn" style="margin-top:8px">As últimas 3 visitas foram às ${esc(DIAS_SEMANA[p.mudouPara])}s, diferente do dia habitual. Isso parece uma mudança consistente.</div>
+          <button class="pill-btn" style="margin-top:6px" data-act="mudanca-confirmar" data-id="${fid}" data-dia="${esc(DIAS_SEMANA[p.mudouPara])}">Registrar mudança de dia</button>`;
+      }
+    }
+    if (e.n >= 3) {
+      linhas += `<div class="row-sub" style="margin-top:8px">Entregas: ${e.habitual !== null ? 'costumam chegar às ' + esc(DIAS_SEMANA[e.habitual]) + 's' : 'sem dia habitual claro'} · ${e.atrasadas} atrasada(s) de ${e.n}</div>`;
+    }
+    return `<div class="card">
+      <strong>Padrão aprendido</strong>
+      <div class="muted" style="font-size:.76rem; margin:2px 0 6px">Calculado pelo histórico. É uma estimativa, não uma certeza.</div>
+      ${linhas}</div>`;
+  }
 
   function renderProfile(view) {
     const f = fornById(openFornecedorId);
@@ -415,6 +546,7 @@
         </div>
         <button class="pill-btn" style="margin-top:12px" data-act="toggle-forn" data-id="${f.id}" data-ativo="${f.ativo}">${f.ativo ? 'Desativar fornecedor' : 'Reativar fornecedor'}</button>
       </div>
+      ${cardPadrao(f.id)}
       <div class="section-title">Registrar</div>
       <div class="quick-grid">
         ${visitaAberta
@@ -452,12 +584,13 @@
   // ---------- Agenda ----------
   function renderAgenda(view) {
     const t = hoje();
-    const atrasadas = agenda.filter(a => diaDe(a.programada_para) < t);
+    const atrasadasAg = agenda.filter(a => diaDe(a.programada_para) < t);
     const hojeL = agenda.filter(a => diaDe(a.programada_para) === t);
     const futuras = agenda.filter(a => diaDe(a.programada_para) > t);
     const bloco = (titulo, lista, vazio) => `<div class="section-title">${titulo}</div>
       <div class="card">${lista.map(rowAgenda).join('') || `<div class="empty">${vazio}</div>`}</div>`;
-    view.innerHTML = bloco('Chegada não registrada', atrasadas, 'Nenhuma visita aguardando registro.')
+    view.innerHTML = `<div class="section-title">Costumam vir hoje</div><div class="card">${blocoSugestoes()}</div>`
+      + bloco('Chegada não registrada', atrasadasAg, 'Nenhuma visita aguardando registro.')
       + bloco('Hoje', hojeL, 'Nenhuma visita programada para hoje.')
       + bloco('Próximas', futuras, 'Nenhuma visita futura programada.')
       + `<p class="muted" style="margin:12px 4px">Toque em + para agendar uma visita.</p>`;
@@ -615,6 +748,21 @@
     });
   }
 
+  function openAdiar(fid) {
+    const amanha = addDias(1);
+    openSheet2(`<strong>Adiar visita</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="d-data">Nova data</label>
+      <input type="date" id="d-data" value="${amanha}" min="${amanha}">
+      ${actionsHtml('Adiar')}`, body => {
+      body.querySelector('#s2-save').onclick = async () => {
+        const nova = body.querySelector('#d-data').value;
+        if (!nova) return showErr(body, 'Escolha a nova data.');
+        closeSheet2(true);
+        await decidir(fid, 'adiar', nova);
+      };
+    });
+  }
+
   function openCondicao(fid) {
     openSheet2(`<strong>Nova condição comercial</strong><div class="err" id="s2-err" style="display:none"></div>
       <label for="k-tipo">Tipo</label><select id="k-tipo">${opts(TIPOS_COND, 'desconto')}</select>
@@ -708,6 +856,30 @@
     openFornecedorId = fid; current = 'fornecedores';
     refresh();
   }
+  // Decisão sobre a sugestão de hoje. "nao_precisa" não vira visita e não mexe na frequência.
+  async function decidir(fid, decisao, novaData = null) {
+    const { error: e1 } = await sb.from('decisoes_agenda').upsert(
+      { user_id: session.user.id, fornecedor_id: fid, data_referencia: hoje(), decisao, nova_data: novaData },
+      { onConflict: 'user_id,fornecedor_id,data_referencia' });
+    if (e1) return alert('Não consegui salvar a decisão. Tente de novo.');
+    if (decisao === 'comprar') {
+      const { error } = await sb.from('interacoes').insert({ fornecedor_id: fid, user_id: session.user.id, canal: 'presencial', programada_para: new Date().toISOString() });
+      if (error) alert('Decisão salva, mas não consegui agendar a visita. Agende pela Agenda.');
+    }
+    if (decisao === 'adiar' && novaData) {
+      const { error } = await sb.from('interacoes').insert({ fornecedor_id: fid, user_id: session.user.id, canal: 'presencial', programada_para: new Date(novaData + 'T09:00').toISOString() });
+      if (error) alert('Decisão salva, mas não consegui agendar a nova data. Agende pela Agenda.');
+    }
+    refresh();
+  }
+  async function confirmarMudanca(fid, dia) {
+    const { error } = await sb.from('ocorrencias').insert({
+      fornecedor_id: fid, user_id: session.user.id, categoria: 'mudou_dia_habitual',
+      observacao: 'Confirmado: passou a vir às ' + dia + 's'
+    });
+    if (error) return alert('Não consegui registrar a mudança. Tente de novo.');
+    refresh();
+  }
   async function agendaChegou(id) {
     const { error } = await sb.from('interacoes').update({ chegada: new Date().toISOString() }).eq('id', id).is('chegada', null);
     if (error) return alert('Não consegui registrar a chegada. Tente de novo.');
@@ -773,6 +945,10 @@
       case 'ocorr-nova': return openOcorrencia(id);
       case 'entrega-nova': return openEntrega(id);
       case 'agendar-para': return openAgendar(id);
+      case 'dec-comprar': return decidir(id, 'comprar');
+      case 'dec-nao': return decidir(id, 'nao_precisa');
+      case 'dec-adiar': return openAdiar(id);
+      case 'mudanca-confirmar': return confirmarMudanca(id, el.dataset.dia);
       case 'agenda-chegou': return agendaChegou(id);
       case 'agenda-remover': return agendaRemover(id);
       case 'pend-nova': return openNovaPendencia(id);
