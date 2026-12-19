@@ -9,14 +9,14 @@
 <style>
   :root {
     --bg: #F4F1EA; --surface: #ffffff; --text: #282828; --muted: #89877F;
-    --accent: #A28B70; --border: #e4e0d6; color-scheme: light;
+    --accent: #A28B70; --border: #e4e0d6; --warn: #b3472b; color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #222320; --surface: #34352F; --text: #F4F1EA; --muted: #A6A49C; --border: #40413a; color-scheme: dark;
+      --bg: #222320; --surface: #34352F; --text: #F4F1EA; --muted: #A6A49C; --border: #40413a; --warn: #e08a6c; color-scheme: dark;
     }
   }
-  :root[data-theme="dark"] { --bg: #222320; --surface: #34352F; --text: #F4F1EA; --muted: #A6A49C; --border: #40413a; color-scheme: dark; }
+  :root[data-theme="dark"] { --bg: #222320; --surface: #34352F; --text: #F4F1EA; --muted: #A6A49C; --border: #40413a; --warn: #e08a6c; color-scheme: dark; }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body { background: var(--bg); color: var(--text); font-family: -apple-system,'Segoe UI',Roboto,sans-serif; }
@@ -26,78 +26,66 @@
   .topbar-left { display: flex; align-items: center; gap: 10px; }
   .topbar h1 { font-size: 1.05rem; font-weight: 600; margin: 0; }
   .back-btn { border: none; background: none; color: var(--text); font-size: 1.1rem; cursor: pointer; padding: 2px 4px; }
-  .theme-btn, .pill-btn { border: 1px solid var(--border); background: none; color: var(--muted);
-    border-radius: 8px; padding: 6px 10px; font-size: 0.75rem; cursor: pointer; white-space: nowrap; }
+  .status-bar { display: none; padding: 8px 18px; font-size: .82rem; color: var(--muted); background: var(--surface); border-bottom: 1px solid var(--border); gap: 8px; justify-content: space-between; align-items: center; }
+  .status-bar.show { display: flex; }
+  .status-bar.err { color: var(--warn); }
   main { flex: 1; overflow-y: auto; padding: 16px 18px 90px; max-width: 480px; margin: 0 auto; width: 100%; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
-  .muted { color: var(--muted); font-size: 0.85rem; }
-  .search { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
-    background: var(--surface); color: var(--text); font-size: 0.9rem; margin-bottom: 12px; }
-  input, textarea, select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
-    background: var(--surface); color: var(--text); font-size: 0.92rem; margin-bottom: 10px; font-family: inherit; }
+  .section-title { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 18px 4px 8px; }
+  .muted { color: var(--muted); font-size: .85rem; }
+  .search { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: .9rem; margin-bottom: 12px; }
+  input, textarea, select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: .92rem; margin-bottom: 10px; font-family: inherit; }
   textarea { resize: vertical; min-height: 64px; }
-  label { display: block; font-size: 0.8rem; color: var(--muted); margin: 6px 0 4px; }
-  .btn-primary { width: 100%; padding: 11px; border-radius: 8px; border: none; background: #282828; color: #F4F1EA; font-size: 0.92rem; cursor: pointer; }
-  .btn-secondary { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid var(--border); background: none; color: var(--muted); font-size: 0.9rem; cursor: pointer; }
-  .link-btn { background: none; border: none; color: var(--accent); font-size: 0.8rem; cursor: pointer; padding: 6px 0; }
-  .forn-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
-  .forn-item:last-child { border-bottom: none; }
-  .forn-name { font-weight: 600; font-size: 0.92rem; }
-  .forn-sub { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+  label { display: block; font-size: .8rem; color: var(--muted); margin: 6px 0 4px; }
+  .btn-primary { width: 100%; padding: 11px; border-radius: 8px; border: none; background: #282828; color: #F4F1EA; font-size: .92rem; cursor: pointer; }
+  .btn-primary:disabled { opacity: .6; cursor: default; }
+  .btn-secondary { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid var(--border); background: none; color: var(--muted); font-size: .9rem; cursor: pointer; }
+  .link-btn { background: none; border: none; color: var(--accent); font-size: .8rem; cursor: pointer; padding: 6px 0; }
+  .pill-btn { border: 1px solid var(--border); background: none; color: var(--muted); border-radius: 8px; padding: 7px 10px; font-size: .75rem; cursor: pointer; white-space: nowrap; }
+  .theme-btn { border: 1px solid var(--border); background: none; color: var(--muted); border-radius: 8px; padding: 6px 10px; font-size: .75rem; cursor: pointer; }
+  .forn-item, .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .forn-item { cursor: pointer; }
+  .forn-item:last-child, .row:last-child { border-bottom: none; }
+  .row-main { min-width: 0; flex: 1; }
+  .row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .forn-name, .row-title { font-weight: 600; font-size: .92rem; }
+  .forn-sub, .row-sub { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .row-sub.warn { color: var(--warn); }
   .inactive .forn-name { color: var(--muted); text-decoration: line-through; }
-  .empty { text-align: center; color: var(--muted); padding: 30px 10px; font-size: 0.88rem; }
-  .error { color: #b3472b; font-size: 0.82rem; margin: -4px 0 8px; }
-  .badge { display: inline-block; font-size: 0.72rem; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
-  .badge.live { color: #b3472b; border-color: #b3472b; }
-  .quick-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .quick-actions .pill-btn { flex: 1; min-width: 90px; text-align: center; }
-  .hist-item { padding: 10px 0; border-bottom: 1px solid var(--border); cursor: default; }
+  .empty { text-align: center; color: var(--muted); padding: 24px 10px; font-size: .88rem; }
+  .err { color: var(--warn); font-size: .82rem; margin: -4px 0 8px; }
+  .badge { display: inline-block; font-size: .72rem; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+  .badge.live { color: var(--warn); border-color: var(--warn); }
+  .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .quick-grid .pill-btn { padding: 11px 8px; font-size: .8rem; text-align: center; }
+  .hist-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
   .hist-item:last-child { border-bottom: none; }
+  .hist-item[data-act] { cursor: pointer; }
   .hist-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .hist-canal { font-weight: 600; font-size: 0.88rem; }
-  .hist-when { color: var(--muted); font-size: 0.76rem; margin-top: 1px; }
-  .hist-obs { font-size: 0.82rem; margin-top: 6px; }
-  .hist-item.clickable { cursor: pointer; }
-  .bottomnav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--border);
-    display: flex; z-index: 9; padding-bottom: env(safe-area-inset-bottom, 0px); }
-  .bottomnav button { flex: 1; border: none; background: none; padding: 10px 2px 8px; color: var(--muted); font-size: 0.68rem; cursor: pointer; }
+  .hist-canal { font-weight: 600; font-size: .88rem; }
+  .hist-when { color: var(--muted); font-size: .76rem; margin-top: 1px; }
+  .hist-obs { font-size: .82rem; margin-top: 6px; }
+  .filters { display: flex; gap: 8px; margin-bottom: 4px; }
+  .filters select { margin: 0; flex: 1; font-size: .85rem; padding: 8px 10px; }
+  .bottomnav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--border); display: flex; z-index: 9; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .bottomnav button { flex: 1; border: none; background: none; padding: 10px 2px 8px; color: var(--muted); font-size: .68rem; cursor: pointer; }
   .bottomnav button.active { color: var(--text); font-weight: 600; }
-  .fab { position: fixed; right: 18px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); background: #282828; color: #F4F1EA;
-    border: none; border-radius: 999px; width: 52px; height: 52px; font-size: 1.4rem; cursor: pointer; z-index: 9; }
-  .sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 20; display: none; }
+  .fab { position: fixed; right: 18px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); background: #282828; color: #F4F1EA; border: none; border-radius: 999px; width: 52px; height: 52px; font-size: 1.4rem; cursor: pointer; z-index: 9; }
+  .sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; display: none; }
   .sheet-backdrop.open { display: block; }
-  .sheet { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); max-width: 480px; margin: 0 auto;
-    border-radius: 16px 16px 0 0; padding: 10px 18px calc(20px + env(safe-area-inset-bottom, 0px));
-    transform: translateY(100%); transition: transform 0.2s ease; z-index: 21; max-height: 80vh; overflow-y: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); max-width: 480px; margin: 0 auto; border-radius: 16px 16px 0 0; padding: 10px 18px calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateY(100%); transition: transform .2s ease; z-index: 21; max-height: 85vh; overflow-y: auto; }
   .sheet.open { transform: translateY(0); }
   .sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 6px auto 14px; }
   .sheet-actions { display: flex; gap: 10px; margin-top: 18px; }
   .sheet-actions > * { flex: 1; }
-  .choice-group { display: flex; gap: 8px; margin-bottom: 10px; }
-  .choice-group button { flex: 1; padding: 9px; border-radius: 8px; border: 1px solid var(--border); background: none; color: var(--muted); font-size: 0.85rem; cursor: pointer; }
-  .choice-group button.selected { background: #282828; color: #F4F1EA; border-color: #282828; }
+  .pick-list { margin-top: 10px; }
+  .pick-item { display: block; width: 100%; text-align: left; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: none; color: var(--text); margin-bottom: 8px; font-size: .92rem; cursor: pointer; }
 </style>
 </head>
 <body>
 <div id="app"></div>
-
-<div class="sheet-backdrop" id="sheet-backdrop"></div>
-<div class="sheet" id="sheet">
-  <div class="sheet-handle"></div>
-  <strong>Novo fornecedor</strong>
-  <div id="sheet-error" class="error" style="display:none"></div>
-  <label for="f-nome">Nome da empresa</label>
-  <input id="f-nome" type="text" placeholder="Ex.: Distribuidora Boa Vista">
-  <label for="f-razao">Razão social</label>
-  <input id="f-razao" type="text" placeholder="Ex.: Boa Vista Comércio Ltda">
-  <div class="sheet-actions">
-    <button class="btn-secondary" id="sheet-cancel">Cancelar</button>
-    <button class="btn-primary" id="sheet-save">Salvar</button>
-  </div>
-</div>
-
-<div class="sheet-backdrop" id="sheet2-backdrop"></div>
-<div class="sheet" id="sheet2">
+<div class="sheet-backdrop" id="sheet2-backdrop" data-act="sheet-close"></div>
+<div class="sheet" id="sheet2" role="dialog" aria-modal="true">
   <div class="sheet-handle"></div>
   <div id="sheet2-body"></div>
 </div>
@@ -106,49 +94,120 @@
   const SUPABASE_URL = 'https://xfkyxssykcbduwdcceuj.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_eheIlyQJkB692tUzEYIqow_t1nw9sWv';
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  const app = document.getElementById('app');
-  const sheet = document.getElementById('sheet');
-  const backdrop = document.getElementById('sheet-backdrop');
-  const sheet2 = document.getElementById('sheet2');
-  const sheet2Backdrop = document.getElementById('sheet2-backdrop');
+  const $ = id => document.getElementById(id);
+  const app = $('app');
 
-  try {
-    const saved = localStorage.getItem('gv-theme');
-    if (saved) document.documentElement.setAttribute('data-theme', saved);
-  } catch (e) {}
+  try { const s = localStorage.getItem('gv-theme'); if (s) document.documentElement.setAttribute('data-theme', s); } catch (e) {}
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // ---------- utilidades ----------
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  const pad = n => String(n).padStart(2, '0');
+  function ymd(d) { d = new Date(d); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  const hoje = () => ymd(new Date());
+  function addDias(n) { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); }
+  const diaDe = x => ymd(new Date(x));
+  function fmtData(x) {
+    if (!x) return '';
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(x) ? new Date(x + 'T12:00:00') : new Date(x);
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
   }
-  function formatWhen(iso) {
-    if (!iso) return '';
-    const d = new Date(iso);
-    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' +
-           d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  function fmtDataHora(x) {
+    if (!x) return '';
+    const d = new Date(x);
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   }
-  function formatDuracao(inicio, fim) {
-    const mins = Math.max(0, Math.round((new Date(fim) - new Date(inicio)) / 60000));
-    if (mins < 60) return mins + 'min';
-    return Math.floor(mins / 60) + 'h ' + (mins % 60) + 'min';
+  function toInputDT(d) { d = new Date(d); return ymd(d) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function fromInputDT(v) { return v ? new Date(v).toISOString() : null; }
+  function duracao(a, b) {
+    const m = Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000));
+    return m < 60 ? m + 'min' : Math.floor(m / 60) + 'h ' + (m % 60) + 'min';
+  }
+  function classificaEntrega(e) {
+    if (!e.previsao) return 'Sem previsão';
+    const c = diaDe(e.chegada), p = diaDe(e.previsao);
+    return c < p ? 'Antecipada' : c > p ? 'Atrasada' : 'No prazo';
   }
 
-  let session = null;
-  let fornecedores = [];
-  let interacoes = []; // do fornecedor aberto no perfil
-  let current = 'inicio';
-  let authMode = 'login';
-  let search = '';
-  let openFornecedorId = null;
+  const ESTADOS = [
+    { v: 'aberta', l: 'Aberta' }, { v: 'aguardando_resposta', l: 'Aguardando resposta' },
+    { v: 'encerrada_com_compra', l: 'Encerrada com compra' }, { v: 'encerrada_sem_compra', l: 'Encerrada sem compra' },
+    { v: 'adiada', l: 'Adiada' }
+  ];
+  const TIPOS_COND = [
+    { v: 'preco_negociado', l: 'Preço negociado' }, { v: 'desconto', l: 'Desconto' }, { v: 'bonificacao', l: 'Bonificação' },
+    { v: 'prazo_pagamento', l: 'Prazo de pagamento' }, { v: 'condicao_especial', l: 'Condição especial' }
+  ];
+  const CAT_OCORR = [
+    { v: 'mudou_dia_habitual', l: 'Mudou o dia habitual' }, { v: 'ofereceu_condicao_especial', l: 'Ofereceu condição especial' }
+  ];
+  const RESPONSAVEIS = [ { v: 'eu', l: 'Eu' }, { v: 'vendedor', l: 'Vendedor' }, { v: 'ambos', l: 'Ambos' } ];
+  const TITLES = { inicio: 'Início', fornecedores: 'Fornecedores', agenda: 'Agenda', pendencias: 'Pendências', relatorios: 'Relatórios' };
+  const label = (lista, v) => (lista.find(x => x.v === v) || {}).l || v;
+  const opts = (lista, sel) => lista.map(x => `<option value="${x.v}" ${x.v === sel ? 'selected' : ''}>${esc(x.l)}</option>`).join('');
 
+  // ---------- estado ----------
+  let session = null, appMounted = false, current = 'inicio', authMode = 'login';
+  let search = '', buscaInicio = '', openFornecedorId = null, loadError = null;
+  let histFiltro = { tipo: 'todos', dias: 0 };
+  let fornecedores = [], agenda = [], pendencias = [];
+  let profile = emptyProfile();
+  let pickerCb = null, dirty = false;
+
+  function emptyProfile() { return { interacoes: [], condicoes: [], ocorrencias: [], entregas: [] }; }
+  const fornById = id => fornecedores.find(f => f.id === id);
+  const nomeForn = id => (fornById(id) || {}).nome || 'Fornecedor removido';
+
+  // ---------- carregamento (erros são lançados e mostrados na barra de status) ----------
+  async function loadFornecedores() {
+    const { data, error } = await sb.from('fornecedores').select('*').order('nome');
+    if (error) throw error; fornecedores = data;
+  }
+  async function loadAgenda() {
+    const { data, error } = await sb.from('interacoes').select('*')
+      .eq('canal', 'presencial').is('chegada', null).not('programada_para', 'is', null).order('programada_para');
+    if (error) throw error; agenda = data;
+  }
+  async function loadPendencias() {
+    const { data, error } = await sb.from('pendencias').select('*').order('criado_em', { ascending: false });
+    if (error) throw error; pendencias = data;
+  }
+  async function loadProfile(fid) {
+    const [a, b, c, d] = await Promise.all([
+      sb.from('interacoes').select('*').eq('fornecedor_id', fid).order('criado_em', { ascending: false }),
+      sb.from('condicoes_comerciais').select('*').eq('fornecedor_id', fid).order('criado_em', { ascending: false }),
+      sb.from('ocorrencias').select('*').eq('fornecedor_id', fid).order('criado_em', { ascending: false }),
+      sb.from('entregas').select('*').eq('fornecedor_id', fid).order('chegada', { ascending: false })
+    ]);
+    for (const r of [a, b, c, d]) if (r.error) throw r.error;
+    profile = { interacoes: a.data, condicoes: b.data, ocorrencias: c.data, entregas: d.data };
+  }
+
+  async function refresh() {
+    try {
+      if (current === 'inicio') await Promise.all([loadFornecedores(), loadAgenda(), loadPendencias()]);
+      else if (current === 'fornecedores') {
+        await loadFornecedores();
+        if (openFornecedorId) await Promise.all([loadProfile(openFornecedorId), loadPendencias()]);
+      }
+      else if (current === 'agenda') await Promise.all([loadFornecedores(), loadAgenda()]);
+      else if (current === 'pendencias') await Promise.all([loadFornecedores(), loadPendencias()]);
+      loadError = null;
+    } catch (e) { loadError = e; }
+    render();
+  }
+
+  // ---------- telas de autenticação ----------
+  function showAuthError(msg) { const el = $('auth-error'); el.textContent = msg; el.style.display = 'block'; }
   function renderAuth() {
+    appMounted = false;
     app.innerHTML = `
       <div class="topbar"><h1>Gestor de Visitas</h1></div>
       <main>
         <div class="card">
           <strong>${authMode === 'login' ? 'Entrar' : 'Criar conta'}</strong>
-          <div id="auth-error" class="error" style="display:none"></div>
-          <label>E-mail</label><input id="a-email" type="email">
-          <label>Senha</label><input id="a-pass" type="password">
+          <div id="auth-error" class="err" style="display:none"></div>
+          <label for="a-email">E-mail</label><input id="a-email" type="email" autocomplete="email">
+          <label for="a-pass">Senha</label><input id="a-pass" type="password" autocomplete="current-password">
           <button class="btn-primary" id="a-submit">${authMode === 'login' ? 'Entrar' : 'Criar conta'}</button>
           <div style="display:flex; justify-content:space-between; margin-top:10px">
             <button class="link-btn" id="a-switch">${authMode === 'login' ? 'Criar conta' : 'Já tenho conta'}</button>
@@ -156,351 +215,597 @@
           </div>
         </div>
       </main>`;
-    document.getElementById('a-switch').onclick = () => { authMode = authMode === 'login' ? 'signup' : 'login'; renderAuth(); };
-    document.getElementById('a-forgot').onclick = async () => {
-      const email = document.getElementById('a-email').value.trim();
+    $('a-switch').onclick = () => { authMode = authMode === 'login' ? 'signup' : 'login'; renderAuth(); };
+    $('a-forgot').onclick = async () => {
+      const email = $('a-email').value.trim();
       if (!email) return showAuthError('Digite seu e-mail primeiro.');
       const { error } = await sb.auth.resetPasswordForEmail(email);
-      showAuthError(error ? error.message : 'E-mail de recuperação enviado.');
+      showAuthError(error ? error.message : 'Enviamos o link de recuperação para o seu e-mail.');
     };
-    document.getElementById('a-submit').onclick = async () => {
-      const email = document.getElementById('a-email').value.trim();
-      const password = document.getElementById('a-pass').value;
+    $('a-submit').onclick = async () => {
+      const email = $('a-email').value.trim(), password = $('a-pass').value;
       if (!email || !password) return showAuthError('Preencha e-mail e senha.');
-      const fn = authMode === 'login' ? sb.auth.signInWithPassword : sb.auth.signUp;
-      const { error } = await fn.call(sb.auth, { email, password });
-      if (error) showAuthError(error.message);
-      else if (authMode === 'signup') showAuthError('Conta criada. Confirme o e-mail, se for pedido, e entre.');
+      const res = authMode === 'login'
+        ? await sb.auth.signInWithPassword({ email, password })
+        : await sb.auth.signUp({ email, password });
+      if (res.error) showAuthError(res.error.message);
+      else if (authMode === 'signup' && !res.data.session) showAuthError('Conta criada. Confirme o e-mail e depois entre.');
     };
   }
-  function showAuthError(msg) {
-    const el = document.getElementById('auth-error');
-    el.textContent = msg; el.style.display = 'block';
-  }
 
-  const titles = { inicio: 'Início', fornecedores: 'Fornecedores', agenda: 'Agenda', pendencias: 'Pendências', relatorios: 'Relatórios' };
-
+  // ---------- estrutura do app ----------
   function renderApp() {
     app.innerHTML = `
       <div class="topbar">
         <div class="topbar-left">
-          <button class="back-btn" id="back-btn" style="display:none">←</button>
+          <button class="back-btn" data-act="back" style="display:none" aria-label="Voltar">←</button>
           <h1 id="page-title">Início</h1>
         </div>
-        <button class="theme-btn" id="theme-toggle">Tema</button>
+        <button class="theme-btn" data-act="theme">Tema</button>
       </div>
+      <div class="status-bar" id="status-bar"></div>
       <main id="view"></main>
-      <button class="fab" id="fab" style="display:none">+</button>
+      <button class="fab" id="fab" data-act="fab" style="display:none" aria-label="Adicionar">+</button>
       <nav class="bottomnav" id="bottomnav">
-        <button data-view="inicio" class="active">Início</button>
-        <button data-view="fornecedores">Fornecedores</button>
-        <button data-view="agenda">Agenda</button>
-        <button data-view="pendencias">Pendências</button>
-        <button data-view="relatorios">Relatórios</button>
+        <button data-nav="inicio">Início</button>
+        <button data-nav="fornecedores">Fornecedores</button>
+        <button data-nav="agenda">Agenda</button>
+        <button data-nav="pendencias">Pendências</button>
+        <button data-nav="relatorios">Relatórios</button>
       </nav>`;
-    document.getElementById('theme-toggle').onclick = () => {
-      const cur = document.documentElement.getAttribute('data-theme');
-      const next = cur === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      try { localStorage.setItem('gv-theme', next); } catch (e) {}
-    };
-    document.querySelectorAll('.bottomnav button').forEach(b => {
-      b.onclick = () => { current = b.dataset.view; openFornecedorId = null; search = ''; renderView(); };
-    });
-    document.getElementById('fab').onclick = openSheet;
-    document.getElementById('back-btn').onclick = () => { openFornecedorId = null; renderView(); };
-    renderView();
-    loadFornecedores();
   }
 
-  async function loadFornecedores() {
-    const { data, error } = await sb.from('fornecedores').select('*').order('nome');
-    if (!error) { fornecedores = data; renderView(); }
-  }
-
-  async function loadInteracoes(fornecedorId) {
-    const { data, error } = await sb.from('interacoes').select('*')
-      .eq('fornecedor_id', fornecedorId).order('criado_em', { ascending: false });
-    if (!error) { interacoes = data; renderView(); }
-  }
-
-  async function toggleAtivo(id, ativo) {
-    const { error } = await sb.from('fornecedores').update({ ativo: !ativo }).eq('id', id);
-    if (error) alert('Não consegui salvar agora.'); else loadFornecedores();
-  }
-
-  // ---------- sheet 1: novo fornecedor ----------
-  function openSheet() {
-    document.getElementById('sheet-error').style.display = 'none';
-    sheet.classList.add('open'); backdrop.classList.add('open');
-  }
-  function closeSheet() {
-    sheet.classList.remove('open'); backdrop.classList.remove('open');
-    document.getElementById('f-nome').value = ''; document.getElementById('f-razao').value = '';
-  }
-  document.getElementById('sheet-cancel').onclick = closeSheet;
-  backdrop.onclick = closeSheet;
-  document.getElementById('sheet-save').onclick = async () => {
-    const nome = document.getElementById('f-nome').value.trim();
-    const razaoSocial = document.getElementById('f-razao').value.trim() || null;
-    if (!nome) {
-      document.getElementById('sheet-error').textContent = 'Informe o nome da empresa.';
-      document.getElementById('sheet-error').style.display = 'block';
-      return;
-    }
-    const { error } = await sb.from('fornecedores').insert({ nome, razao_social: razaoSocial, user_id: session.user.id });
-    if (error) {
-      document.getElementById('sheet-error').textContent = 'Não consegui salvar: ' + error.message;
-      document.getElementById('sheet-error').style.display = 'block';
+  function renderStatus() {
+    const bar = $('status-bar');
+    if (!bar) return;
+    if (loadError) {
+      bar.className = 'status-bar show err';
+      bar.innerHTML = `<span>Não consegui carregar os dados. Verifique a conexão.</span><button class="pill-btn" data-act="retry">Tentar de novo</button>`;
+    } else if (!navigator.onLine) {
+      bar.className = 'status-bar show err';
+      bar.innerHTML = `<span>Sem internet. Nesta versão os registros não são salvos offline.</span>`;
     } else {
-      closeSheet();
-      loadFornecedores();
-    }
-  };
-
-  // ---------- sheet 2: contato / negociação / fechar visita ----------
-  function closeSheet2() {
-    sheet2.classList.remove('open'); sheet2Backdrop.classList.remove('open');
-  }
-  sheet2Backdrop.onclick = closeSheet2;
-
-  const ESTADOS = [
-    { v: 'aberta', l: 'Aberta' },
-    { v: 'aguardando_resposta', l: 'Aguardando resposta' },
-    { v: 'encerrada_com_compra', l: 'Encerrada com compra' },
-    { v: 'encerrada_sem_compra', l: 'Encerrada sem compra' },
-    { v: 'adiada', l: 'Adiada' }
-  ];
-  function estadoLabel(v) { return (ESTADOS.find(e => e.v === v) || {}).l || v; }
-
-  function openContatoSheet(canal, fornecedorId, existing) {
-    const isEdit = !!existing;
-    const body = document.getElementById('sheet2-body');
-    body.innerHTML = `
-      <strong>${isEdit ? 'Editar' : (canal === 'whatsapp' ? 'Novo contato — WhatsApp' : 'Novo contato — Ligação')}</strong>
-      <div id="s2-error" class="error" style="display:none"></div>
-      <label>Estado da negociação</label>
-      <select id="s2-estado">
-        ${ESTADOS.map(e => `<option value="${e.v}">${e.l}</option>`).join('')}
-      </select>
-      <label>Observação</label>
-      <textarea id="s2-obs" placeholder="Ex.: pediu tabela nova, prometeu responder até sexta..."></textarea>
-      <div class="sheet-actions">
-        <button class="btn-secondary" id="s2-cancel">Cancelar</button>
-        <button class="btn-primary" id="s2-save">Salvar</button>
-      </div>`;
-    document.getElementById('s2-estado').value = existing ? existing.estado : 'aberta';
-    document.getElementById('s2-obs').value = existing ? (existing.observacao || '') : '';
-    document.getElementById('s2-cancel').onclick = closeSheet2;
-    document.getElementById('s2-save').onclick = async () => {
-      const estado = document.getElementById('s2-estado').value;
-      const observacao = document.getElementById('s2-obs').value.trim() || null;
-      let error;
-      if (isEdit) {
-        ({ error } = await sb.from('interacoes').update({ estado, observacao }).eq('id', existing.id));
-      } else {
-        ({ error } = await sb.from('interacoes').insert({
-          fornecedor_id: fornecedorId, user_id: session.user.id, canal, estado, observacao
-        }));
-      }
-      if (error) {
-        document.getElementById('s2-error').textContent = 'Não consegui salvar: ' + error.message;
-        document.getElementById('s2-error').style.display = 'block';
-      } else {
-        closeSheet2();
-        loadInteracoes(fornecedorId);
-      }
-    };
-    sheet2.classList.add('open'); sheet2Backdrop.classList.add('open');
-  }
-
-  function openFecharVisitaSheet(visita) {
-    const body = document.getElementById('sheet2-body');
-    let houveCompra = null;
-    body.innerHTML = `
-      <strong>Registrar saída</strong>
-      <div id="s2-error" class="error" style="display:none"></div>
-      <label>Houve compra?</label>
-      <div class="choice-group">
-        <button type="button" data-v="true">Sim</button>
-        <button type="button" data-v="false">Não</button>
-      </div>
-      <label>Observação</label>
-      <textarea id="s2-obs" placeholder="Ex.: negociou desconto, ficou de enviar tabela..."></textarea>
-      <div class="sheet-actions">
-        <button class="btn-secondary" id="s2-cancel">Cancelar</button>
-        <button class="btn-primary" id="s2-save">Salvar</button>
-      </div>`;
-    body.querySelectorAll('.choice-group button').forEach(b => {
-      b.onclick = () => {
-        houveCompra = b.dataset.v === 'true';
-        body.querySelectorAll('.choice-group button').forEach(x => x.classList.toggle('selected', x === b));
-      };
-    });
-    document.getElementById('s2-cancel').onclick = closeSheet2;
-    document.getElementById('s2-save').onclick = async () => {
-      if (houveCompra === null) {
-        document.getElementById('s2-error').textContent = 'Toque em Sim ou Não.';
-        document.getElementById('s2-error').style.display = 'block';
-        return;
-      }
-      const observacao = document.getElementById('s2-obs').value.trim() || null;
-      const { error } = await sb.from('interacoes').update({
-        saida: new Date().toISOString(), houve_compra: houveCompra, observacao
-      }).eq('id', visita.id);
-      if (error) {
-        document.getElementById('s2-error').textContent = 'Não consegui salvar: ' + error.message;
-        document.getElementById('s2-error').style.display = 'block';
-      } else {
-        closeSheet2();
-        loadInteracoes(visita.fornecedor_id);
-      }
-    };
-    sheet2.classList.add('open'); sheet2Backdrop.classList.add('open');
-  }
-
-  async function registrarChegada(fornecedorId) {
-    const { error } = await sb.from('interacoes').insert({
-      fornecedor_id: fornecedorId, user_id: session.user.id, canal: 'presencial', chegada: new Date().toISOString()
-    });
-    if (error) alert('Não consegui registrar a chegada.'); else loadInteracoes(fornecedorId);
-  }
-
-  // ---------- navegação principal ----------
-  function renderView() {
-    const title = document.getElementById('page-title');
-    const backBtn = document.getElementById('back-btn');
-    const fab = document.getElementById('fab');
-    const nav = document.getElementById('bottomnav');
-    const view = document.getElementById('view');
-
-    if (current === 'fornecedores' && openFornecedorId) {
-      renderFornecedorProfile(view, title, backBtn, fab, nav);
-      return;
-    }
-    backBtn.style.display = 'none';
-    nav.style.display = 'flex';
-    title.textContent = titles[current];
-    fab.style.display = current === 'fornecedores' ? 'block' : 'none';
-    document.querySelectorAll('.bottomnav button').forEach(b => b.classList.toggle('active', b.dataset.view === current));
-
-    if (current === 'inicio') {
-      view.innerHTML = `<div class="card"><strong>Fase 3 — visitas e contatos</strong><p class="muted">Conectado ao Supabase. ${fornecedores.length} fornecedores, ${fornecedores.filter(f=>f.ativo).length} ativos.</p></div>`;
-    } else if (current === 'fornecedores') {
-      const term = search.trim().toLowerCase();
-      const filtered = fornecedores.filter(f =>
-        !term || f.nome.toLowerCase().includes(term) || (f.razao_social || '').toLowerCase().includes(term));
-      const rows = filtered.map(f => `
-        <div class="forn-item ${f.ativo ? '' : 'inactive'}" data-open="${f.id}">
-          <div><div class="forn-name">${escapeHtml(f.nome)}</div><div class="forn-sub">${escapeHtml(f.razao_social || '')}</div></div>
-          <button class="pill-btn" data-id="${f.id}" data-ativo="${f.ativo}">${f.ativo ? 'Desativar' : 'Reativar'}</button>
-        </div>`).join('');
-      view.innerHTML = `
-        <input class="search" id="search-input" placeholder="Buscar por nome ou razão social" value="${escapeHtml(search)}">
-        <div class="card">${rows || '<div class="empty">Nenhum fornecedor ainda. Toque em + para cadastrar.</div>'}</div>`;
-      const input = document.getElementById('search-input');
-      input.oninput = (e) => {
-        search = e.target.value;
-        renderView();
-        const i = document.getElementById('search-input');
-        i.focus(); i.selectionStart = i.selectionEnd = i.value.length;
-      };
-      view.querySelectorAll('[data-open]').forEach(row => {
-        row.onclick = (e) => {
-          if (e.target.closest('[data-id]')) return;
-          openFornecedorId = row.dataset.open; loadInteracoes(openFornecedorId); renderView();
-        };
-      });
-      view.querySelectorAll('[data-id]').forEach(btn => {
-        btn.onclick = (e) => { e.stopPropagation(); toggleAtivo(btn.dataset.id, btn.dataset.ativo === 'true'); };
-      });
-    } else {
-      view.innerHTML = `<div class="empty">${titles[current]} ainda não foi construído nesta fase.</div>`;
+      bar.className = 'status-bar';
+      bar.innerHTML = '';
     }
   }
 
-  function renderFornecedorProfile(view, title, backBtn, fab, nav) {
-    const f = fornecedores.find(x => x.id === openFornecedorId);
-    if (!f) { openFornecedorId = null; renderView(); return; }
-    backBtn.style.display = 'inline-block';
-    nav.style.display = 'none';
-    fab.style.display = 'none';
-    title.textContent = f.nome;
+  function render() {
+    if (!$('view')) return;
+    renderStatus();
+    document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === current));
+    const view = $('view');
+    if (current === 'fornecedores' && openFornecedorId) return renderProfile(view);
+    document.querySelector('[data-act="back"]').style.display = 'none';
+    $('bottomnav').style.display = 'flex';
+    $('page-title').textContent = TITLES[current];
+    $('fab').style.display = ['fornecedores', 'agenda', 'pendencias'].includes(current) ? 'block' : 'none';
+    if (current === 'inicio') renderInicio(view);
+    else if (current === 'fornecedores') renderFornecedores(view);
+    else if (current === 'agenda') renderAgenda(view);
+    else if (current === 'pendencias') renderPendencias(view);
+    else view.innerHTML = `<div class="empty">Relatórios chegam na Fase 6.</div>`;
+  }
 
-    const visitaAberta = interacoes.find(i => i.canal === 'presencial' && !i.saida);
+  function renderKeepFocus(el) {
+    const pos = el.selectionStart, k = el.dataset.input;
+    render();
+    const n = document.querySelector(`[data-input="${k}"]`);
+    if (n) { n.focus(); n.setSelectionRange(pos, pos); }
+  }
 
-    const histHtml = interacoes.length ? interacoes.map(i => {
-      if (i.canal === 'presencial') {
-        const emAndamento = !i.saida;
-        const quando = formatWhen(i.chegada);
-        const statusTxt = emAndamento ? 'Em andamento' : formatDuracao(i.chegada, i.saida) +
-          (i.houve_compra === null ? '' : (i.houve_compra ? ' · com compra' : ' · sem compra'));
-        return `
-          <div class="hist-item">
-            <div class="hist-top">
-              <div><div class="hist-canal">Visita</div><div class="hist-when">${quando}</div></div>
-              <span class="badge ${emAndamento ? 'live' : ''}">${statusTxt}</span>
-            </div>
-            ${i.observacao ? `<div class="hist-obs muted">${escapeHtml(i.observacao)}</div>` : ''}
-          </div>`;
-      }
-      const canalLabel = i.canal === 'whatsapp' ? 'WhatsApp' : 'Ligação';
-      return `
-        <div class="hist-item clickable" data-edit="${i.id}">
-          <div class="hist-top">
-            <div><div class="hist-canal">${canalLabel}</div><div class="hist-when">${formatWhen(i.criado_em)}</div></div>
-            <span class="badge">${estadoLabel(i.estado)}</span>
-          </div>
-          ${i.observacao ? `<div class="hist-obs muted">${escapeHtml(i.observacao)}</div>` : ''}
-        </div>`;
-    }).join('') : '<div class="empty">Ainda sem visitas, contatos ou cotações registrados.</div>';
-
+  // ---------- Início ----------
+  function rowAgenda(a) {
+    return `<div class="row">
+      <div class="row-main"><div class="row-title">${esc(nomeForn(a.fornecedor_id))}</div>
+      <div class="row-sub">${fmtDataHora(a.programada_para)}</div></div>
+      <div class="row-actions">
+        <button class="pill-btn" data-act="agenda-chegou" data-id="${a.id}">Chegou agora</button>
+        <button class="pill-btn" data-act="agenda-remover" data-id="${a.id}">Remover</button>
+      </div></div>`;
+  }
+  function renderInicio(view) {
+    const t = hoje(), lim = addDias(3);
+    const abertas = pendencias.filter(p => p.estado === 'pendente');
+    const vencidas = abertas.filter(p => p.data_limite && p.data_limite < t).length;
+    const proximas = abertas.filter(p => p.data_limite && p.data_limite >= t && p.data_limite <= lim).length;
+    const hojeAg = agenda.filter(a => diaDe(a.programada_para) === t);
+    const alertas = [];
+    if (vencidas) alertas.push(`${vencidas} pendência(s) vencida(s)`);
+    if (proximas) alertas.push(`${proximas} pendência(s) vencendo nos próximos 3 dias`);
+    const termo = buscaInicio.trim().toLowerCase();
+    const achados = termo ? fornecedores.filter(f => f.nome.toLowerCase().includes(termo) || (f.razao_social || '').toLowerCase().includes(termo)).slice(0, 6) : [];
     view.innerHTML = `
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start">
-          <div>
-            <div class="forn-name" style="font-size:1rem">${escapeHtml(f.nome)}</div>
-            <div class="forn-sub">${escapeHtml(f.razao_social || 'Sem razão social cadastrada')}</div>
-          </div>
+        <strong>Resumo de hoje</strong>
+        <p class="muted" style="margin:6px 0 0">${hojeAg.length} visita(s) programada(s) · ${abertas.length} pendência(s) aberta(s)</p>
+        ${alertas.length ? alertas.map(a => `<div class="row-sub warn">${esc(a)}</div>`).join('') : '<div class="row-sub">Nenhum alerta.</div>'}
+      </div>
+      <div class="section-title">Ações rápidas</div>
+      <div class="quick-grid">
+        <button class="pill-btn" data-act="qa-visita">Registrar visita</button>
+        <button class="pill-btn" data-act="qa-contato">Novo contato</button>
+        <button class="pill-btn" data-act="qa-entrega">Chegou mercadoria</button>
+        <button class="pill-btn" data-act="qa-pendencia">Nova pendência</button>
+      </div>
+      <div class="section-title">Visitas de hoje</div>
+      <div class="card">${hojeAg.map(rowAgenda).join('') || '<div class="empty">Nenhuma visita programada para hoje.</div>'}</div>
+      <div class="section-title">Busca rápida</div>
+      <input class="search" data-input="busca-inicio" placeholder="Nome ou razão social" value="${esc(buscaInicio)}">
+      ${termo ? `<div class="card">${achados.map(f => `<div class="forn-item" data-act="open-forn" data-id="${f.id}">
+        <div><div class="forn-name">${esc(f.nome)}</div><div class="forn-sub">${esc(f.razao_social || '')}</div></div></div>`).join('') || '<div class="empty">Nenhum fornecedor encontrado.</div>'}</div>` : ''}
+      <div style="margin-top:18px; text-align:center"><button class="link-btn" data-act="sair">Sair da conta</button></div>`;
+  }
+
+  // ---------- Fornecedores ----------
+  function renderFornecedores(view) {
+    const term = search.trim().toLowerCase();
+    const lista = fornecedores.filter(f => !term || f.nome.toLowerCase().includes(term) || (f.razao_social || '').toLowerCase().includes(term));
+    view.innerHTML = `
+      <input class="search" data-input="busca" placeholder="Buscar por nome ou razão social" value="${esc(search)}">
+      <div class="card">${lista.map(f => `
+        <div class="forn-item ${f.ativo ? '' : 'inactive'}" data-act="open-forn" data-id="${f.id}">
+          <div><div class="forn-name">${esc(f.nome)}</div><div class="forn-sub">${esc(f.razao_social || '')}</div></div>
+          <button class="pill-btn" data-act="toggle-forn" data-id="${f.id}" data-ativo="${f.ativo}">${f.ativo ? 'Desativar' : 'Reativar'}</button>
+        </div>`).join('') || '<div class="empty">Nenhum fornecedor encontrado. Toque em + para cadastrar.</div>'}</div>`;
+  }
+
+  // ---------- Perfil e histórico unificado ----------
+  function eventos() {
+    const ev = [];
+    for (const i of profile.interacoes) {
+      if (i.canal === 'presencial') ev.push({ tipo: 'visita', data: i.chegada || i.programada_para || i.criado_em, item: i });
+      else ev.push({ tipo: 'contato', data: i.criado_em, item: i });
+    }
+    profile.condicoes.forEach(c => ev.push({ tipo: 'condicao', data: c.criado_em, item: c }));
+    profile.ocorrencias.forEach(o => ev.push({ tipo: 'ocorrencia', data: o.criado_em, item: o }));
+    profile.entregas.forEach(e => ev.push({ tipo: 'entrega', data: e.chegada, item: e }));
+    pendencias.filter(p => p.fornecedor_id === openFornecedorId).forEach(p => ev.push({ tipo: 'pendencia', data: p.criado_em, item: p }));
+    return ev.sort((a, b) => new Date(b.data) - new Date(a.data));
+  }
+  function rowHist(titulo, quando, badge, obs, acoes = '', attrs = '') {
+    return `<div class="hist-item" ${attrs}>
+      <div class="hist-top"><div><div class="hist-canal">${esc(titulo)}</div><div class="hist-when">${esc(quando)}</div></div>${badge}</div>
+      ${obs ? `<div class="hist-obs muted">${esc(obs)}</div>` : ''}
+      ${acoes ? `<div style="margin-top:6px">${acoes}</div>` : ''}</div>`;
+  }
+  function linhaEvento(e) {
+    const i = e.item;
+    switch (e.tipo) {
+      case 'visita':
+        if (!i.chegada) return rowHist('Visita programada', fmtDataHora(i.programada_para), '<span class="badge">Programada</span>', '');
+        if (!i.saida) return rowHist('Visita', fmtDataHora(i.chegada), '<span class="badge live">Em andamento</span>', i.observacao);
+        return rowHist('Visita', fmtDataHora(i.chegada),
+          `<span class="badge">${duracao(i.chegada, i.saida)}${i.houve_compra === null ? '' : (i.houve_compra ? ' · com compra' : ' · sem compra')}</span>`, i.observacao);
+      case 'contato':
+        return rowHist(i.canal === 'whatsapp' ? 'WhatsApp' : 'Ligação', fmtDataHora(i.criado_em),
+          `<span class="badge">${esc(label(ESTADOS, i.estado))}</span>`, i.observacao, '',
+          `data-act="contato-edit" data-id="${i.id}" data-fid="${i.fornecedor_id}"`);
+      case 'condicao':
+        return rowHist(`Condição · ${label(TIPOS_COND, i.tipo)}`, fmtDataHora(i.criado_em),
+          i.valor ? `<span class="badge">${esc(i.valor)}</span>` : '', i.observacao);
+      case 'ocorrencia':
+        return rowHist(`Ocorrência · ${label(CAT_OCORR, i.categoria)}`, fmtDataHora(i.criado_em), '', i.observacao);
+      case 'entrega':
+        return rowHist('Entrega', fmtDataHora(i.chegada), `<span class="badge">${classificaEntrega(i)}</span>`,
+          [i.nota_fiscal ? 'NF ' + i.nota_fiscal : '', i.observacao].filter(Boolean).join(' · '));
+      case 'pendencia':
+        return rowHist(`Pendência · ${i.estado === 'resolvida' ? 'resolvida' : 'aberta'}`, fmtDataHora(i.criado_em), '', i.descricao);
+    }
+    return '';
+  }
+
+  function renderProfile(view) {
+    const f = fornById(openFornecedorId);
+    if (!f) { openFornecedorId = null; return render(); }
+    document.querySelector('[data-act="back"]').style.display = 'inline-block';
+    $('bottomnav').style.display = 'none';
+    $('fab').style.display = 'none';
+    $('page-title').textContent = f.nome;
+    const visitaAberta = profile.interacoes.find(i => i.canal === 'presencial' && i.chegada && !i.saida);
+    const t = histFiltro;
+    const lista = eventos().filter(e => (t.tipo === 'todos' || e.tipo === t.tipo) &&
+      (!t.dias || new Date(e.data) >= new Date(Date.now() - t.dias * 864e5)));
+    view.innerHTML = `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px">
+          <div><div class="forn-name" style="font-size:1rem">${esc(f.nome)}</div>
+          <div class="forn-sub">${esc(f.razao_social || 'Sem razão social cadastrada')}</div></div>
           <span class="badge">${f.ativo ? 'Ativo' : 'Desativado'}</span>
         </div>
-        <button class="pill-btn" id="profile-toggle" style="margin-top:14px">${f.ativo ? 'Desativar fornecedor' : 'Reativar fornecedor'}</button>
+        <button class="pill-btn" style="margin-top:12px" data-act="toggle-forn" data-id="${f.id}" data-ativo="${f.ativo}">${f.ativo ? 'Desativar fornecedor' : 'Reativar fornecedor'}</button>
       </div>
-      <div class="card">
-        <strong>Registrar contato</strong>
-        <div class="quick-actions">
-          ${visitaAberta
-            ? `<button class="pill-btn" id="act-saida">Registrar saída</button>`
-            : `<button class="pill-btn" id="act-visita">Visita chegou agora</button>`}
-          <button class="pill-btn" id="act-whatsapp">WhatsApp</button>
-          <button class="pill-btn" id="act-ligacao">Ligação</button>
-        </div>
+      <div class="section-title">Registrar</div>
+      <div class="quick-grid">
+        ${visitaAberta
+          ? `<button class="pill-btn" data-act="visita-saida" data-id="${visitaAberta.id}">Registrar saída</button>`
+          : `<button class="pill-btn" data-act="visita-chegou" data-id="${f.id}">Visita chegou agora</button>`}
+        <button class="pill-btn" data-act="agendar-para" data-id="${f.id}">Agendar visita</button>
+        <button class="pill-btn" data-act="contato" data-canal="whatsapp" data-fid="${f.id}">WhatsApp</button>
+        <button class="pill-btn" data-act="contato" data-canal="ligacao" data-fid="${f.id}">Ligação</button>
+        <button class="pill-btn" data-act="cond-nova" data-id="${f.id}">Condição comercial</button>
+        <button class="pill-btn" data-act="ocorr-nova" data-id="${f.id}">Ocorrência</button>
+        <button class="pill-btn" data-act="entrega-nova" data-id="${f.id}">Chegou mercadoria</button>
+        <button class="pill-btn" data-act="pend-nova" data-id="${f.id}">Pendência</button>
       </div>
-      <div class="card">
-        <strong>Histórico</strong>
-        <div style="margin-top:8px">${histHtml}</div>
-      </div>`;
-    document.getElementById('profile-toggle').onclick = () => toggleAtivo(f.id, f.ativo);
-    if (visitaAberta) {
-      document.getElementById('act-saida').onclick = () => openFecharVisitaSheet(visitaAberta);
-    } else {
-      document.getElementById('act-visita').onclick = () => registrarChegada(f.id);
+      <div class="section-title">Histórico</div>
+      <div class="filters" style="margin-bottom:10px">
+        <select data-input="hist-tipo">
+          <option value="todos" ${t.tipo === 'todos' ? 'selected' : ''}>Todos os eventos</option>
+          <option value="visita" ${t.tipo === 'visita' ? 'selected' : ''}>Visitas</option>
+          <option value="contato" ${t.tipo === 'contato' ? 'selected' : ''}>WhatsApp / ligações</option>
+          <option value="condicao" ${t.tipo === 'condicao' ? 'selected' : ''}>Condições</option>
+          <option value="ocorrencia" ${t.tipo === 'ocorrencia' ? 'selected' : ''}>Ocorrências</option>
+          <option value="entrega" ${t.tipo === 'entrega' ? 'selected' : ''}>Entregas</option>
+          <option value="pendencia" ${t.tipo === 'pendencia' ? 'selected' : ''}>Pendências</option>
+        </select>
+        <select data-input="hist-dias">
+          <option value="0" ${!t.dias ? 'selected' : ''}>Todo o período</option>
+          <option value="30" ${t.dias === 30 ? 'selected' : ''}>Últimos 30 dias</option>
+          <option value="90" ${t.dias === 90 ? 'selected' : ''}>Últimos 90 dias</option>
+          <option value="365" ${t.dias === 365 ? 'selected' : ''}>Último ano</option>
+        </select>
+      </div>
+      <div class="card">${lista.map(linhaEvento).join('') || '<div class="empty">Nada registrado com esse filtro.</div>'}</div>`;
+  }
+
+  // ---------- Agenda ----------
+  function renderAgenda(view) {
+    const t = hoje();
+    const atrasadas = agenda.filter(a => diaDe(a.programada_para) < t);
+    const hojeL = agenda.filter(a => diaDe(a.programada_para) === t);
+    const futuras = agenda.filter(a => diaDe(a.programada_para) > t);
+    const bloco = (titulo, lista, vazio) => `<div class="section-title">${titulo}</div>
+      <div class="card">${lista.map(rowAgenda).join('') || `<div class="empty">${vazio}</div>`}</div>`;
+    view.innerHTML = bloco('Chegada não registrada', atrasadas, 'Nenhuma visita aguardando registro.')
+      + bloco('Hoje', hojeL, 'Nenhuma visita programada para hoje.')
+      + bloco('Próximas', futuras, 'Nenhuma visita futura programada.')
+      + `<p class="muted" style="margin:12px 4px">Toque em + para agendar uma visita.</p>`;
+  }
+
+  // ---------- Pendências ----------
+  function rowPend(p, aberta) {
+    const forn = p.fornecedor_id ? nomeForn(p.fornecedor_id) : 'Sem fornecedor';
+    const prazo = p.data_limite ? 'Prazo ' + fmtData(p.data_limite) : 'Sem prazo';
+    return `<div class="row">
+      <div class="row-main">
+        <div class="row-title">${esc(p.descricao)}</div>
+        <div class="row-sub">${esc(forn)} · ${prazo} · ${esc(label(RESPONSAVEIS, p.responsavel))}${p.lembrete ? ' · lembrete ' + fmtDataHora(p.lembrete) : ''}</div>
+        ${p.observacao_resolucao ? `<div class="row-sub">Resolução: ${esc(p.observacao_resolucao)}</div>` : ''}
+      </div>
+      <div class="row-actions">${aberta
+        ? `<button class="pill-btn" data-act="pend-resolver" data-id="${p.id}">Resolver</button>`
+        : `<button class="pill-btn" data-act="pend-reabrir" data-id="${p.id}">Reabrir</button>`}</div></div>`;
+  }
+  function renderPendencias(view) {
+    const t = hoje(), lim = addDias(3);
+    const abertas = pendencias.filter(p => p.estado === 'pendente');
+    const vencidas = abertas.filter(p => p.data_limite && p.data_limite < t).sort((a, b) => a.data_limite.localeCompare(b.data_limite));
+    const proximas = abertas.filter(p => p.data_limite && p.data_limite >= t && p.data_limite <= lim).sort((a, b) => a.data_limite.localeCompare(b.data_limite));
+    const outras = abertas.filter(p => !p.data_limite || p.data_limite > lim);
+    const resolvidas = pendencias.filter(p => p.estado === 'resolvida').slice(0, 10);
+    const bloco = (titulo, lista, vazio, aberta) => `<div class="section-title">${titulo}</div>
+      <div class="card">${lista.map(p => rowPend(p, aberta)).join('') || `<div class="empty">${vazio}</div>`}</div>`;
+    view.innerHTML = bloco('Vencidas', vencidas, 'Nenhuma pendência vencida.', true)
+      + bloco('Próximas do vencimento', proximas, 'Nenhuma vencendo nos próximos 3 dias.', true)
+      + bloco('Sem prazo ou prazo mais longo', outras, 'Nenhuma outra pendência aberta.', true)
+      + (resolvidas.length ? bloco('Resolvidas recentemente', resolvidas, '', false) : '');
+  }
+
+  // ---------- sheets (formulários e seleção) ----------
+  function openSheet2(html, mount) {
+    const body = $('sheet2-body');
+    body.innerHTML = html;
+    dirty = false;
+    body.oninput = () => { dirty = true; };
+    body.onchange = () => { dirty = true; };
+    $('sheet2').classList.add('open');
+    $('sheet2-backdrop').classList.add('open');
+    if (mount) mount(body);
+  }
+  function closeSheet2(force) {
+    if (!force && dirty && !confirm('Descartar o que foi digitado?')) return false;
+    $('sheet2').classList.remove('open');
+    $('sheet2-backdrop').classList.remove('open');
+    dirty = false; pickerCb = null;
+    return true;
+  }
+  function showErr(body, msg) {
+    const el = body.querySelector('#s2-err');
+    if (!el) return alert(msg);
+    el.textContent = msg; el.style.display = 'block';
+  }
+  async function salvar(body, fn) {
+    const btn = body.querySelector('#s2-save');
+    btn.disabled = true; const txt = btn.textContent; btn.textContent = 'Salvando…';
+    let error = null;
+    try { ({ error } = await fn()); } catch (e) { error = e; }
+    if (error) {
+      btn.disabled = false; btn.textContent = txt;
+      return showErr(body, 'Não consegui salvar. Tente de novo. (' + (error.message || error) + ')');
     }
-    document.getElementById('act-whatsapp').onclick = () => openContatoSheet('whatsapp', f.id, null);
-    document.getElementById('act-ligacao').onclick = () => openContatoSheet('ligacao', f.id, null);
-    view.querySelectorAll('[data-edit]').forEach(el => {
-      el.onclick = () => {
-        const item = interacoes.find(i => i.id === el.dataset.edit);
-        if (item) openContatoSheet(item.canal, f.id, item);
+    closeSheet2(true);
+    await refresh();
+  }
+  const actionsHtml = (labelSalvar = 'Salvar') => `<div class="sheet-actions">
+    <button class="btn-secondary" data-act="sheet-close">Cancelar</button>
+    <button class="btn-primary" id="s2-save">${labelSalvar}</button></div>`;
+
+  function pick(titulo, cb) {
+    const ativos = fornecedores.filter(f => f.ativo);
+    if (!ativos.length) return alert('Cadastre um fornecedor primeiro.');
+    pickerCb = cb;
+    openSheet2(`<strong>${esc(titulo)}</strong><div class="pick-list">
+      ${ativos.map(f => `<button class="pick-item" data-act="pick" data-id="${f.id}">${esc(f.nome)}</button>`).join('')}</div>`);
+  }
+
+  function openNovoFornecedor() {
+    openSheet2(`<strong>Novo fornecedor</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="f-nome">Nome da empresa</label><input id="f-nome" placeholder="Ex.: Distribuidora Boa Vista">
+      <label for="f-razao">Razão social (opcional)</label><input id="f-razao" placeholder="Ex.: Boa Vista Comércio Ltda">
+      ${actionsHtml()}`, body => {
+      body.querySelector('#s2-save').onclick = () => {
+        const nome = body.querySelector('#f-nome').value.trim();
+        const razao = body.querySelector('#f-razao').value.trim() || null;
+        if (!nome) return showErr(body, 'Informe o nome da empresa.');
+        salvar(body, () => sb.from('fornecedores').insert({ nome, razao_social: razao, user_id: session.user.id }));
       };
     });
   }
 
+  function openContato(fid, canal, existing) {
+    openSheet2(`<strong>${existing ? 'Editar contato' : 'Novo contato'}</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="c-canal">Canal</label>
+      <select id="c-canal"><option value="whatsapp">WhatsApp</option><option value="ligacao">Ligação telefônica</option></select>
+      <label for="c-estado">Estado da negociação</label>
+      <select id="c-estado">${opts(ESTADOS, existing ? existing.estado : 'aberta')}</select>
+      <label for="c-obs">Observação (opcional)</label>
+      <textarea id="c-obs" placeholder="Ex.: pediu cotação de 3 itens, prometeu responder até sexta"></textarea>
+      ${actionsHtml()}`, body => {
+      body.querySelector('#c-canal').value = existing ? existing.canal : canal;
+      body.querySelector('#c-obs').value = existing ? (existing.observacao || '') : '';
+      body.querySelector('#s2-save').onclick = () => {
+        const row = {
+          canal: body.querySelector('#c-canal').value,
+          estado: body.querySelector('#c-estado').value,
+          observacao: body.querySelector('#c-obs').value.trim() || null
+        };
+        const fn = existing
+          ? () => sb.from('interacoes').update(row).eq('id', existing.id)
+          : () => sb.from('interacoes').insert({ ...row, fornecedor_id: fid, user_id: session.user.id });
+        salvar(body, fn);
+      };
+    });
+  }
+
+  function openSaida(v) {
+    openSheet2(`<strong>Registrar saída</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="v-compra">Houve compra?</label>
+      <select id="v-compra"><option value="">Escolha…</option><option value="sim">Sim</option><option value="nao">Não</option></select>
+      <label for="v-obs">Observação (opcional)</label>
+      <textarea id="v-obs">${esc(v.observacao || '')}</textarea>
+      ${actionsHtml()}`, body => {
+      body.querySelector('#s2-save').onclick = () => {
+        const compra = body.querySelector('#v-compra').value;
+        if (!compra) return showErr(body, 'Escolha se houve compra.');
+        const observacao = body.querySelector('#v-obs').value.trim() || null;
+        salvar(body, () => sb.from('interacoes').update({ saida: new Date().toISOString(), houve_compra: compra === 'sim', observacao }).eq('id', v.id));
+      };
+    });
+  }
+
+  function openAgendar(fidPre) {
+    const ativos = fornecedores.filter(f => f.ativo);
+    if (!ativos.length) return alert('Cadastre um fornecedor primeiro.');
+    openSheet2(`<strong>Agendar visita</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="a-forn">Fornecedor</label>
+      <select id="a-forn">${ativos.map(f => `<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select>
+      <label for="a-quando">Data e horário</label>
+      <input type="datetime-local" id="a-quando">
+      ${actionsHtml('Agendar')}`, body => {
+      body.querySelector('#a-forn').value = fidPre || ativos[0].id;
+      body.querySelector('#a-quando').value = toInputDT(new Date(Date.now() + 3600e3));
+      body.querySelector('#s2-save').onclick = () => {
+        const quando = fromInputDT(body.querySelector('#a-quando').value);
+        if (!quando) return showErr(body, 'Escolha a data e o horário.');
+        salvar(body, () => sb.from('interacoes').insert({
+          fornecedor_id: body.querySelector('#a-forn').value, user_id: session.user.id, canal: 'presencial', programada_para: quando
+        }));
+      };
+    });
+  }
+
+  function openCondicao(fid) {
+    openSheet2(`<strong>Nova condição comercial</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="k-tipo">Tipo</label><select id="k-tipo">${opts(TIPOS_COND, 'desconto')}</select>
+      <label for="k-valor">Valor (opcional)</label><input id="k-valor" placeholder="Ex.: 5%, R$ 4,50, 30 dias">
+      <label for="k-obs">Observação (opcional)</label><textarea id="k-obs"></textarea>
+      ${actionsHtml()}`, body => {
+      body.querySelector('#s2-save').onclick = () => {
+        const tipo = body.querySelector('#k-tipo').value;
+        const valor = body.querySelector('#k-valor').value.trim() || null;
+        const observacao = body.querySelector('#k-obs').value.trim() || null;
+        salvar(body, () => sb.from('condicoes_comerciais').insert({ fornecedor_id: fid, user_id: session.user.id, tipo, valor, observacao }));
+      };
+    });
+  }
+
+  function openOcorrencia(fid) {
+    openSheet2(`<strong>Registrar ocorrência</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="o-cat">Categoria</label><select id="o-cat">${opts(CAT_OCORR, 'mudou_dia_habitual')}</select>
+      <label for="o-obs">Observação (opcional)</label><textarea id="o-obs"></textarea>
+      <p class="muted" style="margin:4px 0 0">A data é registrada automaticamente.</p>
+      ${actionsHtml()}`, body => {
+      body.querySelector('#s2-save').onclick = () => {
+        const categoria = body.querySelector('#o-cat').value;
+        const observacao = body.querySelector('#o-obs').value.trim() || null;
+        salvar(body, () => sb.from('ocorrencias').insert({ fornecedor_id: fid, user_id: session.user.id, categoria, observacao }));
+      };
+    });
+  }
+
+  function openEntrega(fid) {
+    openSheet2(`<strong>Chegou mercadoria</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="e-nf">Nota fiscal (opcional)</label><input id="e-nf">
+      <label for="e-prev">Previsão de chegada (opcional)</label><input type="datetime-local" id="e-prev">
+      <label for="e-obs">Observação (opcional)</label><textarea id="e-obs"></textarea>
+      <p class="muted" style="margin:4px 0 0">A data e o horário de chegada são registrados agora.</p>
+      ${actionsHtml('Registrar chegada')}`, body => {
+      body.querySelector('#s2-save').onclick = () => {
+        const nota = body.querySelector('#e-nf').value.trim() || null;
+        const previsao = fromInputDT(body.querySelector('#e-prev').value);
+        const observacao = body.querySelector('#e-obs').value.trim() || null;
+        salvar(body, () => sb.from('entregas').insert({
+          fornecedor_id: fid, user_id: session.user.id, chegada: new Date().toISOString(), previsao, nota_fiscal: nota, observacao
+        }));
+      };
+    });
+  }
+
+  function openNovaPendencia(fidPre) {
+    const ativos = fornecedores.filter(f => f.ativo);
+    openSheet2(`<strong>Nova pendência</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="p-desc">Descrição</label><input id="p-desc" placeholder="Ex.: confirmar preço do queijo">
+      <label for="p-forn">Fornecedor (opcional)</label>
+      <select id="p-forn"><option value="">Sem fornecedor</option>${ativos.map(f => `<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select>
+      <label for="p-limite">Data limite (opcional)</label><input type="date" id="p-limite">
+      <label for="p-lembrete">Lembrete (opcional)</label><input type="datetime-local" id="p-lembrete">
+      <label for="p-resp">Responsável</label><select id="p-resp">${opts(RESPONSAVEIS, 'eu')}</select>
+      ${actionsHtml()}`, body => {
+      if (fidPre) body.querySelector('#p-forn').value = fidPre;
+      body.querySelector('#s2-save').onclick = () => {
+        const descricao = body.querySelector('#p-desc').value.trim();
+        if (!descricao) return showErr(body, 'Descreva a pendência.');
+        salvar(body, () => sb.from('pendencias').insert({
+          user_id: session.user.id,
+          descricao,
+          fornecedor_id: body.querySelector('#p-forn').value || null,
+          data_limite: body.querySelector('#p-limite').value || null,
+          lembrete: fromInputDT(body.querySelector('#p-lembrete').value),
+          responsavel: body.querySelector('#p-resp').value
+        }));
+      };
+    });
+  }
+
+  function openResolver(p) {
+    openSheet2(`<strong>Resolver pendência</strong><div class="row-sub" style="margin:4px 0 10px">${esc(p.descricao)}</div>
+      <div class="err" id="s2-err" style="display:none"></div>
+      <label for="r-obs">Observação de resolução (opcional)</label>
+      <textarea id="r-obs">${esc(p.observacao_resolucao || '')}</textarea>
+      ${actionsHtml('Marcar como resolvida')}`, body => {
+      body.querySelector('#s2-save').onclick = () => {
+        const observacao_resolucao = body.querySelector('#r-obs').value.trim() || null;
+        salvar(body, () => sb.from('pendencias').update({ estado: 'resolvida', resolvida_em: new Date().toISOString(), observacao_resolucao }).eq('id', p.id));
+      };
+    });
+  }
+
+  // ---------- ações diretas (sem formulário) ----------
+  async function registrarChegada(fid) {
+    const { error } = await sb.from('interacoes').insert({ fornecedor_id: fid, user_id: session.user.id, canal: 'presencial', chegada: new Date().toISOString() });
+    if (error) return alert('Não consegui registrar a chegada. Tente de novo.');
+    openFornecedorId = fid; current = 'fornecedores';
+    refresh();
+  }
+  async function agendaChegou(id) {
+    const { error } = await sb.from('interacoes').update({ chegada: new Date().toISOString() }).eq('id', id).is('chegada', null);
+    if (error) return alert('Não consegui registrar a chegada. Tente de novo.');
+    refresh();
+  }
+  async function agendaRemover(id) {
+    if (!confirm('Remover esta visita da agenda?')) return;
+    const { error } = await sb.from('interacoes').delete().eq('id', id).is('chegada', null);
+    if (error) return alert('Não consegui remover. Tente de novo.');
+    refresh();
+  }
+  async function pendReabrir(id) {
+    const { error } = await sb.from('pendencias').update({ estado: 'pendente', resolvida_em: null }).eq('id', id);
+    if (error) return alert('Não consegui reabrir. Tente de novo.');
+    refresh();
+  }
+  async function toggleAtivo(id, ativo) {
+    const { error } = await sb.from('fornecedores').update({ ativo: !ativo }).eq('id', id);
+    if (error) return alert('Não consegui salvar agora. Tente de novo.');
+    refresh();
+  }
+  function fabAction() {
+    if (current === 'fornecedores') openNovoFornecedor();
+    else if (current === 'agenda') openAgendar('');
+    else if (current === 'pendencias') openNovaPendencia('');
+  }
+
+  // ---------- eventos (delegação única) ----------
+  document.addEventListener('click', async e => {
+    const nav = e.target.closest('[data-nav]');
+    if (nav) { current = nav.dataset.nav; openFornecedorId = null; search = ''; return refresh(); }
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    const a = el.dataset.act, id = el.dataset.id, fid = el.dataset.fid;
+    switch (a) {
+      case 'theme': {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('gv-theme', next); } catch (_) {}
+        return;
+      }
+      case 'back': openFornecedorId = null; return refresh();
+      case 'retry': return refresh();
+      case 'sair': return sb.auth.signOut();
+      case 'fab': return fabAction();
+      case 'sheet-close': return closeSheet2(false);
+      case 'open-forn': profile = emptyProfile(); openFornecedorId = id; current = 'fornecedores'; return refresh();
+      case 'toggle-forn': return toggleAtivo(id, el.dataset.ativo === 'true');
+      case 'qa-visita': return pick('Registrar visita em qual fornecedor?', f => registrarChegada(f));
+      case 'qa-contato': return pick('Contato com qual fornecedor?', f => {
+        profile = emptyProfile(); openFornecedorId = f; current = 'fornecedores'; refresh(); openContato(f, 'whatsapp', null);
+      });
+      case 'qa-entrega': return pick('Chegou mercadoria de qual fornecedor?', f => {
+        profile = emptyProfile(); openFornecedorId = f; current = 'fornecedores'; refresh(); openEntrega(f);
+      });
+      case 'qa-pendencia': return openNovaPendencia('');
+      case 'pick': { const cb = pickerCb; closeSheet2(true); if (cb) cb(id); return; }
+      case 'visita-chegou': return registrarChegada(id);
+      case 'visita-saida': { const v = profile.interacoes.find(i => i.id === id); if (v) openSaida(v); return; }
+      case 'contato': return openContato(fid, el.dataset.canal, null);
+      case 'contato-edit': { const it = profile.interacoes.find(i => i.id === id); if (it) openContato(fid, it.canal, it); return; }
+      case 'cond-nova': return openCondicao(id);
+      case 'ocorr-nova': return openOcorrencia(id);
+      case 'entrega-nova': return openEntrega(id);
+      case 'agendar-para': return openAgendar(id);
+      case 'agenda-chegou': return agendaChegou(id);
+      case 'agenda-remover': return agendaRemover(id);
+      case 'pend-nova': return openNovaPendencia(id);
+      case 'pend-resolver': { const p = pendencias.find(x => x.id === id); if (p) openResolver(p); return; }
+      case 'pend-reabrir': return pendReabrir(id);
+    }
+  });
+
+  document.addEventListener('input', e => {
+    const el = e.target.closest && e.target.closest('[data-input]');
+    if (!el) return;
+    if (el.dataset.input === 'busca') { search = el.value; renderKeepFocus(el); }
+    if (el.dataset.input === 'busca-inicio') { buscaInicio = el.value; renderKeepFocus(el); }
+  });
+  document.addEventListener('change', e => {
+    const el = e.target.closest && e.target.closest('[data-input]');
+    if (!el) return;
+    if (el.dataset.input === 'hist-tipo') { histFiltro.tipo = el.value; render(); }
+    if (el.dataset.input === 'hist-dias') { histFiltro.dias = Number(el.value); render(); }
+  });
+  window.addEventListener('online', render);
+  window.addEventListener('offline', render);
+
+  // ---------- inicialização ----------
   sb.auth.onAuthStateChange((_event, s) => {
     session = s;
-    if (session) renderApp(); else renderAuth();
+    if (session) {
+      if (!appMounted) { renderApp(); appMounted = true; }
+      refresh();
+    } else {
+      renderAuth();
+    }
   });
-  sb.auth.getSession().then(({ data }) => { session = data.session; session ? renderApp() : renderAuth(); });
 </script>
 </body>
 </html>
