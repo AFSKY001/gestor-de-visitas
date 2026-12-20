@@ -5,6 +5,10 @@
 <title>Gestor de Visitas</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Gestor de Visitas: app pessoal para acompanhar fornecedores do supermercado.">
+<meta name="theme-color" content="#282828">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0/dist/umd/supabase.js"></script>
 <style>
   :root {
@@ -1293,6 +1297,11 @@
       renderAuth();
     }
   });
+
+  // Service worker: só a estrutura do app fica em cache. Dados passam sempre pelo banco.
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
 </script>
 </body>
 </html>
