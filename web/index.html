@@ -164,6 +164,7 @@
   let histFiltro = { tipo: 'todos', dias: 0 };
   let fornecedores = [], agenda = [], pendencias = [];
   let historico = { visitas: [], entregas: [] };
+  let contatosAbertos = [];
   let decisoesHoje = [];
   let profile = emptyProfile();
   let pickerCb = null, dirty = false;
@@ -188,14 +189,16 @@
     if (error) throw error; pendencias = data;
   }
   async function loadHistorico() {
-    const [v, e, d] = await Promise.all([
-      sb.from('interacoes').select('id,fornecedor_id,chegada,saida,houve_compra').eq('canal', 'presencial').not('chegada', 'is', null).order('chegada'),
+    const [v, e, d, c] = await Promise.all([
+      sb.from('interacoes').select('id,fornecedor_id,chegada,saida,houve_compra,programada_para').eq('canal', 'presencial').not('chegada', 'is', null).order('chegada'),
       sb.from('entregas').select('fornecedor_id,chegada,previsao').order('chegada'),
-      sb.from('decisoes_agenda').select('*').eq('data_referencia', hoje())
+      sb.from('decisoes_agenda').select('*').eq('data_referencia', hoje()),
+      sb.from('interacoes').select('id,fornecedor_id,canal,estado,criado_em').neq('canal', 'presencial').in('estado', ['aberta', 'aguardando_resposta', 'adiada'])
     ]);
-    for (const r of [v, e, d]) if (r.error) throw r.error;
+    for (const r of [v, e, d, c]) if (r.error) throw r.error;
     historico = { visitas: v.data, entregas: e.data };
     decisoesHoje = d.data;
+    contatosAbertos = c.data;
   }
   async function loadRelatorioDados() {
     const [i, c, o, e, p] = await Promise.all([
@@ -295,6 +298,73 @@
   }
   function mudancas() {
     return fornecedores.filter(f => f.ativo).map(f => ({ f, p: padroesVisitas(f.id) })).filter(x => x.p.mudouPara !== null);
+  }
+
+  // ---------- Próximos passos: regras sobre o histórico, com prioridade e motivo ----------
+  // Limites padrão (ajustáveis aqui): 3 dias para negociação parada, 1,5x o intervalo para atraso,
+  // 3 dias de antecedência para pendências e contatos previstos, 30 min de tolerância para visita esquecida.
+  function proximosPassos() {
+    const t = hoje(), lim = addDias(3), agora = Date.now();
+    const itens = [];
+
+    pendencias.filter(p => p.estado === 'pendente').forEach(p => {
+      const forn = p.fornecedor_id ? ' · ' + nomeForn(p.fornecedor_id) : '';
+      if (p.data_limite && p.data_limite < t) {
+        itens.push({ prio: 100, titulo: 'Pendência vencida: ' + p.descricao, detalhe: 'Venceu em ' + fmtData(p.data_limite) + forn, act: 'pend-resolver', id: p.id });
+      } else if (p.data_limite && p.data_limite <= lim) {
+        itens.push({ prio: 85, titulo: 'Pendência vence em breve: ' + p.descricao, detalhe: 'Prazo ' + fmtData(p.data_limite) + forn, act: 'pend-resolver', id: p.id });
+      }
+    });
+
+    agenda.filter(a => new Date(a.programada_para) < agora - 30 * 60000).forEach(a => {
+      itens.push({ prio: 95, titulo: 'Visita de ' + nomeForn(a.fornecedor_id) + ' sem chegada registrada',
+        detalhe: 'Estava marcada para ' + fmtDataHora(a.programada_para) + '. Registre a chegada ou remova da agenda.', act: 'agenda-chegou', id: a.id });
+    });
+
+    sugeridosHoje().forEach(f => {
+      itens.push({ prio: 90, titulo: 'Decidir sobre ' + f.nome,
+        detalhe: 'Costuma vir hoje e ainda não tem visita marcada. Escolha Comprar, Adiar ou Não precisa na lista abaixo.', act: 'open-forn', id: f.id });
+    });
+
+    contatosAbertos.forEach(c => {
+      const dias = Math.floor((agora - new Date(c.criado_em)) / 864e5);
+      if (dias >= 3) {
+        itens.push({ prio: 80, titulo: 'Negociação aberta há ' + dias + ' dias: ' + nomeForn(c.fornecedor_id),
+          detalhe: (c.canal === 'whatsapp' ? 'WhatsApp' : 'Ligação') + ' sem resultado registrado. Vale cobrar resposta ou atualizar o estado.', act: 'open-forn', id: c.fornecedor_id });
+      }
+    });
+
+    mudancas().forEach(x => {
+      itens.push({ prio: 75, titulo: 'Possível mudança de dia: ' + x.f.nome,
+        detalhe: 'As últimas 3 visitas foram às ' + DIAS_SEMANA[x.p.mudouPara] + 's. Abra o perfil para confirmar.', act: 'open-forn', id: x.f.id });
+    });
+
+    atrasados().forEach(x => {
+      itens.push({ prio: 70, titulo: 'Fora do intervalo habitual: ' + x.f.nome,
+        detalhe: 'Última visita há ' + x.dias + ' dias. Costuma voltar a cada ~' + x.intervalo + ' dias.', act: 'open-forn', id: x.f.id });
+    });
+
+    fornecedores.filter(f => f.ativo).forEach(f => {
+      const p = padroesVisitas(f.id);
+      if (!p.intervalo || !p.ultima) return;
+      const prev = new Date(p.ultima);
+      prev.setDate(prev.getDate() + p.intervalo);
+      const prevDia = ymd(prev);
+      if (prevDia >= t && prevDia <= lim) {
+        itens.push({ prio: 65, titulo: 'Contato previsto para ' + fmtData(prevDia) + ': ' + f.nome,
+          detalhe: 'Pela última visita (' + fmtData(p.ultima) + ') e intervalo médio de ~' + p.intervalo + ' dias. É uma estimativa.', act: 'open-forn', id: f.id });
+      }
+    });
+
+    return itens.sort((a, b) => b.prio - a.prio).slice(0, 8);
+  }
+  function blocoProximos() {
+    const it = proximosPassos();
+    if (!it.length) return '<div class="empty">Nada urgente agora. Sem pendências vencidas, visitas esperando registro ou negociações paradas.</div>';
+    const rotuloAcao = { 'pend-resolver': 'Resolver', 'agenda-chegou': 'Chegou agora', 'open-forn': 'Abrir' };
+    return it.map(x => `<div class="row">
+      <div class="row-main"><div class="row-title">${esc(x.titulo)}</div><div class="row-sub">${esc(x.detalhe)}</div></div>
+      <div class="row-actions"><button class="pill-btn" data-act="${x.act}" data-id="${x.id}">${rotuloAcao[x.act] || 'Abrir'}</button></div></div>`).join('');
   }
 
   // ---------- telas de autenticação ----------
@@ -445,6 +515,8 @@
         <p class="muted" style="margin:6px 0 0">${hojeAg.length} visita(s) programada(s) · ${abertas.length} pendência(s) aberta(s)</p>
         ${alertas.length ? alertas.map(a => `<div class="row-sub warn">${esc(a)}</div>`).join('') : '<div class="row-sub">Nenhum alerta.</div>'}
       </div>
+      <div class="section-title">Próximos passos</div>
+      <div class="card">${blocoProximos()}</div>
       <div class="section-title">Ações rápidas</div>
       <div class="quick-grid">
         <button class="pill-btn" data-act="qa-visita">Registrar visita</button>
