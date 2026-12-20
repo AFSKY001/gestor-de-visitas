@@ -4,24 +4,52 @@ Este arquivo registra o que já foi feito, o que falta e serve de referência t�
 
 ## Status atual
 
-- **Fase 1 — Fundação:** concluída. Autenticação por e-mail/senha (Supabase Auth), banco Postgres com RLS, tema claro/escuro, layout responsivo.
-- **Fase 2 — Fornecedores:** concluída. Cadastro (nome + razão social) em bottom sheet, busca por nome/razão social, perfil do fornecedor com histórico (placeholder), ativar/desativar sem perder o registro.
-- **Fases 3 a 7:** ainda não iniciadas (contatos/visitas, rotina, inteligência/NORA, relatórios, consolidação).
+- **Fase 1 — Fundação:** concluída. Login por e-mail/senha, recuperação de senha, banco com RLS, tema claro/escuro, layout responsivo.
+- **Fase 2 — Fornecedores:** concluída. Cadastro (nome + razão social), busca, perfil, histórico, ativar/desativar sem perder registros.
+- **Fase 3 — Contatos e visitas:** concluída. Chegada e saída com pergunta de compra e duração; WhatsApp e ligação com estados de negociação; edição de registros.
+- **Fase 4 — Rotina:** concluída. Agenda de visitas programadas, pendências (com prazo, lembrete e responsável), condições comerciais, ocorrências (só as duas categorias do briefing) e entregas (chegada, previsão, nota fiscal).
+- **Fase 5 — Inteligência (sem IA externa):** concluída. Padrões por fornecedor (dia habitual, horário, intervalo, frequência), sugestões "Comprar / Adiar / Não precisa", alerta de atraso e de mudança de dia, e a lista "Próximos passos" com prioridade e motivo.
+- **Fase 6 — Relatórios:** concluída. Mensal e anual, pontualidade, frequência em gráfico, tabela por fornecedor, exportação em Excel e PDF (via impressão do navegador).
+- **PWA:** manifesto, service worker e ícone de primeira versão. O cache guarda só a estrutura do app. Dados nunca são copiados para o celular.
+- **Fase 7 — Consolidação:** não iniciada. Falta modo offline com sincronização, testes completos, backup e restauração.
+
+## Decisões
+
+- **Sem NORA com IA externa por enquanto.** A inteligência é por regras sobre o histórico, para não enviar dados do supermercado a terceiros (o briefing proíbe) e não depender de serviço pago. Se um dia houver IA, ela deve ser opcional e desligável.
+- **Chave publicável do Supabase no `web/index.html`.** É pública por desenho. A proteção dos dados é feita pelas regras de acesso (RLS) no banco. O briefing pede que não haja credenciais no repositório público, então esta decisão precisa ser revista se o projeto passar a ter dados sensíveis de outras pessoas.
+- **Relatórios sem biblioteca de PDF.** O PDF é gerado pela impressão do navegador, para não depender de componentes externos.
 
 ## Infraestrutura
 
 - **Repositório:** https://github.com/AFSKY001/gestor-de-visitas
   - `prototype/gestor-de-visitas.html` — protótipo visual (dados de demonstração, só funciona dentro do Claude).
   - `web/index.html` — versão real, conectada ao Supabase. É o arquivo publicado em produção.
-- **Banco de dados:** Supabase, projeto `gestor-de-visitas` (plano gratuito), tabela `fornecedores` com RLS por `user_id`.
-- **Hospedagem:** Cloudflare Pages, projeto conectado ao GitHub (branch `main`, diretório raiz `web/`). Todo push em `web/index.html` publica automaticamente em:
+  - `web/manifest.json`, `web/sw.js`, `web/icon.svg` — PWA.
+- **Banco de dados:** Supabase, projeto `gestor-de-visitas` (plano gratuito). Tabelas: `fornecedores`, `interacoes`, `condicoes_comerciais`, `ocorrencias`, `entregas`, `pendencias`, `decisoes_agenda`. Todas com RLS por `user_id`.
+- **Hospedagem:** Cloudflare Pages, projeto conectado ao GitHub (branch `main`, diretório raiz `web/`). O deploy automático a partir do GitHub nem sempre dispara; quando não dispara, é preciso acionar um deployment manual da branch `main`.
   **https://gestor-de-visitas-bor.pages.dev**
 
 ## Como testar
 
 1. Abrir a URL acima no Chrome do celular (não funciona dentro do visualizador do Claude, que bloqueia chamadas externas).
 2. Criar uma conta pelo próprio formulário (e-mail/senha).
-3. Cadastrar um fornecedor e verificar se aparece na lista e no perfil.
+3. Roteiro sugerido:
+   - Cadastrar um fornecedor e abrir o perfil.
+   - "Visita chegou agora", depois "Registrar saída" com a resposta sobre compra.
+   - Registrar um WhatsApp com estado e observação; tocar nele para editar.
+   - Agendar uma visita, marcar a chegada pela Agenda.
+   - Criar uma pendência com prazo passado (deve aparecer como vencida em "Próximos passos") e resolvê-la.
+   - Em Relatórios, trocar entre mensal e anual, filtrar por fornecedor e exportar Excel.
+4. Para instalar como app: no Chrome, menu → "Instalar aplicativo" ou "Adicionar à tela inicial".
+
+## Limitações conhecidas
+
+- **Sem modo offline de verdade:** o cache do PWA só guarda a estrutura do app. Sem internet, os dados não carregam e registros não são salvos (a tela avisa).
+- **Ícone:** a versão atual é SVG. Alguns navegadores Android pedem PNG para oferecer instalação; se a opção não aparecer, falta gerar os PNG 192 e 512.
+- **Tempo de resposta do fornecedor:** não é medido. O app não registra a hora em que a resposta chega.
+- **Entregas previstas:** o app só registra a entrega na chegada, então não mostra o que ainda vai chegar.
+- **Notificações:** ainda não existem.
+- **Testes automatizados:** nenhum. Todos os testes até agora foram manuais.
 
 ---
 
