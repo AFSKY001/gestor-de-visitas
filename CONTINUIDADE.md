@@ -11,7 +11,42 @@ Este arquivo registra o que já foi feito, o que falta e serve de referência t�
 - **Fase 5 — Inteligência (sem IA externa):** concluída. Padrões por fornecedor (dia habitual, horário, intervalo, frequência), sugestões "Comprar / Adiar / Não precisa", alerta de atraso e de mudança de dia, e a lista "Próximos passos" com prioridade e motivo.
 - **Fase 6 — Relatórios:** concluída. Mensal e anual, pontualidade, frequência em gráfico, tabela por fornecedor, exportação em Excel e PDF (via impressão do navegador).
 - **PWA:** manifesto, service worker e ícone de primeira versão. O cache guarda só a estrutura do app. Dados nunca são copiados para o celular.
-- **Fase 7 — Consolidação:** não iniciada. Escopo reduzido: testes automatizados e backup/restauração. Modo offline com sincronização foi retirado do escopo (decisão do usuário).
+- **Fase 7 — Consolidação:** em andamento. Escopo reduzido: testes automatizados e backup/restauração. Modo offline com sincronização foi retirado do escopo (decisão do usuário). A primeira extração da lógica e os testes iniciais estão preparados na branch `fase-7-testes-logica`; ainda aguardam execução local do Node e revisão antes de integrar à `main`.
+
+## Fase 7 — andamento dos testes automatizados
+
+### Primeira alteração preparada (branch `fase-7-testes-logica`)
+
+- Criado `web/logica.mjs` com funções puras de padrões de visitas/entregas, sugestões do dia, atrasos, mudanças de dia, próximos passos, classificação de entrega e cálculo dos relatórios.
+- `web/index.html` passou a importar o módulo e delegar os cálculos a ele. A integração com Supabase e a interface permanecem no HTML.
+- Criado `tests/logica.test.mjs` com 12 cenários iniciais, usando apenas dados fictícios e o runner nativo do Node.
+- O script principal foi convertido para módulo ES (`type="module"`) para compartilhar as mesmas funções entre navegador e testes.
+- Nenhuma tabela, política RLS ou dado do Supabase foi alterado.
+- A branch de trabalho não está publicada em produção; a branch `main` não foi alterada.
+
+### Como executar os testes
+
+Na raiz do repositório, com Node.js instalado:
+
+```bash
+TZ=America/Recife node --test tests/
+```
+
+No Windows PowerShell:
+
+```powershell
+$env:TZ = "America/Recife"
+node --test tests/
+```
+
+**Situação da verificação:** os arquivos foram preparados e revisados estruturalmente, mas a execução real do runner Node ainda não foi confirmada neste ambiente. Não considerar os testes aprovados até executar o comando acima. Antes de integrar à `main`, conferir também o login, navegação, fornecedores, agenda, próximos passos e relatórios no navegador.
+
+### Próximos passos
+
+1. Executar os 12 testes com Node em `America/Recife` e corrigir eventuais falhas.
+2. Validar o carregamento do módulo no navegador e o fluxo completo do aplicativo.
+3. Revisar o diff e apresentar o resultado antes de integrar à `main`.
+4. Depois, iniciar backup e restauração, ainda dentro da Fase 7.
 
 ## Decisões
 
