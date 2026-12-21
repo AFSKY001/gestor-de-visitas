@@ -19,7 +19,7 @@ Este arquivo registra o que já foi feito, o que falta e serve de referência t�
 
 - Criado `web/logica.mjs` com funções puras de padrões de visitas/entregas, sugestões do dia, atrasos, mudanças de dia, próximos passos, classificação de entrega e cálculo dos relatórios.
 - `web/index.html` passou a importar o módulo e delegar os cálculos a ele. A integração com Supabase e a interface permanecem no HTML.
-- Criado `tests/logica.test.mjs` com 12 cenários iniciais, usando apenas dados fictícios e o runner nativo do Node.
+- Criado `tests/logica.test.mjs` com 14 cenários iniciais, usando apenas dados fictícios e o runner nativo do Node.
 - O script principal foi convertido para módulo ES (`type="module"`) para compartilhar as mesmas funções entre navegador e testes.
 - Nenhuma tabela, política RLS ou dado do Supabase foi alterado.
 - A branch de trabalho não está publicada em produção; a branch `main` não foi alterada.
@@ -43,7 +43,7 @@ node --test tests/
 
 ### Próximos passos
 
-1. Executar os 12 testes com Node em `America/Recife` e corrigir eventuais falhas.
+1. Executar os 14 testes com Node em `America/Recife` e corrigir eventuais falhas.
 2. Validar o carregamento do módulo no navegador e o fluxo completo do aplicativo.
 3. Revisar o diff e apresentar o resultado antes de integrar à `main`.
 4. Depois, iniciar backup e restauração, ainda dentro da Fase 7.
