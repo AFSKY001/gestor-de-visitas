@@ -11,10 +11,11 @@ Este arquivo registra o que já foi feito, o que falta e serve de referência t�
 - **Fase 5 — Inteligência (sem IA externa):** concluída. Padrões por fornecedor (dia habitual, horário, intervalo, frequência), sugestões "Comprar / Adiar / Não precisa", alerta de atraso e de mudança de dia, e a lista "Próximos passos" com prioridade e motivo.
 - **Fase 6 — Relatórios:** concluída. Mensal e anual, pontualidade, frequência em gráfico, tabela por fornecedor, exportação em Excel e PDF (via impressão do navegador).
 - **PWA:** manifesto, service worker e ícone de primeira versão. O cache guarda só a estrutura do app. Dados nunca são copiados para o celular.
-- **Fase 7 — Consolidação:** não iniciada. Falta modo offline com sincronização, testes completos, backup e restauração.
+- **Fase 7 — Consolidação:** não iniciada. Escopo reduzido: testes automatizados e backup/restauração. Modo offline com sincronização foi retirado do escopo (decisão do usuário).
 
 ## Decisões
 
+- **Sem modo offline.** O app depende de internet para carregar e salvar dados. Não há fila local nem sincronização. Decisão do usuário, registrada em dezembro de 2026.
 - **Sem NORA com IA externa por enquanto.** A inteligência é por regras sobre o histórico, para não enviar dados do supermercado a terceiros (o briefing proíbe) e não depender de serviço pago. Se um dia houver IA, ela deve ser opcional e desligável.
 - **Chave publicável do Supabase no `web/index.html`.** É pública por desenho. A proteção dos dados é feita pelas regras de acesso (RLS) no banco. O briefing pede que não haja credenciais no repositório público, então esta decisão precisa ser revista se o projeto passar a ter dados sensíveis de outras pessoas.
 - **Relatórios sem biblioteca de PDF.** O PDF é gerado pela impressão do navegador, para não depender de componentes externos.
@@ -44,7 +45,7 @@ Este arquivo registra o que já foi feito, o que falta e serve de referência t�
 
 ## Limitações conhecidas
 
-- **Sem modo offline de verdade:** o cache do PWA só guarda a estrutura do app. Sem internet, os dados não carregam e registros não são salvos (a tela avisa).
+- **Sem modo offline:** sem internet, os dados não carregam e registros não são salvos (a tela avisa). Fora do escopo por decisão do usuário.
 - **Ícone:** a versão atual é SVG. Alguns navegadores Android pedem PNG para oferecer instalação; se a opção não aparecer, falta gerar os PNG 192 e 512.
 - **Tempo de resposta do fornecedor:** não é medido. O app não registra a hora em que a resposta chega.
 - **Entregas previstas:** o app só registra a entrega na chegada, então não mostra o que ainda vai chegar.
