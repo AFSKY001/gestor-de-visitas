@@ -45,14 +45,16 @@ test('padrão de entrega só aparece a partir de três registros', () => {
   assert.equal(padroesEntregas({fid:'f1',entregas}).habitual,1);
 });
 test('sugere fornecedor no dia habitual quando não há agenda, visita ou decisão', () => {
-  const historico={visitas:['2026-01-07','2026-01-14','2026-01-21'].map(d=>visita('f1',d+'T10:00:00-03:00'))};
+  const historico={visitas:['2025-12-31','2026-01-07','2026-01-14'].map(d=>visita('f1',d+'T10:00:00-03:00'))};
   assert.equal(sugeridosHoje({fornecedores:[fornecedor('f1')],historico,agenda:[],decisoesHoje:[],now:fixNow}).length,1);
   assert.equal(sugeridosHoje({fornecedores:[fornecedor('f1')],historico,agenda:[{fornecedor_id:'f1',programada_para:'2026-01-21T15:00:00-03:00'}],decisoesHoje:[],now:fixNow}).length,0);
 });
 test('atraso só ocorre acima de 1,5 vez o intervalo', () => {
   const historico={visitas:['2026-01-01','2026-01-08','2026-01-15'].map(d=>visita('f1',d+'T10:00:00-03:00'))};
-  const r=atrasados({fornecedores:[fornecedor('f1')],historico,now:new Date(2026,0,27,12).getTime()});
+  const r=atrasados({fornecedores:[fornecedor('f1')],historico,now:new Date(2026,0,25,12).getTime()});
   assert.equal(r.length,0);
+  const passouDoLimite=atrasados({fornecedores:[fornecedor('f1')],historico,now:new Date(2026,0,26,22).getTime()});
+  assert.equal(passouDoLimite.length,1);
 });
 test('mudancas retorna apenas fornecedores com mudança detectada', () => {
   const datas=['2026-01-05','2026-01-12','2026-01-19','2026-01-06','2026-01-13','2026-01-20'];
