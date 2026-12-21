@@ -85,7 +85,7 @@ node --test tests/
 - **Tempo de resposta do fornecedor:** não é medido. O app não registra a hora em que a resposta chega.
 - **Entregas previstas:** o app só registra a entrega na chegada, então não mostra o que ainda vai chegar.
 - **Notificações:** ainda não existem.
-- **Testes automatizados:** nenhum. Todos os testes até agora foram manuais.
+- **Testes automatizados:** 14 cenários iniciais preparados na branch `fase-7-testes-logica`; ainda não executados no runner Node. Até a execução confirmada, não considerar a suíte aprovada.
 
 ---
 
