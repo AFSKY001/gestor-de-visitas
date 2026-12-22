@@ -213,7 +213,7 @@
     rel.dados = { interacoes: i.data, condicoes: c.data, ocorrencias: o.data, entregas: e.data, pendencias: p.data };
   }
   async function loadProfile(fid) {
-    const [a, b, c, d] = await Promise.all([
+    const [a, b, c, d, e] = await Promise.all([
       sb.from('interacoes').select('*').eq('fornecedor_id', fid).order('criado_em', { ascending: false }),
       sb.from('condicoes_comerciais').select('*').eq('fornecedor_id', fid).order('criado_em', { ascending: false }),
       sb.from('ocorrencias').select('*').eq('fornecedor_id', fid).order('criado_em', { ascending: false }),
