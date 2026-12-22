@@ -46,8 +46,8 @@ node --test tests/
 1. Testes automatizados: concluídos, 14/14 aprovados no Android/Termux.
 2. Revisão estática de integração: concluída; nenhuma função da aplicação foi removida, e o código Supabase/autenticação permanece no script principal.
 3. Integração na `main`: concluída pela PR #1. A configuração Cloudflare Pages usa `main`, raiz `web`, sem comando de build. Deploys de preview estão desativados (`preview_deployment_setting: none`).
-4. Confirmar o novo deployment de produção no Cloudflare. O deployment anterior ainda aparece como ativo na última consulta; não afirmar publicação até o Cloudflare registrar o commit novo como `success`.
-5. Após a publicação, validar no celular login, navegação, fornecedores, agenda, pendências, próximos passos, relatórios e exportações. Reverter para o deployment anterior se houver falha bloqueante.
+4. Deployment de produção confirmado no Cloudflare: `d0d420d5-730b-49e1-aeac-f0452b781c6f`, etapa `deploy: success`, URL `https://d0d420d5.gestor-de-visitas-bor.pages.dev` (alias principal `https://gestor-de-visitas-bor.pages.dev`).
+5. Validar no celular login, navegação, fornecedores, agenda, pendências, próximos passos, relatórios e exportações. Reverter para o deployment anterior se houver falha bloqueante.
 6. Depois da validação da versão publicada, iniciar a parte de backup e restauração, que continua pendente na Fase 7.
 
 ## Decisões
@@ -238,4 +238,4 @@ Os padrões que mais combinam com o app, para quando chegarmos lá:
 - O usuário autorizou substituir a versão principal pela Fase 7 após as verificações.
 - Projeto Cloudflare Pages `gestor-de-visitas`: produção vinculada à branch `main`, diretório raiz `web/`; prévias de branches estão desativadas.
 - Deployment de produção atualmente identificado antes da atualização: `e1be8827-4092-4b50-aac0-17ff17279540`, commit `0014ed3255c6d6d4f5160be2516d457e2d89a624`, URL `https://e1be8827.gestor-de-visitas-bor.pages.dev`. Esse deployment deve ser usado como retorno se a nova versão apresentar falha.
-- A integração na `main` foi concluída pela PR #1 (merge commit `1f52509dfc06eada185a137375011be209bf8eff`). Na última consulta, o Cloudflare ainda apontava o deployment anterior como produção; a publicação nova permanece pendente de confirmação. Não afirmar validação de navegador antes do teste real.
+- A integração na `main` foi concluída pela PR #1 (merge commit `1f52509dfc06eada185a137375011be209bf8eff`). O Cloudflare confirmou deployment de produção com sucesso: `d0d420d5-730b-49e1-aeac-f0452b781c6f`, URL `https://d0d420d5.gestor-de-visitas-bor.pages.dev`. A validação manual no navegador continua pendente.
