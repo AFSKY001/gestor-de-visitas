@@ -239,3 +239,16 @@ Os padrões que mais combinam com o app, para quando chegarmos lá:
 - Projeto Cloudflare Pages `gestor-de-visitas`: produção vinculada à branch `main`, diretório raiz `web/`; prévias de branches estão desativadas.
 - Deployment de produção atualmente identificado antes da atualização: `e1be8827-4092-4b50-aac0-17ff17279540`, commit `0014ed3255c6d6d4f5160be2516d457e2d89a624`, URL `https://e1be8827.gestor-de-visitas-bor.pages.dev`. Esse deployment deve ser usado como retorno se a nova versão apresentar falha.
 - A integração na `main` foi concluída pela PR #1 (merge commit `1f52509dfc06eada185a137375011be209bf8eff`). O Cloudflare confirmou deployment de produção com sucesso: `d0d420d5-730b-49e1-aeac-f0452b781c6f`, URL `https://d0d420d5.gestor-de-visitas-bor.pages.dev`. A validação manual no navegador continua pendente.
+
+
+## Registro de pedidos feitos pelo site (22/12/2026)
+
+- Implementação preparada na branch `feat/atalhos-acoes-rapidas`; **não integrada à main e não publicada**.
+- Criada no Supabase a tabela `public.pedidos_site`, com fornecedor, usuário, horário de início, horário de finalização e status (`em_andamento` / `finalizado`). O banco registra automaticamente o início; o app grava o horário de conclusão.
+- RLS habilitada e quatro políticas para SELECT, INSERT, UPDATE e DELETE, limitando cada registro ao usuário autenticado e validando que o fornecedor pertence a ele.
+- Índices por usuário/data e fornecedor/data. A tabela foi verificada no catálogo do banco, com RLS ativa, e a consulta inicial confirmou zero registros.
+- Na interface: ação rápida na tela Início para escolher fornecedor e iniciar; botão no perfil do fornecedor; histórico do perfil com estado em andamento/finalizado, início, duração e botão para finalizar. O app impede iniciar outro pedido enquanto já houver um em andamento para o mesmo fornecedor.
+- Nenhum site ou endereço de portal é solicitado ou cadastrado.
+- Verificação de políticas: quatro políticas presentes e vinculadas ao papel `authenticated`. O relatório de advisories não apontou alerta novo para `pedidos_site`; os avisos listados são anteriores, em outras tabelas, além da proteção de senha vazada desativada.
+- **Verificação concluída:** revisão estática confirmou os cinco carregamentos do perfil, início e finalização no banco, atalho no Início, botão no perfil e histórico/filtro. Comparação com `main`: branch 3 commits à frente, 0 atrás; somente `web/index.html` e `CONTINUIDADE.md` aparecem alterados. A tentativa de executar Node/testes localmente não foi possível porque o ambiente de execução não conseguiu acessar o GitHub.
+- **Pendente:** teste real no navegador/celular, incluindo iniciar, sair da tela, voltar e finalizar o pedido; confirmar duração e persistência. Não fazer merge nem publicar sem autorização expressa do usuário.
