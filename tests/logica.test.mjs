@@ -1,0 +1,89 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  classificaEntrega, padroesVisitas, padroesEntregas,
+  sugeridosHoje, atrasados, mudancas, proximosPassos, calcular
+} from '../web/logica.mjs';
+
+const visita = (id, chegada) => ({ fornecedor_id: id, chegada });
+const fornecedor = (id, nome = id) => ({ id, nome, ativo: true });
+const fixNow = new Date(2026, 0, 21, 12).getTime(); // quarta-feira, America/Recife
+
+test('exige três visitas para formar um padrão', () => {
+  const r = padroesVisitas({ fid:'f1', historico:{visitas:[visita('f1','2026-01-05T10:00:00-03:00'),visita('f1','2026-01-12T10:00:00-03:00')]}, now:fixNow });
+  assert.equal(r.poucos, true); assert.equal(r.habitual, null);
+});
+test('reconhece dia habitual quando atinge 50%', () => {
+  const datas = ['2026-01-05','2026-01-12','2026-01-20','2026-01-27'];
+  const r = padroesVisitas({ fid:'f1', historico:{visitas:datas.map(d=>visita('f1',d+'T10:00:00-03:00'))}, now:fixNow });
+  assert.equal(r.habitual, 1); assert.equal(r.share, 0.5);
+});
+test('não cria dia habitual quando nenhum dia atinge metade', () => {
+  const datas = ['2026-01-05','2026-01-06','2026-01-07','2026-01-08'];
+  const r = padroesVisitas({ fid:'f1', historico:{visitas:datas.map(d=>visita('f1',d+'T10:00:00-03:00'))}, now:fixNow });
+  assert.equal(r.habitual, null);
+});
+test('calcula intervalo médio usando dias únicos', () => {
+  const datas = ['2026-01-05T09:00:00-03:00','2026-01-05T14:00:00-03:00','2026-01-12T09:00:00-03:00','2026-01-19T09:00:00-03:00'];
+  const r = padroesVisitas({ fid:'f1', historico:{visitas:datas.map(d=>visita('f1',d))}, now:fixNow });
+  assert.equal(r.intervalo, 7);
+});
+test('mudança exige as três últimas visitas no mesmo dia, diferente do habitual', () => {
+  const datas = ['2026-01-05','2026-01-12','2026-01-19','2026-01-06','2026-01-13','2026-01-20'];
+  const r = padroesVisitas({ fid:'f1', historico:{visitas:datas.map(d=>visita('f1',d+'T10:00:00-03:00'))}, now:fixNow });
+  assert.equal(r.habitual, 1); assert.equal(r.mudouPara, 2);
+});
+test('classifica entregas antecipadas, no prazo, atrasadas e sem previsão', () => {
+  assert.equal(classificaEntrega({chegada:'2026-01-04T10:00:00-03:00',previsao:'2026-01-05T10:00:00-03:00'}),'Antecipada');
+  assert.equal(classificaEntrega({chegada:'2026-01-05T23:00:00-03:00',previsao:'2026-01-05T08:00:00-03:00'}),'No prazo');
+  assert.equal(classificaEntrega({chegada:'2026-01-06T10:00:00-03:00',previsao:'2026-01-05T10:00:00-03:00'}),'Atrasada');
+  assert.equal(classificaEntrega({chegada:'2026-01-06T10:00:00-03:00'}),'Sem previsão');
+});
+test('padrão de entrega só aparece a partir de três registros', () => {
+  const entregas = ['2026-01-05','2026-01-12','2026-01-19'].map(d=>({fornecedor_id:'f1',chegada:d+'T10:00:00-03:00'}));
+  assert.equal(padroesEntregas({fid:'f1',entregas:entregas.slice(0,2)}).habitual,null);
+  assert.equal(padroesEntregas({fid:'f1',entregas}).habitual,1);
+});
+test('sugere fornecedor no dia habitual quando não há agenda, visita ou decisão', () => {
+  const historico={visitas:['2025-12-31','2026-01-07','2026-01-14'].map(d=>visita('f1',d+'T10:00:00-03:00'))};
+  assert.equal(sugeridosHoje({fornecedores:[fornecedor('f1')],historico,agenda:[],decisoesHoje:[],now:fixNow}).length,1);
+  assert.equal(sugeridosHoje({fornecedores:[fornecedor('f1')],historico,agenda:[{fornecedor_id:'f1',programada_para:'2026-01-21T15:00:00-03:00'}],decisoesHoje:[],now:fixNow}).length,0);
+});
+test('atraso só ocorre acima de 1,5 vez o intervalo', () => {
+  const historico={visitas:['2026-01-01','2026-01-08','2026-01-15'].map(d=>visita('f1',d+'T10:00:00-03:00'))};
+  const r=atrasados({fornecedores:[fornecedor('f1')],historico,now:new Date(2026,0,25,12).getTime()});
+  assert.equal(r.length,0);
+  const passouDoLimite=atrasados({fornecedores:[fornecedor('f1')],historico,now:new Date(2026,0,26,22).getTime()});
+  assert.equal(passouDoLimite.length,1);
+});
+test('mudancas retorna apenas fornecedores com mudança detectada', () => {
+  const datas=['2026-01-05','2026-01-12','2026-01-19','2026-01-06','2026-01-13','2026-01-20'];
+  const historico={visitas:datas.map(d=>visita('f1',d+'T10:00:00-03:00'))};
+  assert.equal(mudancas({fornecedores:[fornecedor('f1')],historico,now:fixNow}).length,1);
+});
+test('próximos passos prioriza pendência vencida', () => {
+  const result=proximosPassos({fornecedores:[],pendencias:[{id:'p1',estado:'pendente',descricao:'Teste',data_limite:'2026-01-20'}],agenda:[],contatosAbertos:[],historico:{visitas:[]},decisoesHoje:[],nomeForn:()=>'',fmtData:x=>x,fmtDataHora:x=>x,diasSemana:[],hoje:()=> '2026-01-21',addDias:()=> '2026-01-24',now:fixNow});
+  assert.equal(result[0].prio,100); assert.equal(result[0].id,'p1');
+});
+test('próximos passos limita a lista a oito itens', () => {
+  const pendencias=Array.from({length:9},(_,i)=>({id:'p'+i,estado:'pendente',descricao:'Teste '+i,data_limite:'2026-01-20'}));
+  const result=proximosPassos({fornecedores:[],pendencias,agenda:[],contatosAbertos:[],historico:{visitas:[]},decisoesHoje:[],nomeForn:()=>'',fmtData:x=>x,fmtDataHora:x=>x,diasSemana:[],hoje:()=> '2026-01-21',addDias:()=> '2026-01-24',now:fixNow});
+  assert.equal(result.length,8); assert.ok(result.every(x=>x.prio===100));
+});
+test('relatório filtra por fornecedor e classifica pontualidade com 15 minutos', () => {
+  const dados={interacoes:[
+    {fornecedor_id:'f1',canal:'presencial',chegada:'2026-01-05T10:15:00-03:00',programada_para:'2026-01-05T10:00:00-03:00',houve_compra:true,saida:'2026-01-05T10:45:00-03:00'},
+    {fornecedor_id:'f2',canal:'presencial',chegada:'2026-01-06T10:16:00-03:00',programada_para:'2026-01-06T10:00:00-03:00',houve_compra:false}
+  ],condicoes:[],ocorrencias:[],entregas:[],pendencias:[]};
+  const r=calcular({dados,modo:'mes',mes:'2026-01',ano:'2026',fornecedorId:'f1',fornecedores:[fornecedor('f1'),fornecedor('f2')],abertos:['aberta'],noPeriodo:x=>x?.startsWith('2026-01'),agora:new Date(2026,0,21,12),hoje:()=> '2026-01-21'});
+  assert.equal(r.visitas,1); assert.equal(r.comCompra,1); assert.equal(r.duracaoMedia,30); assert.equal(r.noHorario,1); assert.equal(r.porForn.length,1);
+});
+test('relatório anual monta série de doze meses e ignora outro ano', () => {
+  const dados={interacoes:[
+    {fornecedor_id:'f1',canal:'presencial',chegada:'2026-02-05T10:00:00-03:00',houve_compra:true},
+    {fornecedor_id:'f1',canal:'presencial',chegada:'2026-12-06T10:00:00-03:00',houve_compra:false},
+    {fornecedor_id:'f1',canal:'presencial',chegada:'2025-12-06T10:00:00-03:00',houve_compra:false}
+  ],condicoes:[],ocorrencias:[],entregas:[],pendencias:[]};
+  const r=calcular({dados,modo:'ano',mes:'2026-01',ano:'2026',fornecedorId:'',fornecedores:[fornecedor('f1')],abertos:['aberta'],noPeriodo:x=>x?.startsWith('2026'),agora:new Date(2026,11,31,12),hoje:()=> '2026-12-31'});
+  assert.equal(r.visitas,2); assert.equal(r.serie.length,12); assert.equal(r.serie[1],1); assert.equal(r.serie[11],1);
+});

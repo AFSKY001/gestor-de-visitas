@@ -11,7 +11,43 @@ Este arquivo registra o que já foi feito, o que falta e serve de referência t�
 - **Fase 5 — Inteligência (sem IA externa):** concluída. Padrões por fornecedor (dia habitual, horário, intervalo, frequência), sugestões "Comprar / Adiar / Não precisa", alerta de atraso e de mudança de dia, e a lista "Próximos passos" com prioridade e motivo.
 - **Fase 6 — Relatórios:** concluída. Mensal e anual, pontualidade, frequência em gráfico, tabela por fornecedor, exportação em Excel e PDF (via impressão do navegador).
 - **PWA:** manifesto, service worker e ícone de primeira versão. O cache guarda só a estrutura do app. Dados nunca são copiados para o celular.
-- **Fase 7 — Consolidação:** não iniciada. Escopo reduzido: testes automatizados e backup/restauração. Modo offline com sincronização foi retirado do escopo (decisão do usuário).
+- **Fase 7 — Consolidação:** em andamento. Escopo reduzido: testes automatizados e backup/restauração. Modo offline com sincronização foi retirado do escopo (decisão do usuário). A primeira extração da lógica e os testes iniciais estão preparados na branch `fase-7-testes-logica`; ainda aguardam execução local do Node e revisão antes de integrar à `main`.
+
+## Fase 7 — andamento dos testes automatizados
+
+### Primeira alteração preparada (branch `fase-7-testes-logica`)
+
+- Criado `web/logica.mjs` com funções puras de padrões de visitas/entregas, sugestões do dia, atrasos, mudanças de dia, próximos passos, classificação de entrega e cálculo dos relatórios.
+- `web/index.html` passou a importar o módulo e delegar os cálculos a ele. A integração com Supabase e a interface permanecem no HTML.
+- Criado `tests/logica.test.mjs` com 14 cenários iniciais, usando apenas dados fictícios e o runner nativo do Node.
+- O script principal foi convertido para módulo ES (`type="module"`) para compartilhar as mesmas funções entre navegador e testes.
+- Nenhuma tabela, política RLS ou dado do Supabase foi alterado.
+- A branch de trabalho não está publicada em produção; a branch `main` não foi alterada.
+
+### Como executar os testes
+
+Na raiz do repositório, com Node.js instalado:
+
+```bash
+TZ=America/Recife node --test tests/
+```
+
+No Windows PowerShell:
+
+```powershell
+$env:TZ = "America/Recife"
+node --test tests/
+```
+
+**Situação da verificação (21/12/2026):** o usuário executou no Android/Termux `TZ=America/Recife node --test ./tests/logica.test.mjs`; resultado real: **14 testes aprovados, 0 falhas**. A revisão estática também confirmou que os 86 nomes de funções/constantes detectáveis no `index.html` original continuam presentes na versão modular; as 10 funções extraídas são exportadas por `logica.mjs`. O script principal mantém a inicialização do Supabase, autenticação e operações de dados no HTML. Nenhuma tabela, política RLS, migração ou dado foi alterado. A revisão estática não substitui a validação real no navegador: login, navegação, fornecedores, agenda, próximos passos, relatórios e exportações ainda precisam ser testados pelo usuário após a publicação autorizada.
+
+### Próximos passos
+
+1. Testes automatizados: concluídos, 14/14 aprovados no Android/Termux.
+2. Revisão estática de integração: concluída; nenhuma função da aplicação foi removida, e o código Supabase/autenticação permanece no script principal.
+3. Publicar a branch na `main` após preservar o deployment atual como ponto de retorno; o usuário autorizou testar pela versão principal. A configuração Cloudflare Pages usa `main`, raiz `web`, sem comando de build. Deploys de preview estão desativados (`preview_deployment_setting: none`).
+4. Após a publicação, validar no celular login, navegação, fornecedores, agenda, pendências, próximos passos, relatórios e exportações. Reverter para o deployment anterior se houver falha bloqueante.
+5. Depois da validação da versão publicada, iniciar a parte de backup e restauração, que continua pendente na Fase 7.
 
 ## Decisões
 
@@ -50,7 +86,7 @@ Este arquivo registra o que já foi feito, o que falta e serve de referência t�
 - **Tempo de resposta do fornecedor:** não é medido. O app não registra a hora em que a resposta chega.
 - **Entregas previstas:** o app só registra a entrega na chegada, então não mostra o que ainda vai chegar.
 - **Notificações:** ainda não existem.
-- **Testes automatizados:** nenhum. Todos os testes até agora foram manuais.
+- **Testes automatizados:** 14 cenários iniciais em `tests/logica.test.mjs`; todos executados e aprovados em Node.js 24.24.0 no Android/Termux (14 pass, 0 fail). Ainda não há teste automatizado de interface/browser nem validação manual integral.
 
 ---
 
@@ -194,3 +230,11 @@ Os padrões que mais combinam com o app, para quando chegarmos lá:
 - **#2 (pílula flutuante)** e **#7 (menu lateral que empurra)** — alternativas à barra inferior atual, para o computador poder usar o menu lateral recolhível já previsto no briefing.
 - **#4 e #10 (gestos de deslizar)** — trocar de área e voltar do perfil do fornecedor sem precisar tocar em botões, bom para uso com uma mão só no celular.
 - **#3 (botão que cresce)** — encaixa com as "ações rápidas" do Início (registrar visita, novo contato, chegou mercadoria, nova pendência) descritas no briefing original.
+
+
+## Ponto de retorno da publicação (21/12/2026)
+
+- O usuário autorizou substituir a versão principal pela Fase 7 após as verificações.
+- Projeto Cloudflare Pages `gestor-de-visitas`: produção vinculada à branch `main`, diretório raiz `web/`; prévias de branches estão desativadas.
+- Deployment de produção atualmente identificado antes da atualização: `e1be8827-4092-4b50-aac0-17ff17279540`, commit `0014ed3255c6d6d4f5160be2516d457e2d89a624`, URL `https://e1be8827.gestor-de-visitas-bor.pages.dev`. Esse deployment deve ser usado como retorno se a nova versão apresentar falha.
+- A publicação da Fase 7 ainda não foi feita neste registro. Não afirmar validação de navegador antes do teste real.
