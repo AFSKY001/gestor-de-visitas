@@ -39,14 +39,15 @@ $env:TZ = "America/Recife"
 node --test tests/
 ```
 
-**Situação da verificação:** os arquivos foram preparados e revisados estruturalmente, mas a execução real do runner Node ainda não foi confirmada neste ambiente. Não considerar os testes aprovados até executar o comando acima. Antes de integrar à `main`, conferir também o login, navegação, fornecedores, agenda, próximos passos e relatórios no navegador.
+**Situação da verificação (21/12/2026):** o usuário executou no Android/Termux `TZ=America/Recife node --test ./tests/logica.test.mjs`; resultado real: **14 testes aprovados, 0 falhas**. A revisão estática também confirmou que os 86 nomes de funções/constantes detectáveis no `index.html` original continuam presentes na versão modular; as 10 funções extraídas são exportadas por `logica.mjs`. O script principal mantém a inicialização do Supabase, autenticação e operações de dados no HTML. Nenhuma tabela, política RLS, migração ou dado foi alterado. A revisão estática não substitui a validação real no navegador: login, navegação, fornecedores, agenda, próximos passos, relatórios e exportações ainda precisam ser testados pelo usuário após a publicação autorizada.
 
 ### Próximos passos
 
-1. Executar os 14 testes com Node em `America/Recife` e corrigir eventuais falhas.
-2. Validar o carregamento do módulo no navegador e o fluxo completo do aplicativo.
-3. Revisar o diff e apresentar o resultado antes de integrar à `main`.
-4. Depois, iniciar backup e restauração, ainda dentro da Fase 7.
+1. Testes automatizados: concluídos, 14/14 aprovados no Android/Termux.
+2. Revisão estática de integração: concluída; nenhuma função da aplicação foi removida, e o código Supabase/autenticação permanece no script principal.
+3. Publicar a branch na `main` após preservar o deployment atual como ponto de retorno; o usuário autorizou testar pela versão principal. A configuração Cloudflare Pages usa `main`, raiz `web`, sem comando de build. Deploys de preview estão desativados (`preview_deployment_setting: none`).
+4. Após a publicação, validar no celular login, navegação, fornecedores, agenda, pendências, próximos passos, relatórios e exportações. Reverter para o deployment anterior se houver falha bloqueante.
+5. Depois da validação da versão publicada, iniciar a parte de backup e restauração, que continua pendente na Fase 7.
 
 ## Decisões
 
@@ -85,7 +86,7 @@ node --test tests/
 - **Tempo de resposta do fornecedor:** não é medido. O app não registra a hora em que a resposta chega.
 - **Entregas previstas:** o app só registra a entrega na chegada, então não mostra o que ainda vai chegar.
 - **Notificações:** ainda não existem.
-- **Testes automatizados:** 14 cenários iniciais preparados na branch `fase-7-testes-logica`; ainda não executados no runner Node. Até a execução confirmada, não considerar a suíte aprovada.
+- **Testes automatizados:** 14 cenários iniciais em `tests/logica.test.mjs`; todos executados e aprovados em Node.js 24.24.0 no Android/Termux (14 pass, 0 fail). Ainda não há teste automatizado de interface/browser nem validação manual integral.
 
 ---
 
@@ -229,3 +230,11 @@ Os padrões que mais combinam com o app, para quando chegarmos lá:
 - **#2 (pílula flutuante)** e **#7 (menu lateral que empurra)** — alternativas à barra inferior atual, para o computador poder usar o menu lateral recolhível já previsto no briefing.
 - **#4 e #10 (gestos de deslizar)** — trocar de área e voltar do perfil do fornecedor sem precisar tocar em botões, bom para uso com uma mão só no celular.
 - **#3 (botão que cresce)** — encaixa com as "ações rápidas" do Início (registrar visita, novo contato, chegou mercadoria, nova pendência) descritas no briefing original.
+
+
+## Ponto de retorno da publicação (21/12/2026)
+
+- O usuário autorizou substituir a versão principal pela Fase 7 após as verificações.
+- Projeto Cloudflare Pages `gestor-de-visitas`: produção vinculada à branch `main`, diretório raiz `web/`; prévias de branches estão desativadas.
+- Deployment de produção atualmente identificado antes da atualização: `e1be8827-4092-4b50-aac0-17ff17279540`, commit `0014ed3255c6d6d4f5160be2516d457e2d89a624`, URL `https://e1be8827.gestor-de-visitas-bor.pages.dev`. Esse deployment deve ser usado como retorno se a nova versão apresentar falha.
+- A publicação da Fase 7 ainda não foi feita neste registro. Não afirmar validação de navegador antes do teste real.
