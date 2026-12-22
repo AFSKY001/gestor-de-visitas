@@ -171,7 +171,7 @@
   let pickerCb = null, dirty = false;
   let rel = { dados: null, modo: 'mes', mes: ymd(new Date()).slice(0, 7), ano: String(new Date().getFullYear()), forn: '' };
 
-  function emptyProfile() { return { interacoes: [], condicoes: [], ocorrencias: [], entregas: [] }; }
+  function emptyProfile() { return { interacoes: [], condicoes: [], ocorrencias: [], entregas: [], pedidos_site: [] }; }
   const fornById = id => fornecedores.find(f => f.id === id);
   const nomeForn = id => (fornById(id) || {}).nome || 'Fornecedor removido';
 
@@ -217,10 +217,11 @@
       sb.from('interacoes').select('*').eq('fornecedor_id', fid).order('criado_em', { ascending: false }),
       sb.from('condicoes_comerciais').select('*').eq('fornecedor_id', fid).order('criado_em', { ascending: false }),
       sb.from('ocorrencias').select('*').eq('fornecedor_id', fid).order('criado_em', { ascending: false }),
-      sb.from('entregas').select('*').eq('fornecedor_id', fid).order('chegada', { ascending: false })
+      sb.from('entregas').select('*').eq('fornecedor_id', fid).order('chegada', { ascending: false }),
+      sb.from('pedidos_site').select('*').eq('fornecedor_id', fid).order('iniciado_em', { ascending: false })
     ]);
-    for (const r of [a, b, c, d]) if (r.error) throw r.error;
-    profile = { interacoes: a.data, condicoes: b.data, ocorrencias: c.data, entregas: d.data };
+    for (const r of [a, b, c, d, e]) if (r.error) throw r.error;
+    profile = { interacoes: a.data, condicoes: b.data, ocorrencias: c.data, entregas: d.data, pedidos_site: e.data };
   }
 
   async function refresh() {
@@ -422,6 +423,7 @@
         <button class="pill-btn" data-act="qa-contato">Novo contato</button>
         <button class="pill-btn" data-act="qa-entrega">Chegou mercadoria</button>
         <button class="pill-btn" data-act="qa-pendencia">Nova pendência</button>
+        <button class="pill-btn" data-act="qa-pedido-site">Pedido pelo site</button>
       </div>
       <div class="section-title">Visitas de hoje</div>
       <div class="card">${hojeAg.map(rowAgenda).join('') || '<div class="empty">Nenhuma visita programada para hoje.</div>'}</div>
@@ -465,6 +467,7 @@
     profile.condicoes.forEach(c => ev.push({ tipo: 'condicao', data: c.criado_em, item: c }));
     profile.ocorrencias.forEach(o => ev.push({ tipo: 'ocorrencia', data: o.criado_em, item: o }));
     profile.entregas.forEach(e => ev.push({ tipo: 'entrega', data: e.chegada, item: e }));
+    (profile.pedidos_site || []).forEach(p => ev.push({ tipo: 'pedido_site', data: p.iniciado_em, item: p }));
     pendencias.filter(p => p.fornecedor_id === openFornecedorId).forEach(p => ev.push({ tipo: 'pendencia', data: p.criado_em, item: p }));
     return ev.sort((a, b) => new Date(b.data) - new Date(a.data));
   }
@@ -496,6 +499,12 @@
           [i.nota_fiscal ? 'NF ' + i.nota_fiscal : '', i.observacao].filter(Boolean).join(' · '));
       case 'pendencia':
         return rowHist(`Pendência · ${i.estado === 'resolvida' ? 'resolvida' : 'aberta'}`, fmtDataHora(i.criado_em), '', i.descricao);
+      case 'pedido_site': {
+        const aberto = i.status === 'em_andamento';
+        const info = aberto ? 'Pedido ainda em andamento' : 'Tempo gasto: ' + duracao(i.iniciado_em, i.finalizado_em);
+        const acoes = aberto ? `<button class="pill-btn" data-act="pedido-site-finalizar" data-id="${i.id}">Finalizar pedido</button>` : '';
+        return rowHist('Pedido pelo site', fmtDataHora(i.iniciado_em), `<span class="badge ${aberto ? 'live' : ''}">${aberto ? 'Em andamento' : 'Finalizado'}</span>`, info, acoes);
+      }
     }
     return '';
   }
@@ -555,6 +564,7 @@
         <button class="pill-btn" data-act="ocorr-nova" data-id="${f.id}">Ocorrência</button>
         <button class="pill-btn" data-act="entrega-nova" data-id="${f.id}">Chegou mercadoria</button>
         <button class="pill-btn" data-act="pend-nova" data-id="${f.id}">Pendência</button>
+        <button class="pill-btn" data-act="pedido-site-iniciar" data-id="${f.id}">Iniciar pedido pelo site</button>
       </div>
       <div class="section-title">Histórico</div>
       <div class="filters" style="margin-bottom:10px">
@@ -566,6 +576,7 @@
           <option value="ocorrencia" ${t.tipo === 'ocorrencia' ? 'selected' : ''}>Ocorrências</option>
           <option value="entrega" ${t.tipo === 'entrega' ? 'selected' : ''}>Entregas</option>
           <option value="pendencia" ${t.tipo === 'pendencia' ? 'selected' : ''}>Pendências</option>
+          <option value="pedido_site" ${t.tipo === 'pedido_site' ? 'selected' : ''}>Pedidos pelo site</option>
         </select>
         <select data-input="hist-dias">
           <option value="0" ${!t.dias ? 'selected' : ''}>Todo o período</option>
@@ -1043,6 +1054,29 @@
     if (error) return alert('Não consegui salvar agora. Tente de novo.');
     refresh();
   }
+  async function iniciarPedidoSite(fid) {
+    if (!session?.user?.id || !fid) return;
+    const existente = await sb.from('pedidos_site').select('id').eq('fornecedor_id', fid).eq('status', 'em_andamento').limit(1);
+    if (existente.error) return alert('Não consegui verificar pedidos em andamento. Tente novamente.');
+    if (existente.data?.length) return alert('Já existe um pedido em andamento para este fornecedor. Finalize o registro atual antes de iniciar outro.');
+    const { error } = await sb.from('pedidos_site').insert({ user_id: session.user.id, fornecedor_id: fid });
+    if (error) return alert('Não consegui iniciar o pedido. Tente novamente.');
+    profile = emptyProfile(); openFornecedorId = fid; current = 'fornecedores';
+    await refresh();
+  }
+
+  async function finalizarPedidoSite(id) {
+    if (!session?.user?.id || !id) return;
+    const { data, error } = await sb.from('pedidos_site')
+      .update({ status: 'finalizado', finalizado_em: new Date().toISOString() })
+      .eq('id', id).eq('user_id', session.user.id)
+      .eq('status', 'em_andamento').is('finalizado_em', null)
+      .select('id').maybeSingle();
+    if (error) return alert('Não consegui finalizar o pedido. Ele continua registrado como em andamento.');
+    if (!data) return alert('Este pedido já foi finalizado ou não está mais disponível. Atualize o histórico.');
+    await refresh();
+  }
+
   function fabAction() {
     if (current === 'fornecedores') openNovoFornecedor();
     else if (current === 'agenda') openAgendar('');
@@ -1078,6 +1112,9 @@
         profile = emptyProfile(); openFornecedorId = f; current = 'fornecedores'; refresh(); openEntrega(f);
       });
       case 'qa-pendencia': return openNovaPendencia('');
+      case 'qa-pedido-site': return pick('Iniciar pedido pelo site para qual fornecedor?', f => iniciarPedidoSite(f));
+      case 'pedido-site-iniciar': return iniciarPedidoSite(id);
+      case 'pedido-site-finalizar': return finalizarPedidoSite(id);
       case 'pick': { const cb = pickerCb; closeSheet2(true); if (cb) cb(id); return; }
       case 'visita-chegou': return registrarChegada(id);
       case 'visita-saida': { const v = profile.interacoes.find(i => i.id === id); if (v) openSaida(v); return; }
