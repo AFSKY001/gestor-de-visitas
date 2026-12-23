@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Central de Aplicativos</title>
+<style>
+  :root {
+    --bg: #F4F1EA; --text: #282828; --muted: #89877F; --bronze: #A28B70; --surface: #FFFFFF; --line: #E4DFD3;
+  }
+  [data-theme="dark"] {
+    --bg: #222320; --text: #F4F1EA; --muted: #9C9A92; --bronze: #A28B70; --surface: #34352F; --line: #44453E;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 1rem; margin: 0; font-weight: 600; letter-spacing: .02em; }
+  main { max-width: 960px; margin: 0 auto; padding: 22px 18px 40px; }
+  button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); padding: 10px 14px; }
+  button.primary { background: var(--text); color: var(--bg); border-color: var(--text); width: 100%; }
+  button:disabled { opacity: .5; cursor: default; }
+  input { font: inherit; width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); margin-bottom: 12px; }
+  .login { max-width: 360px; margin: 60px auto; }
+  .login h2 { font-size: 1.3rem; margin: 0 0 18px; font-weight: 600; }
+  .msg { min-height: 1.2em; font-size: .9rem; color: var(--muted); margin: 6px 0 0; }
+  .msg.erro { color: #A33; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .card { display: block; text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; position: relative; transition: transform .15s ease; }
+  .card:hover { transform: translateY(-2px); }
+  .card.bloqueado { opacity: .45; cursor: not-allowed; pointer-events: none; }
+  .card .icone { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--bronze); display: grid; place-items: center; margin-bottom: 12px; }
+  .card h3 { margin: 0 0 4px; font-size: 1rem; font-weight: 600; }
+  .card p { margin: 0; font-size: .85rem; color: var(--muted); }
+  .card .cadeado { position: absolute; top: 14px; right: 14px; width: 18px; height: 18px; }
+  .card .situacao { margin-top: 10px; font-size: .75rem; color: var(--bronze); }
+  .vazio { color: var(--muted); padding: 30px 0; text-align: center; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body data-theme="light">
+<header>
+  <h1>Central de Aplicativos</h1>
+  <button id="btnSair" hidden>Sair</button>
+</header>
+
+<main>
+  <section id="telaLogin" class="login" hidden>
+    <h2>Entrar</h2>
+    <form id="formLogin">
+      <input id="email" type="email" placeholder="E-mail" autocomplete="username" required>
+      <input id="senha" type="password" placeholder="Senha" autocomplete="current-password" required>
+      <button class="primary" id="btnEntrar" type="submit">Entrar</button>
+      <p class="msg" id="msgLogin"></p>
+    </form>
+  </section>
+
+  <section id="telaApps" hidden>
+    <div class="grid" id="grade"></div>
+    <p class="vazio" id="vazio" hidden>Nenhum aplicativo cadastrado ainda.</p>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0/dist/umd/supabase.min.js"></script>
+<script>
+  const SUPABASE_URL = 'https://xfkyxssykcbduwdcceuj.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_eheIlyQJkB692tUzEYIqow_t1nw9sWv';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const telaLogin = document.getElementById('telaLogin');
+  const telaApps = document.getElementById('telaApps');
+  const btnSair = document.getElementById('btnSair');
+  const grade = document.getElementById('grade');
+  const vazio = document.getElementById('vazio');
+  const msgLogin = document.getElementById('msgLogin');
+  const btnEntrar = document.getElementById('btnEntrar');
+
+  const ICONE_CADEADO = '<svg class="cadeado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  const ICONE_APP = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A28B70" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/></svg>';
+
+  const escapar = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function mostrarLogin() {
+    telaApps.hidden = true;
+    btnSair.hidden = true;
+    telaLogin.hidden = false;
+  }
+
+  async function mostrarApps(userId) {
+    telaLogin.hidden = true;
+    telaApps.hidden = false;
+    btnSair.hidden = false;
+    grade.innerHTML = '<p class="vazio">Carregando...</p>';
+
+    const [apps, acessos] = await Promise.all([
+      sb.from('apps').select('id, nome, descricao, url, situacao').order('nome'),
+      sb.from('acessos_apps').select('app_id').eq('user_id', userId)
+    ]);
+
+    if (apps.error || acessos.error) {
+      grade.innerHTML = '<p class="vazio">Não foi possível carregar os aplicativos. Tente novamente.</p>';
+      return;
+    }
+
+    const liberados = new Set(acessos.data.map(a => a.app_id));
+    grade.innerHTML = '';
+    vazio.hidden = apps.data.length > 0;
+
+    for (const app of apps.data) {
+      const podeAbrir = liberados.has(app.id) && app.situacao === 'disponivel' && app.url;
+      const el = document.createElement(podeAbrir ? 'a' : 'div');
+      el.className = 'card' + (podeAbrir ? '' : ' bloqueado');
+      if (podeAbrir) { el.href = app.url; }
+      el.setAttribute('aria-disabled', podeAbrir ? 'false' : 'true');
+      el.innerHTML =
+        (podeAbrir ? '' : ICONE_CADEADO) +
+        '<div class="icone">' + ICONE_APP + '</div>' +
+        '<h3>' + escapar(app.nome) + '</h3>' +
+        '<p>' + escapar(app.descricao || '') + '</p>' +
+        (liberados.has(app.id) && app.situacao !== 'disponivel'
+          ? '<div class="situacao">' + escapar(app.situacao.replace('_', ' ')) + '</div>' : '');
+      grade.appendChild(el);
+    }
+  }
+
+  document.getElementById('formLogin').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    btnEntrar.disabled = true;
+    msgLogin.textContent = 'Entrando...';
+    msgLogin.classList.remove('erro');
+    const { data, error } = await sb.auth.signInWithPassword({
+      email: document.getElementById('email').value.trim(),
+      password: document.getElementById('senha').value
+    });
+    btnEntrar.disabled = false;
+    if (error) {
+      msgLogin.textContent = 'E-mail ou senha inválidos.';
+      msgLogin.classList.add('erro');
+      return;
+    }
+    msgLogin.textContent = '';
+    await mostrarApps(data.user.id);
+  });
+
+  btnSair.addEventListener('click', async () => {
+    await sb.auth.signOut();
+    mostrarLogin();
+  });
+
+  (async () => {
+    const { data } = await sb.auth.getSession();
+    if (data.session) { await mostrarApps(data.session.user.id); }
+    else { mostrarLogin(); }
+  })();
+</script>
+</body>
+</html>
