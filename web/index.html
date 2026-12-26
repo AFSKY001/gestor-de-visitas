@@ -155,7 +155,7 @@
     { v: 'mudou_dia_habitual', l: 'Mudou o dia habitual' }, { v: 'ofereceu_condicao_especial', l: 'Ofereceu condição especial' }
   ];
   const RESPONSAVEIS = [ { v: 'eu', l: 'Eu' }, { v: 'vendedor', l: 'Vendedor' }, { v: 'ambos', l: 'Ambos' } ];
-  const TITLES = { inicio: 'Início', fornecedores: 'Fornecedores', agenda: 'Agenda', pendencias: 'Pendências', relatorios: 'Relatórios' };
+  const TITLES = { inicio: 'Início', fornecedores: 'Fornecedores', agenda: 'Agenda', pedidos: 'Pedidos do dia', pendencias: 'Pendências', relatorios: 'Relatórios' };
   const label = (lista, v) => (lista.find(x => x.v === v) || {}).l || v;
   const opts = (lista, sel) => lista.map(x => `<option value="${x.v}" ${x.v === sel ? 'selected' : ''}>${esc(x.l)}</option>`).join('');
 
@@ -163,7 +163,8 @@
   let session = null, appMounted = false, current = 'inicio', authMode = 'login';
   let search = '', buscaInicio = '', openFornecedorId = null, loadError = null;
   let histFiltro = { tipo: 'todos', dias: 0 };
-  let fornecedores = [], agenda = [], pendencias = [];
+  let fornecedores = [], agenda = [], pendencias = [], pedidosDia = [];
+  let diaPedidos = hoje();
   let historico = { visitas: [], entregas: [] };
   let contatosAbertos = [];
   let decisoesHoje = [];
@@ -171,7 +172,7 @@
   let pickerCb = null, dirty = false;
   let rel = { dados: null, modo: 'mes', mes: ymd(new Date()).slice(0, 7), ano: String(new Date().getFullYear()), forn: '' };
 
-  function emptyProfile() { return { interacoes: [], condicoes: [], ocorrencias: [], entregas: [], pedidos_site: [] }; }
+  function emptyProfile() { return { interacoes: [], condicoes: [], ocorrencias: [], entregas: [], pedidos_site: [], pedidos_dia: [] }; }
   const fornById = id => fornecedores.find(f => f.id === id);
   const nomeForn = id => (fornById(id) || {}).nome || 'Fornecedor removido';
 
@@ -188,6 +189,10 @@
   async function loadPendencias() {
     const { data, error } = await sb.from('pendencias').select('*').order('criado_em', { ascending: false });
     if (error) throw error; pendencias = data;
+  }
+  async function loadPedidosDia() {
+    const { data, error } = await sb.from('pedidos_dia').select('*').eq('data_pedido', diaPedidos).order('criado_em');
+    if (error) throw error; pedidosDia = data || [];
   }
   async function loadHistorico() {
     const [v, e, d, c] = await Promise.all([
@@ -213,15 +218,16 @@
     rel.dados = { interacoes: i.data, condicoes: c.data, ocorrencias: o.data, entregas: e.data, pendencias: p.data };
   }
   async function loadProfile(fid) {
-    const [a, b, c, d, e] = await Promise.all([
+    const [a, b, c, d, e, g] = await Promise.all([
       sb.from('interacoes').select('*').eq('fornecedor_id', fid).order('criado_em', { ascending: false }),
       sb.from('condicoes_comerciais').select('*').eq('fornecedor_id', fid).order('criado_em', { ascending: false }),
       sb.from('ocorrencias').select('*').eq('fornecedor_id', fid).order('criado_em', { ascending: false }),
       sb.from('entregas').select('*').eq('fornecedor_id', fid).order('chegada', { ascending: false }),
-      sb.from('pedidos_site').select('*').eq('fornecedor_id', fid).order('iniciado_em', { ascending: false })
+      sb.from('pedidos_site').select('*').eq('fornecedor_id', fid).order('iniciado_em', { ascending: false }),
+      sb.from('pedidos_dia').select('*').eq('fornecedor_id', fid).order('data_pedido', { ascending: false }).limit(50)
     ]);
-    for (const r of [a, b, c, d, e]) if (r.error) throw r.error;
-    profile = { interacoes: a.data, condicoes: b.data, ocorrencias: c.data, entregas: d.data, pedidos_site: e.data };
+    for (const r of [a, b, c, d, e, g]) if (r.error) throw r.error;
+    profile = { interacoes: a.data, condicoes: b.data, ocorrencias: c.data, entregas: d.data, pedidos_site: e.data, pedidos_dia: g.data || [] };
   }
 
   async function refresh() {
@@ -233,6 +239,7 @@
       }
       else if (current === 'agenda') await Promise.all([loadFornecedores(), loadAgenda(), loadHistorico()]);
       else if (current === 'pendencias') await Promise.all([loadFornecedores(), loadPendencias()]);
+      else if (current === 'pedidos') await Promise.all([loadFornecedores(), loadPedidosDia()]);
       else if (current === 'relatorios') await Promise.all([loadFornecedores(), loadRelatorioDados()]);
       loadError = null;
     } catch (e) { loadError = e; }
@@ -321,6 +328,7 @@
         <button data-nav="inicio">Início</button>
         <button data-nav="fornecedores">Fornecedores</button>
         <button data-nav="agenda">Agenda</button>
+        <button data-nav="pedidos">Pedidos</button>
         <button data-nav="pendencias">Pendências</button>
         <button data-nav="relatorios">Relatórios</button>
       </nav>`;
@@ -350,11 +358,12 @@
     document.querySelector('[data-act="back"]').style.display = 'none';
     $('bottomnav').style.display = 'flex';
     $('page-title').textContent = TITLES[current];
-    $('fab').style.display = ['fornecedores', 'agenda', 'pendencias'].includes(current) ? 'block' : 'none';
+    $('fab').style.display = ['fornecedores', 'agenda', 'pendencias', 'pedidos'].includes(current) ? 'block' : 'none';
     if (current === 'inicio') renderInicio(view);
     else if (current === 'fornecedores') renderFornecedores(view);
     else if (current === 'agenda') renderAgenda(view);
     else if (current === 'pendencias') renderPendencias(view);
+    else if (current === 'pedidos') renderPedidosDia(view);
     else if (current === 'relatorios') renderRelatorios(view);
   }
 
@@ -424,6 +433,7 @@
         <button class="pill-btn" data-act="qa-entrega">Chegou mercadoria</button>
         <button class="pill-btn" data-act="qa-pendencia">Nova pendência</button>
         <button class="pill-btn" data-act="qa-pedido-site">Pedido pelo site</button>
+        <button class="pill-btn" data-act="qa-pedidos-dia">Pedidos do dia</button>
       </div>
       <div class="section-title">Visitas de hoje</div>
       <div class="card">${hojeAg.map(rowAgenda).join('') || '<div class="empty">Nenhuma visita programada para hoje.</div>'}</div>
@@ -468,6 +478,7 @@
     profile.ocorrencias.forEach(o => ev.push({ tipo: 'ocorrencia', data: o.criado_em, item: o }));
     profile.entregas.forEach(e => ev.push({ tipo: 'entrega', data: e.chegada, item: e }));
     (profile.pedidos_site || []).forEach(p => ev.push({ tipo: 'pedido_site', data: p.iniciado_em, item: p }));
+    (profile.pedidos_dia || []).forEach(p => ev.push({ tipo: 'pedido_dia', data: p.data_pedido, item: p }));
     pendencias.filter(p => p.fornecedor_id === openFornecedorId).forEach(p => ev.push({ tipo: 'pendencia', data: p.criado_em, item: p }));
     return ev.sort((a, b) => new Date(b.data) - new Date(a.data));
   }
@@ -505,6 +516,12 @@
         const acoes = aberto ? `<button class="pill-btn" data-act="pedido-site-finalizar" data-id="${i.id}">Finalizar pedido</button>` : '';
         return rowHist('Pedido pelo site', fmtDataHora(i.iniciado_em), `<span class="badge ${aberto ? 'live' : ''}">${aberto ? 'Em andamento' : 'Finalizado'}</span>`, info, acoes);
       }
+      case 'pedido_dia': {
+        const concluido = i.status === 'concluido';
+        const estado = concluido ? 'Concluído' : i.status === 'em_andamento' ? 'Em andamento' : 'Pendente';
+        const origem = concluido ? (i.origem_conclusao === 'pedido_site' ? 'Reconhecido pelo pedido no site' : 'Concluído manualmente') : 'Pedido previsto para ' + fmtData(i.data_pedido);
+        return rowHist('Pedido do dia · ' + i.descricao, fmtData(i.data_pedido), `<span class="badge ${concluido ? '' : 'live'}">${estado}</span>`, [origem, i.observacao].filter(Boolean).join(' · '));
+      }
     }
     return '';
   }
@@ -531,6 +548,19 @@
       ${linhas}</div>`;
   }
 
+  function cardFrequencia(fid) {
+    const f = fornById(fid);
+    const freq = f?.frequencia_atendimento;
+    const proxima = freq ? logica.proximaOcorrencia(freq, f.proxima_visita_em, hoje()) : null;
+    const nomeFreq = { semanal: 'Semanal', quinzenal: 'Quinzenal', mensal: 'Mensal' };
+    return `<div class="card">
+      <strong>Frequência de atendimento</strong>
+      <div class="row-sub" style="margin-top:6px">${freq ? esc(nomeFreq[freq] || freq) + ' · próxima prevista: ' + fmtData(proxima) : 'Nenhuma frequência configurada.'}</div>
+      <div class="muted" style="font-size:.76rem; margin-top:4px">A data configurada serve de referência para calcular as próximas visitas.</div>
+      <button class="pill-btn" style="margin-top:10px" data-act="frequencia-config" data-id="${fid}">Configurar frequência</button>
+    </div>`;
+  }
+
   function renderProfile(view) {
     const f = fornById(openFornecedorId);
     if (!f) { openFornecedorId = null; return render(); }
@@ -551,6 +581,7 @@
         </div>
         <button class="pill-btn" style="margin-top:12px" data-act="toggle-forn" data-id="${f.id}" data-ativo="${f.ativo}">${f.ativo ? 'Desativar fornecedor' : 'Reativar fornecedor'}</button>
       </div>
+      ${cardFrequencia(f.id)}
       ${cardPadrao(f.id)}
       <div class="section-title">Registrar</div>
       <div class="quick-grid">
@@ -630,6 +661,68 @@
       + bloco('Próximas do vencimento', proximas, 'Nenhuma vencendo nos próximos 3 dias.', true)
       + bloco('Sem prazo ou prazo mais longo', outras, 'Nenhuma outra pendência aberta.', true)
       + (resolvidas.length ? bloco('Resolvidas recentemente', resolvidas, '', false) : '');
+  }
+
+
+  function rowPedidoDia(p) {
+    const fornecedor = p.fornecedor_id ? nomeForn(p.fornecedor_id) : 'Sem fornecedor';
+    const estado = p.status === 'concluido' ? 'Concluído' : p.status === 'em_andamento' ? 'Em andamento' : 'Pendente';
+    const badge = p.status === 'concluido' ? '' : ' live';
+    const origem = p.status === 'concluido'
+      ? (p.origem_conclusao === 'pedido_site' ? 'Identificado pelo pedido no site' : 'Concluído manualmente')
+      : (p.status === 'em_andamento' ? 'Pedido iniciado' : 'Aguardando realização');
+    let acoes = '';
+    if (p.status === 'pendente') {
+      acoes = `<button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="em_andamento">Iniciar</button>
+        <button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="concluido">Concluir</button>`;
+    } else if (p.status === 'em_andamento') {
+      acoes = `<button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="concluido">Concluir</button>
+        <button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="pendente">Voltar</button>`;
+    } else {
+      acoes = `<button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="pendente">Reabrir</button>`;
+    }
+    return `<div class="row">
+      <div class="row-main">
+        <div class="row-title">${esc(p.descricao)}</div>
+        <div class="row-sub">${esc(fornecedor)} · ${esc(origem)}</div>
+        ${p.observacao ? `<div class="row-sub">${esc(p.observacao)}</div>` : ''}
+      </div>
+      <div class="row-actions" style="max-width:48%;flex-shrink:0">
+        <span class="badge${badge}">${estado}</span>${acoes}
+        <button class="pill-btn" data-act="pedido-dia-excluir" data-id="${p.id}">Excluir</button>
+      </div>
+    </div>`;
+  }
+
+  function renderPedidosDia(view) {
+    const pendentes = pedidosDia.filter(p => p.status !== 'concluido');
+    const concluidos = pedidosDia.filter(p => p.status === 'concluido');
+    const previstos = logica.fornecedoresPrevistos({ fornecedores, data: diaPedidos })
+      .filter(f => !pedidosDia.some(p => p.fornecedor_id === f.id));
+    const blocoPrevistos = previstos.length
+      ? previstos.map(f => `<div class="row">
+          <div class="row-main"><div class="row-title">${esc(f.nome)}</div>
+            <div class="row-sub">Atendimento ${esc(f.frequencia_atendimento)} · previsto para este dia</div></div>
+          <button class="pill-btn" data-act="pedido-dia-novo" data-fid="${f.id}">Adicionar pedido</button>
+        </div>`).join('')
+      : '<div class="empty">Nenhum fornecedor com frequência prevista para esta data.</div>';
+    view.innerHTML = `
+      <div class="card">
+        <strong>Organização dos pedidos</strong>
+        <label for="pedidos-dia-data">Data dos pedidos</label>
+        <input type="date" id="pedidos-dia-data" data-input="pedidos-dia-data" value="${esc(diaPedidos)}">
+        <div class="rel-grid" style="margin-top:6px">
+          <div><div class="muted">Pendentes</div><strong>${pendentes.length}</strong></div>
+          <div><div class="muted">Concluídos</div><strong>${concluidos.length}</strong></div>
+        </div>
+        <button class="btn-primary" style="margin-top:12px" data-act="pedido-dia-novo">Adicionar pedido do dia</button>
+      </div>
+      <div class="section-title">Fornecedores previstos</div>
+      <div class="card">${blocoPrevistos}</div>
+      <div class="section-title">Pedidos a realizar</div>
+      <div class="card">${pendentes.map(rowPedidoDia).join('') || '<div class="empty">Nenhum pedido pendente para esta data.</div>'}</div>
+      ${concluidos.length ? `<div class="section-title">Pedidos concluídos</div><div class="card">${concluidos.map(rowPedidoDia).join('')}</div>` : ''}
+      <p class="muted" style="margin:10px 4px">Um pedido finalizado pelo site pode concluir automaticamente a única tarefa aberta daquele fornecedor e dia. Se houver mais de uma, nenhuma será baixada automaticamente.</p>`;
   }
 
   // ---------- Relatórios ----------
@@ -989,6 +1082,48 @@
     });
   }
 
+  function openNovoPedidoDia(fidPre = '') {
+    const ativos = fornecedores.filter(f => f.ativo);
+    openSheet2(`<strong>Novo pedido do dia</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="pd-data">Data</label><input type="date" id="pd-data" value="${esc(diaPedidos)}">
+      <label for="pd-forn">Fornecedor (opcional)</label>
+      <select id="pd-forn"><option value="">Sem fornecedor</option>${ativos.map(f => `<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select>
+      <label for="pd-desc">O que precisa pedir?</label><input id="pd-desc" placeholder="Ex.: reposição de queijo mussarela">
+      <label for="pd-obs">Observação (opcional)</label><textarea id="pd-obs" placeholder="Quantidade, condição ou detalhe importante"></textarea>
+      ${actionsHtml('Adicionar pedido')}`, body => {
+      if (fidPre) body.querySelector('#pd-forn').value = fidPre;
+      body.querySelector('#s2-save').onclick = () => {
+        const data_pedido = body.querySelector('#pd-data').value;
+        const fornecedor_id = body.querySelector('#pd-forn').value || null;
+        const descricao = body.querySelector('#pd-desc').value.trim();
+        const observacao = body.querySelector('#pd-obs').value.trim() || null;
+        if (!data_pedido) return showErr(body, 'Escolha a data do pedido.');
+        if (!descricao) return showErr(body, 'Descreva o que precisa pedir.');
+        salvar(body, () => sb.from('pedidos_dia').insert({ user_id: session.user.id, fornecedor_id, data_pedido, descricao, observacao }));
+        diaPedidos = data_pedido;
+      };
+    });
+  }
+
+  function openFrequenciaFornecedor(fid) {
+    const f = fornById(fid);
+    if (!f) return;
+    openSheet2(`<strong>Frequência de atendimento</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="ff-freq">Frequência</label>
+      <select id="ff-freq"><option value="">Não definir</option><option value="semanal">Semanal</option><option value="quinzenal">Quinzenal</option><option value="mensal">Mensal</option></select>
+      <label for="ff-data">Próxima visita de referência</label><input type="date" id="ff-data" value="${esc(f.proxima_visita_em || hoje())}">
+      <p class="muted" style="margin:2px 0 0">Semanal: repete a cada 7 dias. Quinzenal: a cada 14 dias. Mensal: mantém o dia do mês, ajustando para o último dia quando necessário.</p>
+      ${actionsHtml()}`, body => {
+      body.querySelector('#ff-freq').value = f.frequencia_atendimento || '';
+      body.querySelector('#s2-save').onclick = () => {
+        const frequencia_atendimento = body.querySelector('#ff-freq').value || null;
+        const proxima_visita_em = frequencia_atendimento ? body.querySelector('#ff-data').value : null;
+        if (frequencia_atendimento && !proxima_visita_em) return showErr(body, 'Informe a próxima visita de referência.');
+        salvar(body, () => sb.from('fornecedores').update({ frequencia_atendimento, proxima_visita_em }).eq('id', fid).eq('user_id', session.user.id));
+      };
+    });
+  }
+
   function openResolver(p) {
     openSheet2(`<strong>Resolver pendência</strong><div class="row-sub" style="margin:4px 0 10px">${esc(p.descricao)}</div>
       <div class="err" id="s2-err" style="display:none"></div>
@@ -1054,6 +1189,21 @@
     if (error) return alert('Não consegui salvar agora. Tente de novo.');
     refresh();
   }
+  async function atualizarPedidoDia(id, status) {
+    const concluido = status === 'concluido';
+    const { error } = await sb.from('pedidos_dia').update({
+      status, concluido_em: concluido ? new Date().toISOString() : null,
+      concluido_por: concluido ? session.user.id : null, origem_conclusao: 'manual'
+    }).eq('id', id).eq('user_id', session.user.id);
+    if (error) return alert('Não consegui atualizar este pedido. Nenhuma alteração foi confirmada.');
+    refresh();
+  }
+  async function excluirPedidoDia(id) {
+    if (!confirm('Excluir este pedido do dia?')) return;
+    const { error } = await sb.from('pedidos_dia').delete().eq('id', id).eq('user_id', session.user.id);
+    if (error) return alert('Não consegui excluir este pedido.');
+    refresh();
+  }
   async function iniciarPedidoSite(fid) {
     if (!session?.user?.id || !fid) return;
     const existente = await sb.from('pedidos_site').select('id').eq('fornecedor_id', fid).eq('status', 'em_andamento').limit(1);
@@ -1071,9 +1221,21 @@
       .update({ status: 'finalizado', finalizado_em: new Date().toISOString() })
       .eq('id', id).eq('user_id', session.user.id)
       .eq('status', 'em_andamento').is('finalizado_em', null)
-      .select('id').maybeSingle();
+      .select('id,fornecedor_id').maybeSingle();
     if (error) return alert('Não consegui finalizar o pedido. Ele continua registrado como em andamento.');
     if (!data) return alert('Este pedido já foi finalizado ou não está mais disponível. Atualize o histórico.');
+    const { data: tarefas, error: tarefasError } = await sb.from('pedidos_dia')
+      .select('id,status').eq('fornecedor_id', data.fornecedor_id).eq('data_pedido', hoje()).neq('status', 'concluido');
+    if (!tarefasError) {
+      const tarefaUnica = logica.tarefaUnicaParaBaixa(tarefas || []);
+      if (tarefaUnica) {
+        const { error: baixaError } = await sb.from('pedidos_dia').update({
+          status: 'concluido', concluido_em: new Date().toISOString(),
+          concluido_por: session.user.id, origem_conclusao: 'pedido_site'
+        }).eq('id', tarefaUnica).eq('user_id', session.user.id);
+        if (baixaError) console.warn('Pedido pelo site finalizado, mas não foi possível atualizar a tarefa do dia.', baixaError);
+      }
+    }
     await refresh();
   }
 
@@ -1081,6 +1243,7 @@
     if (current === 'fornecedores') openNovoFornecedor();
     else if (current === 'agenda') openAgendar('');
     else if (current === 'pendencias') openNovaPendencia('');
+    else if (current === 'pedidos') openNovoPedidoDia();
   }
 
   // ---------- eventos (delegação única) ----------
@@ -1112,6 +1275,11 @@
         profile = emptyProfile(); openFornecedorId = f; current = 'fornecedores'; refresh(); openEntrega(f);
       });
       case 'qa-pendencia': return openNovaPendencia('');
+      case 'qa-pedidos-dia': current = 'pedidos'; openFornecedorId = null; diaPedidos = hoje(); return refresh();
+      case 'pedido-dia-novo': return openNovoPedidoDia(fid || '');
+      case 'pedido-dia-status': return atualizarPedidoDia(id, el.dataset.status);
+      case 'pedido-dia-excluir': return excluirPedidoDia(id);
+      case 'frequencia-config': return openFrequenciaFornecedor(id);
       case 'qa-pedido-site': return pick('Iniciar pedido pelo site para qual fornecedor?', f => iniciarPedidoSite(f));
       case 'pedido-site-iniciar': return iniciarPedidoSite(id);
       case 'pedido-site-finalizar': return finalizarPedidoSite(id);
@@ -1148,6 +1316,7 @@
     const el = e.target.closest && e.target.closest('[data-input]');
     if (!el) return;
     const k = el.dataset.input;
+    if (k === 'pedidos-dia-data' && el.value) { diaPedidos = el.value; return refresh(); }
     if (k === 'hist-tipo') { histFiltro.tipo = el.value; render(); }
     if (k === 'hist-dias') { histFiltro.dias = Number(el.value); render(); }
     if (k === 'rel-modo') { rel.modo = el.value; render(); }

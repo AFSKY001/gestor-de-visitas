@@ -1,6 +1,6 @@
 // Cache só da estrutura do app (HTML, manifesto, ícone). Dados do Supabase e CDN
 // não passam por aqui: a regra de dados continua sendo o banco, sem cópia escondida.
-const CACHE = 'gv-shell-v1';
+const CACHE = 'gv-shell-v2';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', e => {

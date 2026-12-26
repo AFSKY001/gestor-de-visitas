@@ -252,3 +252,23 @@ Os padrões que mais combinam com o app, para quando chegarmos lá:
 - Verificação de políticas: quatro políticas presentes e vinculadas ao papel `authenticated`. O relatório de advisories não apontou alerta novo para `pedidos_site`; os avisos listados são anteriores, em outras tabelas, além da proteção de senha vazada desativada.
 - **Verificação concluída:** revisão estática confirmou os cinco carregamentos do perfil, início e finalização no banco, atalho no Início, botão no perfil e histórico/filtro. Comparação com `main`: branch 3 commits à frente, 0 atrás; somente `web/index.html` e `CONTINUIDADE.md` aparecem alterados. A tentativa de executar Node/testes localmente não foi possível porque o ambiente de execução não conseguiu acessar o GitHub.
 - **Pendente:** teste real no navegador/celular, incluindo iniciar, sair da tela, voltar e finalizar o pedido; confirmar duração e persistência. Não fazer merge nem publicar sem autorização expressa do usuário.
+
+
+---
+
+## Atualização de implementação — 26/12/2026
+
+### Frequência configurada e pedidos do dia
+
+- Repositório em produção: `AFSKY001/gestor-de-visitas`, branch `main`, commit anterior a esta etapa `78d64aeb1e79b3595010b79c5f1f65d775b7bde9`.
+- Aplicativo real: `web/index.html`, hospedado no Cloudflare Pages `gestor-de-visitas-bor.pages.dev`, com dados no Supabase `xfkyxssykcbduwdcceuj`. O app publicado atual usa autenticação e banco Supabase; não é a versão local sem login descrita em uma decisão inicial anterior.
+- A implementação desta etapa foi preparada na branch `feat/frequencia-e-pedidos-diarios`.
+- Banco: adicionados campos opcionais `frequencia_atendimento` e `proxima_visita_em` em fornecedores; criada tabela `pedidos_dia`, com data, fornecedor opcional, descrição, observação, status, horário/responsável de conclusão e origem da baixa.
+- Segurança: RLS por usuário autenticado, validação de que o fornecedor selecionado pertence ao usuário e privilégios de escrita/leitura apenas para `authenticated`.
+- Frequência: semanal (7 dias), quinzenal (14 dias) e mensal (mesmo dia do mês, ajustado para o último dia em meses curtos). A data de referência é informada pelo usuário; nenhuma frequência antiga é presumida nem gravada automaticamente.
+- Pedidos do dia: lista por data, inclusão manual, estados pendente/em andamento/concluído, reabertura e exclusão com confirmação. Fornecedores previstos pela frequência aparecem como sugestões para adicionar à lista.
+- Reconhecimento: ao finalizar um pedido pelo site, o app procura tarefas abertas do mesmo fornecedor e dia. Só conclui automaticamente se houver exatamente uma tarefa aberta; com zero ou várias tarefas, não dá baixa automática. Conclusões registram origem manual ou pedido pelo site.
+- Histórico do fornecedor passa a incluir tarefas do dia.
+- Testes de lógica adicionados para frequência semanal, quinzenal, mensal, fornecedores previstos e baixa automática sem ambiguidade.
+- Próximos passos: executar os testes automatizados e revisão estática; conferir RLS e colunas no Supabase; abrir/mesclar PR; acionar deployment de produção do Cloudflare; verificar status e URL; validar a navegação e as duas funções no celular.
+- Rollback: deployment de produção anterior à atualização: `376e26d5-5cdd-40c2-81cf-249864cf1ce6` (commit `78d64aeb1e79b3595010b79c5f1f65d775b7bde9`).

@@ -168,3 +168,47 @@ export function calcular({ dados, modo, mes, ano, fornecedorId, fornecedores, ab
     entregas: entregas.length, ent, pendCriadas, pendResolvidas,
     pendAbertas: pendAbertas.length, pendVencidas, serie, rotulos, porForn };
 }
+
+
+// ---------- Frequência configurada do fornecedor e lista diária de pedidos ----------
+function dataLocal(value) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))
+    ? new Date(String(value) + 'T12:00:00')
+    : new Date(value);
+}
+function formatoDataLocal(d) {
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+}
+function dataDoMes(ano, mes, dia) {
+  const ultimo = new Date(ano, mes + 1, 0, 12).getDate();
+  return new Date(ano, mes, Math.min(dia, ultimo), 12);
+}
+export function proximaOcorrencia(frequencia, referencia, aPartirDe) {
+  if (!frequencia || !referencia || !aPartirDe) return null;
+  const base = dataLocal(referencia);
+  const inicio = dataLocal(aPartirDe);
+  if (!Number.isFinite(base.getTime()) || !Number.isFinite(inicio.getTime())) return null;
+  const alvo = inicio < base ? base : inicio;
+  if (frequencia === 'semanal' || frequencia === 'quinzenal') {
+    const intervalo = frequencia === 'semanal' ? 7 : 14;
+    const d = new Date(base);
+    while (d < alvo) d.setDate(d.getDate() + intervalo);
+    return formatoDataLocal(d);
+  }
+  if (frequencia === 'mensal') {
+    const dia = base.getDate();
+    let d = dataDoMes(alvo.getFullYear(), alvo.getMonth(), dia);
+    if (d < alvo) d = dataDoMes(alvo.getFullYear(), alvo.getMonth() + 1, dia);
+    if (d < base) d = new Date(base);
+    return formatoDataLocal(d);
+  }
+  return null;
+}
+export function fornecedoresPrevistos({ fornecedores, data }) {
+  return fornecedores.filter(f => f.ativo && f.frequencia_atendimento && f.proxima_visita_em)
+    .filter(f => proximaOcorrencia(f.frequencia_atendimento, f.proxima_visita_em, data) === data);
+}
+export function tarefaUnicaParaBaixa(tarefas) {
+  const abertas = (tarefas || []).filter(t => t.status !== 'concluido');
+  return abertas.length === 1 ? abertas[0].id : null;
+}
