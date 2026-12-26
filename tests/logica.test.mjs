@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   classificaEntrega, padroesVisitas, padroesEntregas,
-  sugeridosHoje, atrasados, mudancas, proximosPassos, calcular
+  sugeridosHoje, atrasados, mudancas, proximosPassos, calcular,
+  proximaOcorrencia, fornecedoresPrevistos, tarefaUnicaParaBaixa
 } from '../web/logica.mjs';
 
 const visita = (id, chegada) => ({ fornecedor_id: id, chegada });
@@ -86,4 +87,30 @@ test('relatório anual monta série de doze meses e ignora outro ano', () => {
   ],condicoes:[],ocorrencias:[],entregas:[],pendencias:[]};
   const r=calcular({dados,modo:'ano',mes:'2026-01',ano:'2026',fornecedorId:'',fornecedores:[fornecedor('f1')],abertos:['aberta'],noPeriodo:x=>x?.startsWith('2026'),agora:new Date(2026,11,31,12),hoje:()=> '2026-12-31'});
   assert.equal(r.visitas,2); assert.equal(r.serie.length,12); assert.equal(r.serie[1],1); assert.equal(r.serie[11],1);
+});
+
+
+test('frequência semanal mantém o mesmo dia da semana', () => {
+  assert.equal(proximaOcorrencia('semanal', '2026-01-05', '2026-01-07'), '2026-01-12');
+});
+test('frequência quinzenal respeita a data de referência', () => {
+  assert.equal(proximaOcorrencia('quinzenal', '2026-12-14', '2026-12-20'), '2026-12-28');
+});
+test('frequência mensal ajusta meses curtos sem perder o dia-base', () => {
+  assert.equal(proximaOcorrencia('mensal', '2026-01-31', '2026-02-01'), '2026-02-28');
+  assert.equal(proximaOcorrencia('mensal', '2026-01-31', '2026-03-01'), '2026-03-31');
+});
+test('fornecedores previstos considera frequência, data e situação ativa', () => {
+  const lista = [
+    { id: 'f1', ativo: true, frequencia_atendimento: 'semanal', proxima_visita_em: '2026-12-21' },
+    { id: 'f2', ativo: false, frequencia_atendimento: 'semanal', proxima_visita_em: '2026-12-21' },
+    { id: 'f3', ativo: true, frequencia_atendimento: 'mensal', proxima_visita_em: '2026-12-25' }
+  ];
+  assert.deepEqual(fornecedoresPrevistos({ fornecedores: lista, data: '2026-12-28' }).map(f => f.id), ['f1']);
+});
+test('baixa automática só identifica uma única tarefa ainda aberta', () => {
+  assert.equal(tarefaUnicaParaBaixa([{ id: 'p1', status: 'pendente' }]), 'p1');
+  assert.equal(tarefaUnicaParaBaixa([{ id: 'p1', status: 'pendente' }, { id: 'p2', status: 'em_andamento' }]), null);
+  assert.equal(tarefaUnicaParaBaixa([{ id: 'p1', status: 'concluido' }, { id: 'p2', status: 'pendente' }]), 'p2');
+  assert.equal(tarefaUnicaParaBaixa([]), null);
 });
