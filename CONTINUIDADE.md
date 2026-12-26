@@ -272,3 +272,15 @@ Os padrões que mais combinam com o app, para quando chegarmos lá:
 - Testes de lógica adicionados para frequência semanal, quinzenal, mensal, fornecedores previstos e baixa automática sem ambiguidade.
 - Próximos passos: executar os testes automatizados e revisão estática; conferir RLS e colunas no Supabase; abrir/mesclar PR; acionar deployment de produção do Cloudflare; verificar status e URL; validar a navegação e as duas funções no celular.
 - Rollback: deployment de produção anterior à atualização: `376e26d5-5cdd-40c2-81cf-249864cf1ce6` (commit `78d64aeb1e79b3595010b79c5f1f65d775b7bde9`).
+
+
+### Consolidação após publicação — 26/12/2026
+
+- **PR #3 integrada à `main`** por squash merge. Commit publicado no GitHub: `a39e00729338de8c2c09b7d198a227f47b806939`.
+- **Migração aplicada no Supabase** e registrada como `20261226155933_frequencia_fornecedores_pedidos_dia`. Campos novos em fornecedores permanecem nulos até configuração manual; os 13 fornecedores existentes e seus dados foram preservados.
+- **Tabela `pedidos_dia` verificada:** RLS ativa; `anon` sem SELECT/INSERT; `authenticated` com SELECT/INSERT/UPDATE/DELETE. Teste transacional de escrita/atualização/exclusão executado com papel authenticated e rollback, sem manter dados de teste. A tabela estava vazia após o teste.
+- **Verificação de código:** script principal e arquivo de testes passaram na verificação de sintaxe. Os novos cálculos foram executados em testes isolados com resultados esperados (semanal, quinzenal, mensal, fornecedores previstos e baixa automática não ambígua). Os 14 testes anteriores já haviam sido aprovados no Android/Termux. O conjunto completo de 19 testes via `node --test` ainda precisa ser executado em ambiente Node com acesso ao repositório.
+- **Cloudflare Pages:** deployment de produção `58979b35-9854-4df3-a49c-a6e04f0fbcc3`, status `deploy: success`, commit `a39e007`, URL direta `https://58979b35.gestor-de-visitas-bor.pages.dev`. Domínio principal do projeto: `https://gestor-de-visitas-bor.pages.dev`.
+- **Rollback:** deployment anterior preservado: `376e26d5-5cdd-40c2-81cf-249864cf1ce6`.
+- **Pendente de validação do usuário no celular:** configurar frequência em um fornecedor de teste; conferir a previsão na área Pedidos; cadastrar, iniciar, concluir e reabrir um pedido; testar a baixa automática ao finalizar um pedido pelo site com exatamente uma tarefa aberta; confirmar que, com duas ou mais tarefas abertas do mesmo fornecedor/dia, nenhuma é concluída automaticamente.
+- **Arquitetura mantida:** esta publicação preserva o app atual com autenticação e Supabase online. Não converte o projeto para armazenamento local/offline nesta entrega, para não substituir o sistema de acesso e dados que já está publicado.
