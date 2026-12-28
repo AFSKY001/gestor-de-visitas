@@ -709,7 +709,9 @@
   }
 
   function renderPedidosDia(view) {
-    const pendentes = pedidosDia.filter(p => p.status !== 'concluido');
+    const pendentes = pedidosDia.filter(p => p.status === 'pendente');
+    const emAndamento = pedidosDia.filter(p => p.status === 'em_andamento');
+    const abertos = pedidosDia.filter(p => p.status !== 'concluido');
     const concluidos = pedidosDia.filter(p => p.status === 'concluido');
     const previstos = logica.fornecedoresPrevistos({ fornecedores, data: diaPedidos })
       .filter(f => !pedidosDia.some(p => p.fornecedor_id === f.id));
@@ -726,15 +728,16 @@
         <label for="pedidos-dia-data">Data dos pedidos</label>
         <input type="date" id="pedidos-dia-data" data-input="pedidos-dia-data" value="${esc(diaPedidos)}">
         <div class="rel-grid" style="margin-top:6px">
-          <div><div class="muted">Pendentes</div><strong>${pendentes.length}</strong></div>
+          <div><div class="muted">A iniciar</div><strong>${pendentes.length}</strong></div>
+          <div><div class="muted">Em andamento</div><strong>${emAndamento.length}</strong></div>
           <div><div class="muted">Concluídos</div><strong>${concluidos.length}</strong></div>
         </div>
         <button class="btn-primary" style="margin-top:12px" data-act="pedido-dia-novo">Adicionar pedido do dia</button>
       </div>
       <div class="section-title">Fornecedores previstos</div>
       <div class="card">${blocoPrevistos}</div>
-      <div class="section-title">Pedidos a realizar</div>
-      <div class="card">${pendentes.map(rowPedidoDia).join('') || '<div class="empty">Nenhum pedido pendente para esta data.</div>'}</div>
+      <div class="section-title">Em aberto</div>
+      <div class="card">${abertos.map(rowPedidoDia).join('') || '<div class="empty">Nenhum pedido em aberto para esta data.</div>'}</div>
       ${concluidos.length ? `<div class="section-title">Concluídos</div><div class="card">${concluidos.map(rowPedidoDia).join('')}</div>` : ''}`;
   }
 
@@ -828,9 +831,10 @@
       <div class="rel-grid">
         ${ind('Pedidos concluídos', r.pedidosConcluidos, `${r.pedidosPorCanal.whatsapp} WhatsApp · ${r.pedidosPorCanal.presencial} presenciais`)}
         ${ind('Pedidos em aberto', r.pedidosAbertos, 'aguardando início ou conclusão')}
-        ${ind('Por ligação', r.pedidosPorCanal.ligacao)}
-        ${ind('Por site / portal', r.pedidosPorCanal.site)}
-        ${ind('Por outro canal', r.pedidosPorCanal.outro)}
+        ${ind('Concluídos por ligação', r.pedidosPorCanal.ligacao)}
+        ${ind('Concluídos por site / portal', r.pedidosPorCanal.site)}
+        ${ind('Concluídos por outro canal', r.pedidosPorCanal.outro)}
+        ${ind('Sem canal registrado', r.pedidosPorCanal.sem_canal)}
       </div>
       <div class="section-title">Entregas e pendências</div>
       <div class="rel-grid">
@@ -878,7 +882,7 @@
       ['Pendências abertas agora', r.pendAbertas], ['Pendências vencidas', r.pendVencidas],
       ['Pedidos concluídos', r.pedidosConcluidos], ['Pedidos em aberto', r.pedidosAbertos],
       ['Pedidos por WhatsApp', r.pedidosPorCanal.whatsapp], ['Pedidos por ligação', r.pedidosPorCanal.ligacao],
-      ['Pedidos presenciais', r.pedidosPorCanal.presencial], ['Pedidos por site/portal', r.pedidosPorCanal.site], ['Pedidos por outro canal', r.pedidosPorCanal.outro]
+      ['Pedidos presenciais', r.pedidosPorCanal.presencial], ['Pedidos por site/portal', r.pedidosPorCanal.site], ['Pedidos por outro canal', r.pedidosPorCanal.outro], ['Pedidos sem canal registrado', r.pedidosPorCanal.sem_canal]
     ];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(resumo), 'Resumo');
     const cabF = ['Fornecedor', 'Visitas', 'Com compra', 'Pontualidade', 'Entregas', 'Entregas atrasadas', 'Contatos', 'Negociações abertas', 'Pedidos concluídos', 'Pedidos abertos', 'Pendências abertas'];
