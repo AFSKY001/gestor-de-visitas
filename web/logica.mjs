@@ -141,8 +141,11 @@ export function calcular({ dados, modo, mes, ano, fornecedorId, fornecedores, ab
   const pedidos = (d.pedidos_dia || []).filter(p => doForn(p.fornecedor_id));
   const pedidosConcluidosLista = pedidos.filter(p => p.status === 'concluido' && noPeriodo(p.concluido_em || p.data_pedido));
   const pedidosAbertosLista = pedidos.filter(p => p.status !== 'concluido');
-  const pedidosPorCanal = { whatsapp: 0, ligacao: 0, presencial: 0, site: 0, outro: 0 };
-  pedidosConcluidosLista.forEach(p => { if (Object.prototype.hasOwnProperty.call(pedidosPorCanal, p.canal_pedido)) pedidosPorCanal[p.canal_pedido]++; });
+  const pedidosPorCanal = { whatsapp: 0, ligacao: 0, presencial: 0, site: 0, outro: 0, sem_canal: 0 };
+  pedidosConcluidosLista.forEach(p => {
+    if (p.canal_pedido && Object.prototype.hasOwnProperty.call(pedidosPorCanal, p.canal_pedido)) pedidosPorCanal[p.canal_pedido]++;
+    else pedidosPorCanal.sem_canal++;
+  });
   let serie, rotulos;
   if (modo === 'ano') {
     serie = Array(12).fill(0);
