@@ -138,6 +138,11 @@ export function calcular({ dados, modo, mes, ano, fornecedorId, fornecedores, ab
   const pendResolvidas = d.pendencias.filter(p => p.estado === 'resolvida' && doForn(p.fornecedor_id) && noPeriodo(p.resolvida_em)).length;
   const pendAbertas = d.pendencias.filter(p => p.estado === 'pendente' && doForn(p.fornecedor_id));
   const pendVencidas = pendAbertas.filter(p => p.data_limite && p.data_limite < t).length;
+  const pedidos = (d.pedidos_dia || []).filter(p => doForn(p.fornecedor_id));
+  const pedidosConcluidosLista = pedidos.filter(p => p.status === 'concluido' && noPeriodo(p.concluido_em || p.data_pedido));
+  const pedidosAbertosLista = pedidos.filter(p => p.status !== 'concluido');
+  const pedidosPorCanal = { whatsapp: 0, ligacao: 0, presencial: 0, site: 0, outro: 0 };
+  pedidosConcluidosLista.forEach(p => { if (Object.prototype.hasOwnProperty.call(pedidosPorCanal, p.canal_pedido)) pedidosPorCanal[p.canal_pedido]++; });
   let serie, rotulos;
   if (modo === 'ano') {
     serie = Array(12).fill(0);
@@ -155,18 +160,24 @@ export function calcular({ dados, modo, mes, ano, fornecedorId, fornecedores, ab
     const nh = pr.filter(p => new Date(p.chegada) - new Date(p.programada_para) <= 15 * 60000).length;
     const es = entregas.filter(e => e.fornecedor_id === f.id);
     const cs = contatos.filter(c => c.fornecedor_id === f.id);
+    const pedidosForn = pedidos.filter(p => p.fornecedor_id === f.id);
+    const pedidosConcluidosForn = pedidosForn.filter(p => p.status === 'concluido' && noPeriodo(p.concluido_em || p.data_pedido)).length;
+    const pedidosAbertosForn = pedidosForn.filter(p => p.status !== 'concluido').length;
     return { nome: f.nome, visitas: vs.length, comCompra: vs.filter(v => v.houve_compra === true).length,
       pontual: pr.length ? Math.round(nh / pr.length * 100) + '%' : '—',
       entregas: es.length, atrasadas: es.filter(e => classificaEntrega(e) === 'Atrasada').length,
       contatos: cs.length,
       abertos: d.interacoes.filter(i => i.canal !== 'presencial' && i.fornecedor_id === f.id && abertos.includes(i.estado)).length,
+      pedidosConcluidos: pedidosConcluidosForn, pedidosAbertos: pedidosAbertosForn,
       pendAbertas: d.pendencias.filter(p => p.fornecedor_id === f.id && p.estado === 'pendente').length };
   });
   return { visitasLista: visitas, visitas: visitas.length, comCompra, semCompra, duracaoMedia,
     programadas: programadas.length, comChegada: comChegada.length, noHorario, semRegistro,
     contatos: contatos.length, contatosEnc, abertosAgora, condicoes, mudancas,
     entregas: entregas.length, ent, pendCriadas, pendResolvidas,
-    pendAbertas: pendAbertas.length, pendVencidas, serie, rotulos, porForn };
+    pendAbertas: pendAbertas.length, pendVencidas,
+    pedidosConcluidos: pedidosConcluidosLista.length, pedidosAbertos: pedidosAbertosLista.length, pedidosPorCanal,
+    serie, rotulos, porForn };
 }
 
 
