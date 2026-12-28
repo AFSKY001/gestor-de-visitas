@@ -315,3 +315,14 @@ Os padrões que mais combinam com o app, para quando chegarmos lá:
 - **Relatórios:** `pedidos_dia` incluído no carregamento dos relatórios. Pedidos concluídos passam a ser contabilizados pela data de conclusão, com distribuição por canal e totais por fornecedor; itens antigos sem canal aparecem em “Sem canal registrado”. Pedidos ainda abertos aparecem em indicador separado. Exportação Excel também recebe os novos indicadores.
 - **Pendente:** revisão estática final, checagem de sintaxe/build, criação e revisão da PR, integração à `main`, deployment do Cloudflare Pages e validação manual no celular (iniciar por cada canal, concluir, reabrir, verificar relatório e preservar histórico).
 - **Rollback:** manter o deployment de produção anterior já registrado neste documento até a nova publicação ser confirmada.
+
+
+### Consolidação da publicação — painel inicial e pedidos unificados (28/12/2026)
+
+- PR #4 integrada à `main` por squash merge. Commit: `919557e2a7290e0560385c0986cb2c02d3e27ac0`.
+- Migração aplicada no Supabase e registrada como `20261228120056_pedidos_canal_inicio`. Arquivo versionado no repositório com o mesmo prefixo: `supabase/migrations/20261228120056_pedidos_canal_inicio.sql`.
+- **Cloudflare Pages:** deployment de produção `84bffb14-fab6-468b-9b9e-ae45ff833a9c`, status `deploy: success`, commit `919557e`, URL direta `https://84bffb14.gestor-de-visitas-bor.pages.dev`. O domínio principal continua `https://gestor-de-visitas-bor.pages.dev`.
+- **Rollback:** deployment imediatamente anterior preservado: `40b7ac2d-8f3b-4a0c-83bf-655ee4816286` (commit `846741f5811d9be897028afac0b41a8d7da8b7ab`).
+- **Verificação do banco:** a tabela `pedidos_dia` continua com 9 registros (1 concluído e 8 em aberto); a migração adicionou apenas colunas/restrição/índice e não alterou os dados. RLS e políticas existentes permanecem ativas.
+- **Validação pendente do usuário no celular:** abrir Início e conferir os quatro indicadores; criar um pedido, iniciar escolhendo WhatsApp, ligação, visita presencial e site/portal; concluir, reabrir e confirmar a contabilização nos relatórios e na exportação Excel. Testar também o histórico legado de pedido pelo site.
+- **Limitação da validação técnica:** o deployment do Pages concluiu build e publicação com sucesso, mas como o projeto é estático sem comando de build/teste configurado, isso não substitui o teste funcional real no navegador.
