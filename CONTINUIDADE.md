@@ -284,3 +284,12 @@ Os padrões que mais combinam com o app, para quando chegarmos lá:
 - **Rollback:** deployment anterior preservado: `376e26d5-5cdd-40c2-81cf-249864cf1ce6`.
 - **Pendente de validação do usuário no celular:** configurar frequência em um fornecedor de teste; conferir a previsão na área Pedidos; cadastrar, iniciar, concluir e reabrir um pedido; testar a baixa automática ao finalizar um pedido pelo site com exatamente uma tarefa aberta; confirmar que, com duas ou mais tarefas abertas do mesmo fornecedor/dia, nenhuma é concluída automaticamente.
 - **Arquitetura mantida:** esta publicação preserva o app atual com autenticação e Supabase online. Não converte o projeto para armazenamento local/offline nesta entrega, para não substituir o sistema de acesso e dados que já está publicado.
+
+
+### Ajuste — descrição opcional nos pedidos do dia — 28/12/2026
+
+- O campo “O que precisa pedir?” deixou de ser obrigatório no formulário.
+- Pedidos podem ser salvos sem descrição; data continua obrigatória e fornecedor/observação continuam opcionais.
+- A coluna `pedidos_dia.descricao` aceita nulo e vazio; removida a validação SQL que exigia texto.
+- Na lista, itens sem descrição aparecem como “Pedido sem descrição”.
+- Alteração solicitada pelo usuário.
