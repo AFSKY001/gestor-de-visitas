@@ -683,7 +683,7 @@
     }
     return `<div class="row">
       <div class="row-main">
-        <div class="row-title">${esc(p.descricao)}</div>
+        <div class="row-title">${esc(p.descricao || "Pedido sem descrição")}</div>
         <div class="row-sub">${esc(fornecedor)} · ${esc(origem)}</div>
         ${p.observacao ? `<div class="row-sub">${esc(p.observacao)}</div>` : ''}
       </div>
@@ -1088,7 +1088,7 @@
       <label for="pd-data">Data</label><input type="date" id="pd-data" value="${esc(diaPedidos)}">
       <label for="pd-forn">Fornecedor (opcional)</label>
       <select id="pd-forn"><option value="">Sem fornecedor</option>${ativos.map(f => `<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select>
-      <label for="pd-desc">O que precisa pedir?</label><input id="pd-desc" placeholder="Ex.: reposição de queijo mussarela">
+      <label for="pd-desc">O que precisa pedir? <span class="muted">(opcional)</span></label><input id="pd-desc" placeholder="Se quiser, descreva o pedido">
       <label for="pd-obs">Observação (opcional)</label><textarea id="pd-obs" placeholder="Quantidade, condição ou detalhe importante"></textarea>
       ${actionsHtml('Adicionar pedido')}`, body => {
       if (fidPre) body.querySelector('#pd-forn').value = fidPre;
@@ -1098,7 +1098,6 @@
         const descricao = body.querySelector('#pd-desc').value.trim();
         const observacao = body.querySelector('#pd-obs').value.trim() || null;
         if (!data_pedido) return showErr(body, 'Escolha a data do pedido.');
-        if (!descricao) return showErr(body, 'Descreva o que precisa pedir.');
         salvar(body, () => sb.from('pedidos_dia').insert({ user_id: session.user.id, fornecedor_id, data_pedido, descricao, observacao }));
         diaPedidos = data_pedido;
       };
