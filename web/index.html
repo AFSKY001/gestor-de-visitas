@@ -155,7 +155,9 @@
     { v: 'mudou_dia_habitual', l: 'Mudou o dia habitual' }, { v: 'ofereceu_condicao_especial', l: 'Ofereceu condição especial' }
   ];
   const RESPONSAVEIS = [ { v: 'eu', l: 'Eu' }, { v: 'vendedor', l: 'Vendedor' }, { v: 'ambos', l: 'Ambos' } ];
-  const TITLES = { inicio: 'Início', fornecedores: 'Fornecedores', agenda: 'Agenda', pedidos: 'Pedidos do dia', pendencias: 'Pendências', relatorios: 'Relatórios' };
+  const CANAIS_PEDIDO = [ { v: 'whatsapp', l: 'WhatsApp' }, { v: 'ligacao', l: 'Ligação' }, { v: 'presencial', l: 'Visita presencial' }, { v: 'site', l: 'Site / portal' }, { v: 'outro', l: 'Outro' } ];
+  const canalPedidoLabel = v => label(CANAIS_PEDIDO, v || '');
+  const TITLES = { inicio: 'Início', fornecedores: 'Fornecedores', agenda: 'Agenda', pedidos: 'Pedidos', pendencias: 'Pendências', relatorios: 'Relatórios' };
   const label = (lista, v) => (lista.find(x => x.v === v) || {}).l || v;
   const opts = (lista, sel) => lista.map(x => `<option value="${x.v}" ${x.v === sel ? 'selected' : ''}>${esc(x.l)}</option>`).join('');
 
@@ -163,7 +165,7 @@
   let session = null, appMounted = false, current = 'inicio', authMode = 'login';
   let search = '', buscaInicio = '', openFornecedorId = null, loadError = null;
   let histFiltro = { tipo: 'todos', dias: 0 };
-  let fornecedores = [], agenda = [], pendencias = [], pedidosDia = [];
+  let fornecedores = [], agenda = [], pendencias = [], pedidosDia = [], pedidosHoje = [];
   let diaPedidos = hoje();
   let historico = { visitas: [], entregas: [] };
   let contatosAbertos = [];
@@ -194,6 +196,10 @@
     const { data, error } = await sb.from('pedidos_dia').select('*').eq('data_pedido', diaPedidos).order('criado_em');
     if (error) throw error; pedidosDia = data || [];
   }
+  async function loadPedidosHoje() {
+    const { data, error } = await sb.from('pedidos_dia').select('id,status,fornecedor_id').eq('data_pedido', hoje());
+    if (error) throw error; pedidosHoje = data || [];
+  }
   async function loadHistorico() {
     const [v, e, d, c] = await Promise.all([
       sb.from('interacoes').select('id,fornecedor_id,chegada,saida,houve_compra,programada_para').eq('canal', 'presencial').not('chegada', 'is', null).order('chegada'),
@@ -207,15 +213,16 @@
     contatosAbertos = c.data;
   }
   async function loadRelatorioDados() {
-    const [i, c, o, e, p] = await Promise.all([
+    const [i, c, o, e, p, pd] = await Promise.all([
       sb.from('interacoes').select('*'),
       sb.from('condicoes_comerciais').select('*'),
       sb.from('ocorrencias').select('*'),
       sb.from('entregas').select('*'),
-      sb.from('pendencias').select('*')
+      sb.from('pendencias').select('*'),
+      sb.from('pedidos_dia').select('*')
     ]);
-    for (const r of [i, c, o, e, p]) if (r.error) throw r.error;
-    rel.dados = { interacoes: i.data, condicoes: c.data, ocorrencias: o.data, entregas: e.data, pendencias: p.data };
+    for (const r of [i, c, o, e, p, pd]) if (r.error) throw r.error;
+    rel.dados = { interacoes: i.data, condicoes: c.data, ocorrencias: o.data, entregas: e.data, pendencias: p.data, pedidos_dia: pd.data || [] };
   }
   async function loadProfile(fid) {
     const [a, b, c, d, e, g] = await Promise.all([
@@ -232,7 +239,7 @@
 
   async function refresh() {
     try {
-      if (current === 'inicio') await Promise.all([loadFornecedores(), loadAgenda(), loadPendencias(), loadHistorico()]);
+      if (current === 'inicio') await Promise.all([loadFornecedores(), loadAgenda(), loadPendencias(), loadHistorico(), loadPedidosHoje()]);
       else if (current === 'fornecedores') {
         await loadFornecedores();
         if (openFornecedorId) await Promise.all([loadProfile(openFornecedorId), loadPendencias(), loadHistorico()]);
@@ -421,7 +428,12 @@
     view.innerHTML = `
       <div class="card">
         <strong>Resumo de hoje</strong>
-        <p class="muted" style="margin:6px 0 0">${hojeAg.length} visita(s) programada(s) · ${abertas.length} pendência(s) aberta(s)</p>
+        <div class="rel-grid" style="margin-top:10px">
+          <div><div class="muted">Agenda</div><strong>${hojeAg.length}</strong></div>
+          <div><div class="muted">Respostas aguardadas</div><strong>${contatosAbertos.filter(x => x.estado === 'aguardando_resposta').length}</strong></div>
+          <div><div class="muted">Pedidos a concluir</div><strong>${pedidosHoje.filter(x => x.status !== 'concluido').length}</strong></div>
+          <div><div class="muted">Pendências abertas</div><strong>${abertas.length}</strong></div>
+        </div>
         ${alertas.length ? alertas.map(a => `<div class="row-sub warn">${esc(a)}</div>`).join('') : '<div class="row-sub">Nenhum alerta.</div>'}
       </div>
       <div class="section-title">Próximos passos</div>
@@ -432,8 +444,7 @@
         <button class="pill-btn" data-act="qa-contato">Novo contato</button>
         <button class="pill-btn" data-act="qa-entrega">Chegou mercadoria</button>
         <button class="pill-btn" data-act="qa-pendencia">Nova pendência</button>
-        <button class="pill-btn" data-act="qa-pedido-site">Pedido pelo site</button>
-        <button class="pill-btn" data-act="qa-pedidos-dia">Pedidos do dia</button>
+        <button class="pill-btn" data-act="qa-pedidos-dia">Pedidos</button>
       </div>
       <div class="section-title">Visitas de hoje</div>
       <div class="card">${hojeAg.map(rowAgenda).join('') || '<div class="empty">Nenhuma visita programada para hoje.</div>'}</div>
@@ -519,8 +530,9 @@
       case 'pedido_dia': {
         const concluido = i.status === 'concluido';
         const estado = concluido ? 'Concluído' : i.status === 'em_andamento' ? 'Em andamento' : 'Pendente';
-        const origem = concluido ? (i.origem_conclusao === 'pedido_site' ? 'Reconhecido pelo pedido no site' : 'Concluído manualmente') : 'Pedido previsto para ' + fmtData(i.data_pedido);
-        return rowHist('Pedido do dia · ' + i.descricao, fmtData(i.data_pedido), `<span class="badge ${concluido ? '' : 'live'}">${estado}</span>`, [origem, i.observacao].filter(Boolean).join(' · '));
+        const canal = i.canal_pedido ? canalPedidoLabel(i.canal_pedido) : '';
+        const origem = concluido ? 'Concluído' : 'Pedido previsto para ' + fmtData(i.data_pedido);
+        return rowHist('Pedido · ' + (i.descricao || nomeForn(i.fornecedor_id)), fmtData(i.data_pedido), `<span class="badge ${concluido ? '' : 'live'}">${estado}</span>`, [origem, canal, i.observacao].filter(Boolean).join(' · '));
       }
     }
     return '';
@@ -595,7 +607,7 @@
         <button class="pill-btn" data-act="ocorr-nova" data-id="${f.id}">Ocorrência</button>
         <button class="pill-btn" data-act="entrega-nova" data-id="${f.id}">Chegou mercadoria</button>
         <button class="pill-btn" data-act="pend-nova" data-id="${f.id}">Pendência</button>
-        <button class="pill-btn" data-act="pedido-site-iniciar" data-id="${f.id}">Iniciar pedido pelo site</button>
+        <button class="pill-btn" data-act="pedido-dia-novo" data-fid="${f.id}">Novo pedido</button>
       </div>
       <div class="section-title">Histórico</div>
       <div class="filters" style="margin-bottom:10px">
@@ -607,7 +619,8 @@
           <option value="ocorrencia" ${t.tipo === 'ocorrencia' ? 'selected' : ''}>Ocorrências</option>
           <option value="entrega" ${t.tipo === 'entrega' ? 'selected' : ''}>Entregas</option>
           <option value="pendencia" ${t.tipo === 'pendencia' ? 'selected' : ''}>Pendências</option>
-          <option value="pedido_site" ${t.tipo === 'pedido_site' ? 'selected' : ''}>Pedidos pelo site</option>
+          <option value="pedido_dia" ${t.tipo === 'pedido_dia' ? 'selected' : ''}>Pedidos</option>
+          <option value="pedido_site" ${t.tipo === 'pedido_site' ? 'selected' : ''}>Pedidos antigos pelo site</option>
         </select>
         <select data-input="hist-dias">
           <option value="0" ${!t.dias ? 'selected' : ''}>Todo o período</option>
@@ -668,21 +681,20 @@
     const fornecedor = p.fornecedor_id ? nomeForn(p.fornecedor_id) : 'Sem fornecedor';
     const estado = p.status === 'concluido' ? 'Concluído' : p.status === 'em_andamento' ? 'Em andamento' : 'Pendente';
     const badge = p.status === 'concluido' ? '' : ' live';
-    const origem = p.status === 'concluido'
-      ? (p.origem_conclusao === 'pedido_site' ? 'Identificado pelo pedido no site' : 'Concluído manualmente')
-      : (p.status === 'em_andamento' ? 'Pedido iniciado' : 'Aguardando realização');
+    const origem = p.status === 'concluido' ? 'Concluído' : (p.status === 'em_andamento' ? 'Pedido iniciado' : 'Aguardando realização');
+    const canal = p.canal_pedido ? ' · ' + canalPedidoLabel(p.canal_pedido) : '';
     let acoes = '';
     if (p.status === 'pendente') {
       acoes = `<button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="em_andamento">Iniciar</button>
-        <button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="concluido">Concluir</button>`;
+        <button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="concluido">Já concluído</button>`;
     } else if (p.status === 'em_andamento') {
       acoes = `<button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="concluido">Concluir</button>
-        <button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="pendente">Voltar</button>`;
+        <button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="pendente">Reabrir</button>`;
     } else {
       acoes = `<button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="pendente">Reabrir</button>`;
     }
     const titulo = p.descricao || (p.fornecedor_id ? fornecedor : 'Pedido sem descrição');
-    const complemento = p.descricao ? `${esc(fornecedor)} · ${esc(origem)}` : esc(origem);
+    const complemento = (p.descricao ? `${esc(fornecedor)} · ` : '') + esc(origem + canal);
     return `<div class="row">
       <div class="row-main">
         <div class="row-title">${esc(titulo)}</div>
@@ -697,7 +709,9 @@
   }
 
   function renderPedidosDia(view) {
-    const pendentes = pedidosDia.filter(p => p.status !== 'concluido');
+    const pendentes = pedidosDia.filter(p => p.status === 'pendente');
+    const emAndamento = pedidosDia.filter(p => p.status === 'em_andamento');
+    const abertos = pedidosDia.filter(p => p.status !== 'concluido');
     const concluidos = pedidosDia.filter(p => p.status === 'concluido');
     const previstos = logica.fornecedoresPrevistos({ fornecedores, data: diaPedidos })
       .filter(f => !pedidosDia.some(p => p.fornecedor_id === f.id));
@@ -710,21 +724,21 @@
       : '<div class="empty">Nenhum fornecedor com frequência prevista para esta data.</div>';
     view.innerHTML = `
       <div class="card">
-        <strong>Organização dos pedidos</strong>
+        <strong>Pedidos</strong>
         <label for="pedidos-dia-data">Data dos pedidos</label>
         <input type="date" id="pedidos-dia-data" data-input="pedidos-dia-data" value="${esc(diaPedidos)}">
         <div class="rel-grid" style="margin-top:6px">
-          <div><div class="muted">Pendentes</div><strong>${pendentes.length}</strong></div>
+          <div><div class="muted">A iniciar</div><strong>${pendentes.length}</strong></div>
+          <div><div class="muted">Em andamento</div><strong>${emAndamento.length}</strong></div>
           <div><div class="muted">Concluídos</div><strong>${concluidos.length}</strong></div>
         </div>
         <button class="btn-primary" style="margin-top:12px" data-act="pedido-dia-novo">Adicionar pedido do dia</button>
       </div>
       <div class="section-title">Fornecedores previstos</div>
       <div class="card">${blocoPrevistos}</div>
-      <div class="section-title">Pedidos a realizar</div>
-      <div class="card">${pendentes.map(rowPedidoDia).join('') || '<div class="empty">Nenhum pedido pendente para esta data.</div>'}</div>
-      ${concluidos.length ? `<div class="section-title">Pedidos concluídos</div><div class="card">${concluidos.map(rowPedidoDia).join('')}</div>` : ''}
-      <p class="muted" style="margin:10px 4px">Um pedido finalizado pelo site pode concluir automaticamente a única tarefa aberta daquele fornecedor e dia. Se houver mais de uma, nenhuma será baixada automaticamente.</p>`;
+      <div class="section-title">Em aberto</div>
+      <div class="card">${abertos.map(rowPedidoDia).join('') || '<div class="empty">Nenhum pedido em aberto para esta data.</div>'}</div>
+      ${concluidos.length ? `<div class="section-title">Concluídos</div><div class="card">${concluidos.map(rowPedidoDia).join('')}</div>` : ''}`;
   }
 
   // ---------- Relatórios ----------
@@ -759,10 +773,10 @@
   function tabelaForn(rows) {
     if (!rows.length) return '<div class="empty">Nenhum fornecedor cadastrado.</div>';
     return `<table class="rel-table"><thead><tr>
-      <th>Fornecedor</th><th>Visitas</th><th>Com compra</th><th>Pontual.</th><th>Entregas</th><th>Atrasadas</th><th>Contatos</th><th>Abertas</th><th>Pend. abertas</th>
+      <th>Fornecedor</th><th>Visitas</th><th>Com compra</th><th>Pontual.</th><th>Entregas</th><th>Atrasadas</th><th>Contatos</th><th>Abertas</th><th>Pedidos concl.</th><th>Pedidos abertos</th><th>Pend. abertas</th>
       </tr></thead><tbody>${rows.map(x => `<tr>
         <td>${esc(x.nome)}</td><td>${x.visitas}</td><td>${x.comCompra}</td><td>${x.pontual}</td>
-        <td>${x.entregas}</td><td>${x.atrasadas}</td><td>${x.contatos}</td><td>${x.abertos}</td><td>${x.pendAbertas}</td>
+        <td>${x.entregas}</td><td>${x.atrasadas}</td><td>${x.contatos}</td><td>${x.abertos}</td><td>${x.pedidosConcluidos}</td><td>${x.pedidosAbertos}</td><td>${x.pendAbertas}</td>
       </tr>`).join('')}</tbody></table>`;
   }
   function condSub(lista) {
@@ -813,6 +827,15 @@
         ${ind('Condições comerciais', r.condicoes.length, condSub(r.condicoes))}
         ${ind('Mudanças de dia', r.mudancas, 'confirmadas no período')}
       </div>
+      <div class="section-title">Pedidos</div>
+      <div class="rel-grid">
+        ${ind('Pedidos concluídos', r.pedidosConcluidos, `${r.pedidosPorCanal.whatsapp} WhatsApp · ${r.pedidosPorCanal.presencial} presenciais`)}
+        ${ind('Pedidos em aberto', r.pedidosAbertos, 'aguardando início ou conclusão')}
+        ${ind('Concluídos por ligação', r.pedidosPorCanal.ligacao)}
+        ${ind('Concluídos por site / portal', r.pedidosPorCanal.site)}
+        ${ind('Concluídos por outro canal', r.pedidosPorCanal.outro)}
+        ${ind('Sem canal registrado', r.pedidosPorCanal.sem_canal)}
+      </div>
       <div class="section-title">Entregas e pendências</div>
       <div class="rel-grid">
         ${ind('Entregas', r.entregas, `${r.ent.atrasada} atrasada(s) · ${r.ent.no_prazo} no prazo · ${r.ent.antecipada} antecipada(s)`)}
@@ -856,11 +879,14 @@
       ['Entregas', r.entregas], ['Entregas atrasadas', r.ent.atrasada],
       ['Entregas no prazo', r.ent.no_prazo], ['Entregas antecipadas', r.ent.antecipada],
       ['Pendências criadas', r.pendCriadas], ['Pendências resolvidas', r.pendResolvidas],
-      ['Pendências abertas agora', r.pendAbertas], ['Pendências vencidas', r.pendVencidas]
+      ['Pendências abertas agora', r.pendAbertas], ['Pendências vencidas', r.pendVencidas],
+      ['Pedidos concluídos', r.pedidosConcluidos], ['Pedidos em aberto', r.pedidosAbertos],
+      ['Pedidos por WhatsApp', r.pedidosPorCanal.whatsapp], ['Pedidos por ligação', r.pedidosPorCanal.ligacao],
+      ['Pedidos presenciais', r.pedidosPorCanal.presencial], ['Pedidos por site/portal', r.pedidosPorCanal.site], ['Pedidos por outro canal', r.pedidosPorCanal.outro], ['Pedidos sem canal registrado', r.pedidosPorCanal.sem_canal]
     ];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(resumo), 'Resumo');
-    const cabF = ['Fornecedor', 'Visitas', 'Com compra', 'Pontualidade', 'Entregas', 'Entregas atrasadas', 'Contatos', 'Negociações abertas', 'Pendências abertas'];
-    const linhasF = r.porForn.map(x => [x.nome, x.visitas, x.comCompra, x.pontual, x.entregas, x.atrasadas, x.contatos, x.abertos, x.pendAbertas]);
+    const cabF = ['Fornecedor', 'Visitas', 'Com compra', 'Pontualidade', 'Entregas', 'Entregas atrasadas', 'Contatos', 'Negociações abertas', 'Pedidos concluídos', 'Pedidos abertos', 'Pendências abertas'];
+    const linhasF = r.porForn.map(x => [x.nome, x.visitas, x.comCompra, x.pontual, x.entregas, x.atrasadas, x.contatos, x.abertos, x.pedidosConcluidos, x.pedidosAbertos, x.pendAbertas]);
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabF, ...linhasF]), 'Por fornecedor');
     const cabV = ['Fornecedor', 'Chegada', 'Saída', 'Duração (min)', 'Houve compra', 'Observação'];
     const linhasV = r.visitasLista.map(v => [
@@ -1106,6 +1132,25 @@
     });
   }
 
+  function openIniciarPedidoDia(p, concluirAgora = false) {
+    if (!p) return;
+    openSheet2(`<strong>${concluirAgora ? 'Registrar pedido concluído' : 'Iniciar pedido'}</strong>
+      <div class="muted" style="margin:4px 0 10px">${esc(p.fornecedor_id ? nomeForn(p.fornecedor_id) : (p.descricao || 'Pedido sem fornecedor'))}</div>
+      <div class="err" id="s2-err" style="display:none"></div>
+      <label for="pd-canal">Como o pedido será feito?</label>
+      <select id="pd-canal">${opts(CANAIS_PEDIDO, p.canal_pedido || 'whatsapp')}</select>
+      ${actionsHtml(concluirAgora ? 'Concluir pedido' : 'Iniciar pedido')}`, body => {
+      body.querySelector('#s2-save').onclick = () => {
+        const canal_pedido = body.querySelector('#pd-canal').value;
+        const agora = new Date().toISOString();
+        const patch = concluirAgora
+          ? { status: 'concluido', canal_pedido, iniciado_em: p.iniciado_em || agora, concluido_em: agora, concluido_por: session.user.id, origem_conclusao: 'manual' }
+          : { status: 'em_andamento', canal_pedido, iniciado_em: agora, concluido_em: null, concluido_por: null, origem_conclusao: 'manual' };
+        salvar(body, () => sb.from('pedidos_dia').update(patch).eq('id', p.id).eq('user_id', session.user.id));
+      };
+    });
+  }
+
   function openFrequenciaFornecedor(fid) {
     const f = fornById(fid);
     if (!f) return;
@@ -1191,11 +1236,16 @@
     refresh();
   }
   async function atualizarPedidoDia(id, status) {
+    const p = pedidosDia.find(x => x.id === id) || (profile.pedidos_dia || []).find(x => x.id === id);
+    if (!p) return alert('Não encontrei esse pedido. Atualize a tela e tente novamente.');
+    if (status === 'em_andamento') return openIniciarPedidoDia(p, false);
+    if (status === 'concluido' && !p.canal_pedido) return openIniciarPedidoDia(p, true);
     const concluido = status === 'concluido';
-    const { error } = await sb.from('pedidos_dia').update({
-      status, concluido_em: concluido ? new Date().toISOString() : null,
-      concluido_por: concluido ? session.user.id : null, origem_conclusao: 'manual'
-    }).eq('id', id).eq('user_id', session.user.id);
+    const agora = new Date().toISOString();
+    const patch = concluido
+      ? { status, iniciado_em: p.iniciado_em || agora, concluido_em: agora, concluido_por: session.user.id, origem_conclusao: 'manual' }
+      : { status, canal_pedido: null, iniciado_em: null, concluido_em: null, concluido_por: null, origem_conclusao: 'manual' };
+    const { error } = await sb.from('pedidos_dia').update(patch).eq('id', id).eq('user_id', session.user.id);
     if (error) return alert('Não consegui atualizar este pedido. Nenhuma alteração foi confirmada.');
     refresh();
   }
@@ -1205,24 +1255,13 @@
     if (error) return alert('Não consegui excluir este pedido.');
     refresh();
   }
-  async function iniciarPedidoSite(fid) {
-    if (!session?.user?.id || !fid) return;
-    const existente = await sb.from('pedidos_site').select('id').eq('fornecedor_id', fid).eq('status', 'em_andamento').limit(1);
-    if (existente.error) return alert('Não consegui verificar pedidos em andamento. Tente novamente.');
-    if (existente.data?.length) return alert('Já existe um pedido em andamento para este fornecedor. Finalize o registro atual antes de iniciar outro.');
-    const { error } = await sb.from('pedidos_site').insert({ user_id: session.user.id, fornecedor_id: fid });
-    if (error) return alert('Não consegui iniciar o pedido. Tente novamente.');
-    profile = emptyProfile(); openFornecedorId = fid; current = 'fornecedores';
-    await refresh();
-  }
-
   async function finalizarPedidoSite(id) {
     if (!session?.user?.id || !id) return;
     const { data, error } = await sb.from('pedidos_site')
       .update({ status: 'finalizado', finalizado_em: new Date().toISOString() })
       .eq('id', id).eq('user_id', session.user.id)
       .eq('status', 'em_andamento').is('finalizado_em', null)
-      .select('id,fornecedor_id').maybeSingle();
+      .select('id,fornecedor_id,iniciado_em').maybeSingle();
     if (error) return alert('Não consegui finalizar o pedido. Ele continua registrado como em andamento.');
     if (!data) return alert('Este pedido já foi finalizado ou não está mais disponível. Atualize o histórico.');
     const { data: tarefas, error: tarefasError } = await sb.from('pedidos_dia')
@@ -1231,7 +1270,7 @@
       const tarefaUnica = logica.tarefaUnicaParaBaixa(tarefas || []);
       if (tarefaUnica) {
         const { error: baixaError } = await sb.from('pedidos_dia').update({
-          status: 'concluido', concluido_em: new Date().toISOString(),
+          status: 'concluido', iniciado_em: data.iniciado_em || null, canal_pedido: 'site', concluido_em: new Date().toISOString(),
           concluido_por: session.user.id, origem_conclusao: 'pedido_site'
         }).eq('id', tarefaUnica).eq('user_id', session.user.id);
         if (baixaError) console.warn('Pedido pelo site finalizado, mas não foi possível atualizar a tarefa do dia.', baixaError);
@@ -1281,8 +1320,6 @@
       case 'pedido-dia-status': return atualizarPedidoDia(id, el.dataset.status);
       case 'pedido-dia-excluir': return excluirPedidoDia(id);
       case 'frequencia-config': return openFrequenciaFornecedor(id);
-      case 'qa-pedido-site': return pick('Iniciar pedido pelo site para qual fornecedor?', f => iniciarPedidoSite(f));
-      case 'pedido-site-iniciar': return iniciarPedidoSite(id);
       case 'pedido-site-finalizar': return finalizarPedidoSite(id);
       case 'pick': { const cb = pickerCb; closeSheet2(true); if (cb) cb(id); return; }
       case 'visita-chegou': return registrarChegada(id);
