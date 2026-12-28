@@ -681,10 +681,12 @@
     } else {
       acoes = `<button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="pendente">Reabrir</button>`;
     }
+    const titulo = p.descricao || (p.fornecedor_id ? fornecedor : 'Pedido sem descrição');
+    const complemento = p.descricao ? `${esc(fornecedor)} · ${esc(origem)}` : esc(origem);
     return `<div class="row">
       <div class="row-main">
-        <div class="row-title">${esc(p.descricao || "Pedido sem descrição")}</div>
-        <div class="row-sub">${esc(fornecedor)} · ${esc(origem)}</div>
+        <div class="row-title">${esc(titulo)}</div>
+        <div class="row-sub">${complemento}</div>
         ${p.observacao ? `<div class="row-sub">${esc(p.observacao)}</div>` : ''}
       </div>
       <div class="row-actions" style="max-width:48%;flex-shrink:0">
