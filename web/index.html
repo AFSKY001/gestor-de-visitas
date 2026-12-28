@@ -530,8 +530,9 @@
       case 'pedido_dia': {
         const concluido = i.status === 'concluido';
         const estado = concluido ? 'Concluído' : i.status === 'em_andamento' ? 'Em andamento' : 'Pendente';
-        const origem = concluido ? (i.origem_conclusao === 'pedido_site' ? 'Reconhecido pelo pedido no site' : 'Concluído manualmente') : 'Pedido previsto para ' + fmtData(i.data_pedido);
-        return rowHist('Pedido do dia · ' + i.descricao, fmtData(i.data_pedido), `<span class="badge ${concluido ? '' : 'live'}">${estado}</span>`, [origem, i.observacao].filter(Boolean).join(' · '));
+        const canal = i.canal_pedido ? canalPedidoLabel(i.canal_pedido) : '';
+        const origem = concluido ? 'Concluído' : 'Pedido previsto para ' + fmtData(i.data_pedido);
+        return rowHist('Pedido · ' + (i.descricao || nomeForn(i.fornecedor_id)), fmtData(i.data_pedido), `<span class="badge ${concluido ? '' : 'live'}">${estado}</span>`, [origem, canal, i.observacao].filter(Boolean).join(' · '));
       }
     }
     return '';
@@ -618,7 +619,8 @@
           <option value="ocorrencia" ${t.tipo === 'ocorrencia' ? 'selected' : ''}>Ocorrências</option>
           <option value="entrega" ${t.tipo === 'entrega' ? 'selected' : ''}>Entregas</option>
           <option value="pendencia" ${t.tipo === 'pendencia' ? 'selected' : ''}>Pendências</option>
-          <option value="pedido_site" ${t.tipo === 'pedido_site' ? 'selected' : ''}>Pedidos pelo site</option>
+          <option value="pedido_dia" ${t.tipo === 'pedido_dia' ? 'selected' : ''}>Pedidos</option>
+          <option value="pedido_site" ${t.tipo === 'pedido_site' ? 'selected' : ''}>Pedidos antigos pelo site</option>
         </select>
         <select data-input="hist-dias">
           <option value="0" ${!t.dias ? 'selected' : ''}>Todo o período</option>
@@ -828,6 +830,7 @@
         ${ind('Pedidos em aberto', r.pedidosAbertos, 'aguardando início ou conclusão')}
         ${ind('Por ligação', r.pedidosPorCanal.ligacao)}
         ${ind('Por site / portal', r.pedidosPorCanal.site)}
+        ${ind('Por outro canal', r.pedidosPorCanal.outro)}
       </div>
       <div class="section-title">Entregas e pendências</div>
       <div class="rel-grid">
@@ -1254,7 +1257,7 @@
       .update({ status: 'finalizado', finalizado_em: new Date().toISOString() })
       .eq('id', id).eq('user_id', session.user.id)
       .eq('status', 'em_andamento').is('finalizado_em', null)
-      .select('id,fornecedor_id').maybeSingle();
+      .select('id,fornecedor_id,iniciado_em').maybeSingle();
     if (error) return alert('Não consegui finalizar o pedido. Ele continua registrado como em andamento.');
     if (!data) return alert('Este pedido já foi finalizado ou não está mais disponível. Atualize o histórico.');
     const { data: tarefas, error: tarefasError } = await sb.from('pedidos_dia')
@@ -1263,7 +1266,7 @@
       const tarefaUnica = logica.tarefaUnicaParaBaixa(tarefas || []);
       if (tarefaUnica) {
         const { error: baixaError } = await sb.from('pedidos_dia').update({
-          status: 'concluido', iniciado_em: p.iniciado_em || null, canal_pedido: 'site', concluido_em: new Date().toISOString(),
+          status: 'concluido', iniciado_em: data.iniciado_em || null, canal_pedido: 'site', concluido_em: new Date().toISOString(),
           concluido_por: session.user.id, origem_conclusao: 'pedido_site'
         }).eq('id', tarefaUnica).eq('user_id', session.user.id);
         if (baixaError) console.warn('Pedido pelo site finalizado, mas não foi possível atualizar a tarefa do dia.', baixaError);
