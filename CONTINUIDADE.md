@@ -302,3 +302,16 @@ Os padrões que mais combinam com o app, para quando chegarmos lá:
 - Se houver descrição, ela continua sendo o título e o fornecedor permanece na linha de apoio.
 - Se descrição e fornecedor estiverem ausentes, permanece “Pedido sem descrição”.
 - Alteração aplicada diretamente na `main`, commit `0f5a6184dcffbd977b29fc19c41935de83368125`. Publicação pendente de confirmação no Cloudflare Pages.
+
+
+
+## Atualização — painel inicial e pedidos unificados (28/12/2026)
+
+- Implementação preparada na branch `feat/resumo-pedidos-unificados`; ainda não integrada à `main` nem publicada.
+- **Início:** resumo compacto com agenda de hoje, respostas aguardadas, pedidos a concluir e pendências abertas. Os pedidos do dia são carregados separadamente, sem depender da data selecionada anteriormente no menu Pedidos.
+- **Pedidos:** menu renomeado para “Pedidos”. A lista distingue itens a iniciar, em andamento e concluídos. Ao iniciar, o usuário escolhe o canal: WhatsApp, ligação, visita presencial, site/portal ou outro. Também é possível registrar como já concluído, escolhendo o canal.
+- **Unificação:** os novos pedidos passam a usar a tabela `pedidos_dia`; o atalho separado “Pedido pelo site” foi retirado da tela inicial e do perfil. O histórico antigo em `pedidos_site` foi preservado e continua com suporte de finalização para registros legados; nenhuma linha antiga foi apagada.
+- **Banco Supabase:** migração `pedidos_canal_inicio` aplicada com sucesso no projeto `xfkyxssykcbduwdcceuj`. Foram adicionadas as colunas opcionais `canal_pedido` e `iniciado_em`, restrição de valores permitidos e índice parcial de conclusão. RLS e políticas existentes foram mantidas. Verificação após migração: tabela `pedidos_dia` manteve os 9 registros existentes (1 concluído e 8 em aberto); nenhuma linha foi alterada pela migração.
+- **Relatórios:** `pedidos_dia` incluído no carregamento dos relatórios. Pedidos concluídos passam a ser contabilizados pela data de conclusão, com distribuição por canal e totais por fornecedor; itens antigos sem canal aparecem em “Sem canal registrado”. Pedidos ainda abertos aparecem em indicador separado. Exportação Excel também recebe os novos indicadores.
+- **Pendente:** revisão estática final, checagem de sintaxe/build, criação e revisão da PR, integração à `main`, deployment do Cloudflare Pages e validação manual no celular (iniciar por cada canal, concluir, reabrir, verificar relatório e preservar histórico).
+- **Rollback:** manter o deployment de produção anterior já registrado neste documento até a nova publicação ser confirmada.
