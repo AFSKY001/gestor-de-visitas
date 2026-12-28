@@ -293,3 +293,12 @@ Os padrões que mais combinam com o app, para quando chegarmos lá:
 - A coluna `pedidos_dia.descricao` aceita nulo e vazio; removida a validação SQL que exigia texto.
 - Na lista, itens sem descrição aparecem como “Pedido sem descrição”.
 - Alteração solicitada pelo usuário.
+
+
+### Ajuste — usar fornecedor como título quando descrição estiver vazia — 28/12/2026
+
+- Na lista de Pedidos do Dia, quando a descrição estiver vazia e houver fornecedor selecionado, o título do item passa a ser o nome do fornecedor.
+- Nessa situação, o fornecedor não é repetido na linha de apoio; ela mostra apenas o estado/origem do pedido.
+- Se houver descrição, ela continua sendo o título e o fornecedor permanece na linha de apoio.
+- Se descrição e fornecedor estiverem ausentes, permanece “Pedido sem descrição”.
+- Alteração aplicada diretamente na `main`, commit `0f5a6184dcffbd977b29fc19c41935de83368125`. Publicação pendente de confirmação no Cloudflare Pages.
