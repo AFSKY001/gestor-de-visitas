@@ -416,3 +416,12 @@ Também não foi criada migration porque a sessão não dispõe do Supabase CLI 
 - Últimos commits de código nesta branch: `d92945675d31bd96e4dec0a28e1228dc71283f1d`, `eb3392e52c4efbdf6b86bd09272ecf7358ed0e0e`, `8b1f963ca3d9781e9171dae168f287954228d174`.
 - Testes ainda não executados: o ambiente de execução não conseguiu acessar GitHub para clonar o branch; não há runner de CI configurado no repositório para este branch.
 - A branch continua isolada. Nenhum merge, PR integrada, deployment ou alteração do banco foi realizado.
+
+
+### Verificação adicional de sintaxe e lógica — 29/12/2026
+
+- O JavaScript do script principal de `web/index.html`, o módulo `web/logica.mjs` e o arquivo `tests/logica.test.mjs` foram compilados para verificação sintática: **sem erros de sintaxe**.
+- Os 20 cenários do arquivo de testes foram executados por um harness isolado de JavaScript, com shim de fuso `America/Recife`: **20 aprovados, 0 falhas**.
+- Essa execução valida os callbacks e regras puras, mas **não substitui** a execução oficial `TZ=America/Recife node --test tests/` no Node 24.24 do Termux, nem testes reais no navegador/Supabase.
+- O teste anterior de classificação de entrega depende do fuso local; a execução com fuso Recife confirmou o resultado esperado.
+- Últimos commits de código após a inspeção: `eb3392e52c4efbdf6b86bd09272ecf7358ed0e0e` (importação direta dos helpers nos testes) e `8b1f963ca3d9781e9171dae168f287954228d174` (rótulo padrão para lembrete pessoal sem descrição).
