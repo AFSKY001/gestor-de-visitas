@@ -509,3 +509,19 @@ Assim, os dados atuais não apresentam divergência de proprietário/fornecedor 
 - A integração foi concluída na `main` pelo PR #5 (merge commit `502ee2390c00ab1fed11d9fabb28fd1986dc0b1d`).
 - O deployment de produção do Cloudflare Pages foi concluído com sucesso para esse commit, no deployment `49d7fd94-e9c3-425e-adf0-c7c367968973`.
 - A migration está registrada no histórico do Supabase como `20261229102415_vinculos_explicitos_pedidos_visitas_entregas`; as colunas `pedidos_dia.interacao_id` e `entregas.pedido_dia_id` foram confirmadas no schema.
+
+
+### Cadastro de fornecedores com CNPJ e prevenção de duplicidade — 29/12/2026
+
+- Campo CNPJ adicionado ao cadastro de fornecedores e tornado obrigatório para novos cadastros e para quem editar/completar um cadastro antigo.
+- A validação aceita CNPJ numérico tradicional e o novo CNPJ alfanumérico de 14 posições, com validação dos dígitos verificadores conforme o padrão divulgado pela Receita Federal.
+- O CNPJ é normalizado para letras maiúsculas e sem pontuação antes de salvar.
+- Antes de salvar, o app consulta os fornecedores da própria conta e bloqueia um CNPJ que já esteja cadastrado.
+- O banco também aplica índice único parcial por `(user_id, cnpj)`, protegendo contra duplicidade mesmo se dois cadastros forem tentados ao mesmo tempo.
+- Nome e razão social são comparados para alertar sobre possíveis cadastros repetidos. Como há registros existentes com razão social semelhante usados como cadastros distintos (por exemplo, Gonsil e Gonsil Nestlé), esse alerta permite confirmação em vez de bloquear sem certeza.
+- Perfil do fornecedor permite editar nome, razão social e CNPJ; a lista permite pesquisar pelo CNPJ e mostra o número cadastrado.
+- Exportação Excel ganhou a aba `Cadastro fornecedores`, com nome, razão social, CNPJ e situação.
+- Migration aplicada em produção: `20261229140032_cnpj_fornecedores_bloqueio_duplicidade`; coluna, formato e índice único foram confirmados no schema.
+- Os fornecedores antigos permaneceram com CNPJ nulo; não foram inventados nem preenchidos automaticamente. Cada cadastro antigo pode ser completado pelo botão **Editar cadastro** no perfil.
+- Verificação atual: quantidade não retornada fornecedores ainda sem CNPJ; quantidade não retornada CNPJs duplicados no banco.
+- Teste isolado Node da validação de CNPJ: 5 verificações aprovadas (CNPJ numérico válido, CNPJ alfanumérico válido, inválido, repetido e formatação). A suíte completa do projeto ainda não foi executada nesta rodada.
