@@ -138,9 +138,13 @@ export function calcular({ dados, modo, mes, ano, fornecedorId, fornecedores, ab
   const pendResolvidas = d.pendencias.filter(p => p.estado === 'resolvida' && doForn(p.fornecedor_id) && noPeriodo(p.resolvida_em)).length;
   const pendAbertas = d.pendencias.filter(p => p.estado === 'pendente' && doForn(p.fornecedor_id));
   const pendVencidas = pendAbertas.filter(p => p.data_limite && p.data_limite < t).length;
-  const pedidos = (d.pedidos_dia || []).filter(p => doForn(p.fornecedor_id));
-  const pedidosConcluidosLista = pedidos.filter(p => p.status === 'concluido' && noPeriodo(p.concluido_em || p.data_pedido));
-  const pedidosAbertosLista = pedidos.filter(p => p.status !== 'concluido');
+  const pedidosFornecedor = (d.pedidos_dia || []).filter(p => Boolean(p.fornecedor_id) && doForn(p.fornecedor_id));
+  const lembretesPessoais = (d.pedidos_dia || []).filter(p => !p.fornecedor_id && !fornecedorId);
+  const pedidosConcluidosLista = pedidosFornecedor.filter(p => p.status === 'concluido' && noPeriodo(p.concluido_em || p.data_pedido));
+  const pedidosAbertosLista = pedidosFornecedor.filter(p => p.status !== 'concluido');
+  const lembretesConcluidosLista = lembretesPessoais.filter(p => p.status === 'concluido' && noPeriodo(p.concluido_em || p.data_pedido));
+  const lembretesAbertosLista = lembretesPessoais.filter(p => p.status !== 'concluido');
+  const pedidosLegados = (d.pedidos_site || []).filter(p => (!fornecedorId || p.fornecedor_id === fornecedorId) && noPeriodo(p.finalizado_em || p.iniciado_em));
   const pedidosPorCanal = { whatsapp: 0, ligacao: 0, presencial: 0, site: 0, outro: 0, sem_canal: 0 };
   pedidosConcluidosLista.forEach(p => {
     if (p.canal_pedido && Object.prototype.hasOwnProperty.call(pedidosPorCanal, p.canal_pedido)) pedidosPorCanal[p.canal_pedido]++;
@@ -163,7 +167,7 @@ export function calcular({ dados, modo, mes, ano, fornecedorId, fornecedores, ab
     const nh = pr.filter(p => new Date(p.chegada) - new Date(p.programada_para) <= 15 * 60000).length;
     const es = entregas.filter(e => e.fornecedor_id === f.id);
     const cs = contatos.filter(c => c.fornecedor_id === f.id);
-    const pedidosForn = pedidos.filter(p => p.fornecedor_id === f.id);
+    const pedidosForn = pedidosFornecedor.filter(p => p.fornecedor_id === f.id);
     const pedidosConcluidosForn = pedidosForn.filter(p => p.status === 'concluido' && noPeriodo(p.concluido_em || p.data_pedido)).length;
     const pedidosAbertosForn = pedidosForn.filter(p => p.status !== 'concluido').length;
     return { nome: f.nome, visitas: vs.length, comCompra: vs.filter(v => v.houve_compra === true).length,
@@ -180,6 +184,9 @@ export function calcular({ dados, modo, mes, ano, fornecedorId, fornecedores, ab
     entregas: entregas.length, ent, pendCriadas, pendResolvidas,
     pendAbertas: pendAbertas.length, pendVencidas,
     pedidosConcluidos: pedidosConcluidosLista.length, pedidosAbertos: pedidosAbertosLista.length, pedidosPorCanal,
+    lembretesPessoaisConcluidos: lembretesConcluidosLista.length,
+    lembretesPessoaisAbertos: lembretesAbertosLista.length,
+    pedidosLegadosSite: pedidosLegados.length,
     serie, rotulos, porForn };
 }
 
@@ -222,7 +229,15 @@ export function fornecedoresPrevistos({ fornecedores, data }) {
   return fornecedores.filter(f => f.ativo && f.frequencia_atendimento && f.proxima_visita_em)
     .filter(f => proximaOcorrencia(f.frequencia_atendimento, f.proxima_visita_em, data) === data);
 }
-export function tarefaUnicaParaBaixa(tarefas) {
-  const abertas = (tarefas || []).filter(t => t.status !== 'concluido');
-  return abertas.length === 1 ? abertas[0].id : null;
+
+
+// Classificação explícita: não inferir fornecedor para lembrete pessoal nem conciliar legado.
+export function classificarPedidoDia(pedido) {
+  return pedido?.fornecedor_id ? 'fornecedor' : 'pessoal';
+}
+export function separarPedidosDia(pedidos = []) {
+  return {
+    fornecedor: pedidos.filter(p => classificarPedidoDia(p) === 'fornecedor'),
+    pessoal: pedidos.filter(p => classificarPedidoDia(p) === 'pessoal')
+  };
 }

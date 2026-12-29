@@ -326,3 +326,185 @@ Os padrões que mais combinam com o app, para quando chegarmos lá:
 - **Verificação do banco:** a tabela `pedidos_dia` continua com 9 registros (1 concluído e 8 em aberto); a migração adicionou apenas colunas/restrição/índice e não alterou os dados. RLS e políticas existentes permanecem ativas.
 - **Validação pendente do usuário no celular:** abrir Início e conferir os quatro indicadores; criar um pedido, iniciar escolhendo WhatsApp, ligação, visita presencial e site/portal; concluir, reabrir e confirmar a contabilização nos relatórios e na exportação Excel. Testar também o histórico legado de pedido pelo site.
 - **Limitação da validação técnica:** o deployment do Pages concluiu build e publicação com sucesso, mas como o projeto é estático sem comando de build/teste configurado, isso não substitui o teste funcional real no navegador.
+
+
+## Implementação inicial da consolidação — 29/12/2026
+
+O usuário autorizou iniciar a implementação em 29/12/2026. O trabalho está sendo feito em branch separada, sem merge, sem deploy e sem alteração do banco de produção.
+
+### Branch e commits
+
+- Branch de implementação: `feat/consolidacao-fluxos-2026-12-29`, criada a partir de `main`.
+- Commits desta etapa:
+  - `5b74be6f7147a5192f778858fb4a1c7bedffb95d` — separação lógica entre pedidos vinculados e lembretes pessoais.
+  - `1964c356474974ea836cf6158f53a260abced741` — testes para classificação e métricas separadas.
+  - `01766d3b2f5ccbde22b412ce938d8371cbee9ee0` — finalização de pedido legado sem baixa heurística; agrupamento de ações do perfil.
+  - `5e6d89cb9fb14763c0ba6940a262a8c8f9637d21` — navegação com quatro destinos e subáreas de Operação.
+  - `5c09a5b03785efe3f13305db5b7a06401ce3a3d6` — separação visual de pedidos de fornecedor e lembretes pessoais.
+  - `d40df4fc89f8745d801de720a82df0286cc5ab4c` — simplificação de Hoje como painel de atenção.
+  - `4f8cc24217edc818e143c4569b87555fadd53699` e `18ff3a0974d50ce33ed6d299d3ac4b6f9a1d27b4` — remoção da função/teste de baixa automática por tarefa única.
+  - `ba282fec5eba7e590b397ce1027bed91b4ee5fdc` — correção da fixture de teste de pedido legado com data no período.
+
+### Mudanças já preparadas no código
+
+- `web/logica.mjs`: pedidos com fornecedor são contabilizados separadamente de lembretes pessoais sem fornecedor; registros antigos de `pedidos_site` ficam em indicador próprio e respeitam o período do relatório. Criadas funções puras de classificação/separação.
+- `tests/logica.test.mjs`: adicionados cenários de classificação e relatório sem misturar lembretes pessoais nas métricas por fornecedor; removido teste da antiga heurística de tarefa única.
+- `web/index.html`:
+  - navegação principal reduzida a Hoje, Fornecedores, Operação e Relatórios;
+  - Agenda, Pedidos e Pendências aparecem como subáreas de Operação;
+  - Hoje foi reduzido a resumo e itens que exigem atenção, sem repetir listas completas;
+  - Pedidos separa visualmente pedidos de fornecedor e lembretes pessoais;
+  - perfil do fornecedor agrupa atividades em “Registrar atividade”, mantendo “Registrar saída” em destaque quando há visita aberta;
+  - finalizar pedido legado pelo site atualiza somente `pedidos_site`; não procura nem conclui pedidos do dia por coincidência;
+  - chegada registrada a partir da Agenda atualiza o ID escolhido, valida usuário/canal e trata registro já atualizado como indisponível, sem criar outra visita;
+  - Relatórios carregam e exibem separadamente registros legados do site, lembretes pessoais e pedidos de fornecedor; resumo Excel também distingue as categorias;
+  - layout adaptado a telas maiores, com navegação lateral e largura de conteúdo ampliada.
+
+### Verificações e limitações atuais
+
+- Os arquivos foram relidos no GitHub após as alterações e os marcadores funcionais esperados foram confirmados.
+- **Os testes automatizados ainda não foram executados** nesta sessão; não declarar aprovação até execução real de `TZ=America/Recife node --test tests/`.
+- Ainda falta revisão de sintaxe e fluxo completo no navegador, especialmente navegação, perfil, pedidos, relatórios e exportações.
+- Nenhuma migration, SQL, tabela, política RLS ou dado do Supabase foi alterado.
+- Nenhum merge na `main`, PR integrada ou deployment foi feito.
+- A próxima etapa é revisão estática completa e execução dos testes; depois corrigir falhas encontradas antes de iniciar vínculos opcionais no banco.
+
+
+### Complemento da primeira rodada — navegação, Hoje e exportações (29/12/2026)
+
+- A navegação principal foi reduzida para quatro destinos: Hoje, Fornecedores, Operação e Relatórios. Operação contém abas visíveis para Agenda, Pedidos e Pendências.
+- Hoje agora mostra indicadores compactos e a lista priorizada de itens que exigem atenção; foram removidas as listas duplicadas de visitas, sugestões, atrasos e mudanças de dia, que continuam nas áreas próprias.
+- Pedidos agora apresenta seções distintas para pedidos vinculados a fornecedores e lembretes pessoais sem fornecedor, inclusive contagens de abertos/concluídos.
+- Relatórios passaram a carregar os registros de `pedidos_site` separadamente. A exportação Excel inclui abas distintas para Pedidos fornecedor, Lembretes pessoais e Pedidos site legado.
+- Ajustado o filtro temporal dos registros legados no relatório; a fixture de teste inclui data de início para validar essa regra.
+- A navegação lateral em tablet/desktop e a largura de conteúdo foram preparadas por CSS responsivo; a navegação inferior permanece no celular.
+- Reforçada a validação de propriedade do usuário em atualizações de visita, contato, pendência, fornecedor e remoção de agendamento.
+- O CSS de impressão oculta as abas de Operação.
+
+**Estado de validação:** leitura posterior confirmou os novos marcadores e arquivos atualizados. A tentativa de clonar o repositório para executar Node falhou porque o ambiente desta sessão não conseguiu resolver/acessar `github.com`. Portanto, os testes continuam **não executados** nesta sessão. Não declarar que passaram; executar no Termux com `TZ=America/Recife node --test tests/` assim que o branch estiver disponível localmente.
+
+**Próxima revisão:** revisar todos os fluxos de escrita e estados (principalmente chegada/saída, reabertura, exclusão e mensagens de sucesso), conferir a sintaxe do módulo principal e testar a navegação no navegador. Só depois avançar para migration aditiva de vínculos opcionais. Banco e deployment continuam sem alterações.
+
+
+### Inspeção do esquema Supabase para os vínculos opcionais (29/12/2026)
+
+Inspeção somente de leitura pelo catálogo Supabase, sem alteração no banco:
+
+- `fornecedores`: RLS habilitada; PK `id uuid`; possui `user_id uuid`.
+- `interacoes`: RLS habilitada; `id`, `user_id`, `fornecedor_id` são UUID; ainda não possui referência de pedido.
+- `pedidos_dia`: RLS habilitada; `id`, `user_id`, `fornecedor_id` são UUID; `fornecedor_id` é nullable; estados persistidos são `pendente`, `em_andamento`, `concluido`; ainda não possui `interacao_id`.
+- `entregas`: RLS habilitada; `id`, `user_id`, `fornecedor_id` são UUID; ainda não possui `pedido_dia_id`.
+- `pedidos_site`: RLS habilitada; contém 1 registro legado na consulta de catálogo; não será reconciliado automaticamente.
+- Contagens aproximadas exibidas pelo catálogo: fornecedores 21, interações 5, pedidos_dia 14, pedidos_site 1, entregas 0.
+- Histórico de migrations listado no projeto termina em `20261228120056_pedidos_canal_inicio`.
+
+### Decisão técnica para a próxima migration (ainda não criada)
+
+A estrutura candidata é:
+- adicionar `pedidos_dia.interacao_id uuid null`;
+- adicionar `entregas.pedido_dia_id uuid null`;
+- criar chaves únicas compostas e FKs compostas para validar simultaneamente ID, usuário e fornecedor;
+- constraint para impedir que lembrete pessoal sem fornecedor receba `interacao_id`;
+- manter todos os vínculos antigos nulos, sem backfill.
+
+**Bloqueio antes de criar/aplicar:** a chamada de leitura detalhada de constraints e políticas RLS via `execute_sql` falhou internamente duas vezes nesta sessão. Portanto, ainda não foram confirmadas as constraints únicas existentes, definições completas das policies, nem a possibilidade de reutilizar chaves compostas. Não escrever/aplicar SQL até conseguir validar esses itens. A ferramenta `list_tables` confirmou tipos, nulabilidade, RLS habilitada e FKs atuais, mas não substitui a leitura das policies e constraints.
+
+Também não foi criada migration porque a sessão não dispõe do Supabase CLI para gerar o arquivo pelo fluxo oficial `supabase migration new`. Não improvisar nome/timestamp nem alterar produção sem validação.
+
+### Atualização de validação
+
+- Últimos commits de código nesta branch: `d92945675d31bd96e4dec0a28e1228dc71283f1d`, `eb3392e52c4efbdf6b86bd09272ecf7358ed0e0e`, `8b1f963ca3d9781e9171dae168f287954228d174`.
+- Testes ainda não executados: o ambiente de execução não conseguiu acessar GitHub para clonar o branch; não há runner de CI configurado no repositório para este branch.
+- A branch continua isolada. Nenhum merge, PR integrada, deployment ou alteração do banco foi realizado.
+
+
+### Verificação adicional de sintaxe e lógica — 29/12/2026
+
+- O JavaScript do script principal de `web/index.html`, o módulo `web/logica.mjs` e o arquivo `tests/logica.test.mjs` foram compilados para verificação sintática: **sem erros de sintaxe**.
+- Os 20 cenários do arquivo de testes foram executados por um harness isolado de JavaScript, com shim de fuso `America/Recife`: **20 aprovados, 0 falhas**.
+- Essa execução valida os callbacks e regras puras, mas **não substitui** a execução oficial `TZ=America/Recife node --test tests/` no Node 24.24 do Termux, nem testes reais no navegador/Supabase.
+- O teste anterior de classificação de entrega depende do fuso local; a execução com fuso Recife confirmou o resultado esperado.
+- Últimos commits de código após a inspeção: `eb3392e52c4efbdf6b86bd09272ecf7358ed0e0e` (importação direta dos helpers nos testes) e `8b1f963ca3d9781e9171dae168f287954228d174` (rótulo padrão para lembrete pessoal sem descrição).
+
+
+### Vínculos explícitos entre pedidos, visitas e entregas — 29/12/2026
+
+A consulta detalhada de constraints e policies do Supabase foi concluída com sucesso em consultas separadas. Resultado:
+
+- `interacoes`, `pedidos_dia`, `entregas` e `fornecedores` têm RLS habilitada.
+- As policies atuais restringem os registros ao `auth.uid() = user_id`; pedidos do dia também validam que o fornecedor pertence ao usuário.
+- `interacoes` exige fornecedor e possui canal `presencial`, `whatsapp` ou `ligacao`.
+- `pedidos_dia.fornecedor_id` é nullable, permitindo lembretes pessoais.
+- `entregas.fornecedor_id` é obrigatório.
+- As tabelas ainda não tinham os vínculos novos.
+
+#### Migration preparada (não aplicada)
+
+Arquivo: `supabase/migrations/20261229130000_vinculos_explicitos_pedidos_visitas_entregas.sql`
+
+- Cria chave única composta em `interacoes(id,user_id,fornecedor_id)` e `pedidos_dia(id,user_id,fornecedor_id)`.
+- Adiciona `pedidos_dia.interacao_id` nullable e FK composta para garantir mesma visita, usuário e fornecedor.
+- Adiciona `entregas.pedido_dia_id` nullable e FK composta para garantir mesmo pedido, usuário e fornecedor.
+- Impede vínculo de visita em pedido pessoal sem fornecedor.
+- Usa `ON DELETE RESTRICT` para não apagar silenciosamente histórico relacionado.
+- Adiciona índices parciais nos campos de vínculo.
+- Não faz backfill; registros antigos ficam sem vínculo.
+- Nenhuma policy RLS precisou ser afrouxada; as FKs compostas completam a validação de identidade/fornecedor.
+
+#### Código de interface preparado
+
+- Novo pedido permite selecionar opcionalmente uma visita presencial existente do mesmo fornecedor. O usuário escolhe explicitamente; não há associação automática.
+- A lista de visitas é carregada quando o fornecedor é escolhido; o botão de salvar fica bloqueado durante o carregamento, e resultados antigos de outra seleção são ignorados.
+- Lembrete sem fornecedor não oferece vínculo com visita.
+- Registro de entrega permite selecionar opcionalmente um pedido daquele fornecedor.
+- A tela não conclui pedido ao registrar entrega; a relação é apenas registrada.
+- Histórico do fornecedor identifica a visita de origem do pedido e o pedido relacionado à entrega.
+
+#### Verificações desta rodada
+
+- Sintaxe do script principal e de `web/logica.mjs`: sem erros.
+- Conferência estática confirmou os dois campos, FKs compostas, ausência de backfill, gravação explícita pela interface e remoção da heurística antiga.
+- Não há branch de desenvolvimento Supabase criada; `list_branches` retornou lista vazia.
+- **Migration ainda não aplicada** em produção nem em banco de desenvolvimento. Não criar branch Supabase sem confirmar custo e não aplicar migration em produção nesta etapa.
+- Os 20 testes de lógica continuam aprovados no harness isolado da rodada anterior; mudanças desta rodada foram no HTML/SQL e não alteraram as funções puras.
+
+#### Próxima etapa
+
+1. Revisar a migration com validação SQL real em ambiente isolado, sem tocar produção.
+2. Testar fluxo completo: criar visita, criar vários pedidos vinculados à mesma visita, criar pedido sem vínculo, registrar entrega vinculada e não vinculada, confirmar que nenhuma ação altera automaticamente estado de visita/pedido.
+3. Revisar exportações e indicadores para incluir a relação sem duplicar contagens.
+4. Executar Node oficial e testes de navegador no Termux antes de qualquer deploy.
+
+
+### Revisão dos vínculos e exportações — 29/12/2026
+
+- O formulário de pedido permite vincular opcionalmente uma visita presencial existente, escolhida pelo usuário. O seletor só carrega visitas do fornecedor escolhido, tem proteção contra respostas atrasadas de uma seleção anterior e bloqueia o salvamento durante o carregamento.
+- O formulário de entrega permite vincular opcionalmente um pedido existente do mesmo fornecedor. Falha ao carregar pedidos não impede registrar entrega sem vínculo.
+- A relação não altera automaticamente status do pedido nem resultado da visita.
+- Histórico do fornecedor exibe a visita de origem do pedido e o pedido relacionado à entrega.
+- Excel inclui visita de origem na aba de pedidos, pedido relacionado na aba Entregas e total de pedidos vinculados na aba Visitas.
+- Sintaxe verificada novamente após as mudanças: script principal e módulo lógico sem erros.
+- Harness isolado em fuso Recife executado novamente: 20/20 testes aprovados.
+- Conferência estática da migration confirmou ausência de backfill e as duas FKs compostas. O teste de sintaxe JavaScript não valida a gramática SQL; a migration ainda precisa de validação real em banco de desenvolvimento.
+- Nenhuma migration foi aplicada; nenhuma branch Supabase existe; nenhum deploy ou merge foi realizado.
+
+
+### Conferência de propriedade dos registros existentes — 29/12/2026
+
+Consulta somente de leitura comparou `user_id` de cada registro com o `user_id` do fornecedor relacionado:
+
+- `interacoes`: 0 inconsistências.
+- `pedidos_dia`: 0 inconsistências.
+- `entregas`: 0 inconsistências.
+
+Assim, os dados atuais não apresentam divergência de proprietário/fornecedor nas três tabelas. A migration mantém a validação adicional de mesma identidade entre registros relacionados. Nenhum dado foi alterado.
+
+
+
+### Publicação na versão principal — 29/12/2026
+
+- Por decisão do usuário, a entrega será feita diretamente na branch principal, sem fluxo de versão de teste.
+- A migration `20261229130000_vinculos_explicitos_pedidos_visitas_entregas.sql` foi aplicada com sucesso ao projeto Supabase de produção.
+- A migration adicionou os vínculos opcionais explícitos entre pedidos e visitas e entre entregas e pedidos. Nenhum registro antigo foi associado automaticamente ou alterado por backfill.
+- A branch de código ainda precisa ser integrada à `main`; a publicação Cloudflare depende dessa integração e da configuração automática do projeto.
+- Não afirmar que a publicação está concluída até confirmar o merge e o deployment ativo.

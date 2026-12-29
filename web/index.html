@@ -34,6 +34,24 @@
   .status-bar.show { display: flex; }
   .status-bar.err { color: var(--warn); }
   main { flex: 1; overflow-y: auto; padding: 16px 18px 90px; max-width: 480px; margin: 0 auto; width: 100%; }
+  .operation-tabs { display:flex; gap:8px; padding:10px 16px 0; width:100%; max-width:480px; margin:0 auto; }
+  .operation-tabs[hidden] { display:none; }
+  .operation-tabs button { flex:1; border:1px solid var(--border); border-radius:999px; padding:8px 10px; background:var(--surface); color:var(--muted); font-size:.8rem; }
+  .operation-tabs button.active { color:var(--text); border-color:var(--accent); font-weight:600; }
+  [hidden] { display:none !important; }
+  @media (min-width:600px) {
+    .bottomnav { top:60px; bottom:0; left:0; right:auto; width:132px; padding:12px 8px; border-top:0; border-right:1px solid var(--border); flex-direction:column; align-items:stretch; justify-content:flex-start; gap:4px; }
+    .bottomnav button { flex:none; text-align:left; padding:12px 10px; font-size:.78rem; border-radius:8px; }
+    main { max-width:1100px; margin:0 auto 0 132px; width:calc(100% - 132px); padding:24px 28px 40px; }
+    .operation-tabs { max-width:1100px; margin:0 auto 0 132px; width:calc(100% - 132px); padding:14px 28px 0; }
+    .fab { bottom:24px; }
+  }
+  @media (min-width:840px) {
+    .bottomnav { width:184px; padding:16px 12px; }
+    .bottomnav button { font-size:.84rem; padding:13px 12px; }
+    main { margin-left:184px; width:calc(100% - 184px); padding:28px 36px 48px; }
+    .operation-tabs { margin-left:184px; width:calc(100% - 184px); padding-left:36px; padding-right:36px; }
+  }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
   .section-title { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 18px 4px 8px; }
   .muted { color: var(--muted); font-size: .85rem; }
@@ -92,7 +110,7 @@
   @media print {
     :root { --bg: #fff; --surface: #fff; --text: #000; --muted: #555; --border: #ccc; --accent: #8a7358; }
     body { background: #fff; }
-    .theme-btn, .bottomnav, .fab, .status-bar, .no-print, .sheet, .sheet-backdrop { display: none !important; }
+    .theme-btn, .bottomnav, .fab, .status-bar, .operation-tabs, .no-print, .sheet, .sheet-backdrop { display: none !important; }
     main { max-width: none; padding: 0; overflow: visible; }
     .card { break-inside: avoid; }
   }
@@ -157,12 +175,12 @@
   const RESPONSAVEIS = [ { v: 'eu', l: 'Eu' }, { v: 'vendedor', l: 'Vendedor' }, { v: 'ambos', l: 'Ambos' } ];
   const CANAIS_PEDIDO = [ { v: 'whatsapp', l: 'WhatsApp' }, { v: 'ligacao', l: 'Ligação' }, { v: 'presencial', l: 'Visita presencial' }, { v: 'site', l: 'Site / portal' }, { v: 'outro', l: 'Outro' } ];
   const canalPedidoLabel = v => label(CANAIS_PEDIDO, v || '');
-  const TITLES = { inicio: 'Início', fornecedores: 'Fornecedores', agenda: 'Agenda', pedidos: 'Pedidos', pendencias: 'Pendências', relatorios: 'Relatórios' };
+  const TITLES = { inicio: 'Hoje', fornecedores: 'Fornecedores', operacao: 'Operação', relatorios: 'Relatórios' };
   const label = (lista, v) => (lista.find(x => x.v === v) || {}).l || v;
   const opts = (lista, sel) => lista.map(x => `<option value="${x.v}" ${x.v === sel ? 'selected' : ''}>${esc(x.l)}</option>`).join('');
 
   // ---------- estado ----------
-  let session = null, appMounted = false, current = 'inicio', authMode = 'login';
+  let session = null, appMounted = false, current = 'inicio', operacaoView = 'agenda', authMode = 'login';
   let search = '', buscaInicio = '', openFornecedorId = null, loadError = null;
   let histFiltro = { tipo: 'todos', dias: 0 };
   let fornecedores = [], agenda = [], pendencias = [], pedidosDia = [], pedidosHoje = [];
@@ -213,16 +231,17 @@
     contatosAbertos = c.data;
   }
   async function loadRelatorioDados() {
-    const [i, c, o, e, p, pd] = await Promise.all([
+    const [i, c, o, e, p, pd, ps] = await Promise.all([
       sb.from('interacoes').select('*'),
       sb.from('condicoes_comerciais').select('*'),
       sb.from('ocorrencias').select('*'),
       sb.from('entregas').select('*'),
       sb.from('pendencias').select('*'),
-      sb.from('pedidos_dia').select('*')
+      sb.from('pedidos_dia').select('*'),
+      sb.from('pedidos_site').select('*')
     ]);
-    for (const r of [i, c, o, e, p, pd]) if (r.error) throw r.error;
-    rel.dados = { interacoes: i.data, condicoes: c.data, ocorrencias: o.data, entregas: e.data, pendencias: p.data, pedidos_dia: pd.data || [] };
+    for (const r of [i, c, o, e, p, pd, ps]) if (r.error) throw r.error;
+    rel.dados = { interacoes: i.data, condicoes: c.data, ocorrencias: o.data, entregas: e.data, pendencias: p.data, pedidos_dia: pd.data || [], pedidos_site: ps.data || [] };
   }
   async function loadProfile(fid) {
     const [a, b, c, d, e, g] = await Promise.all([
@@ -244,9 +263,12 @@
         await loadFornecedores();
         if (openFornecedorId) await Promise.all([loadProfile(openFornecedorId), loadPendencias(), loadHistorico()]);
       }
-      else if (current === 'agenda') await Promise.all([loadFornecedores(), loadAgenda(), loadHistorico()]);
-      else if (current === 'pendencias') await Promise.all([loadFornecedores(), loadPendencias()]);
-      else if (current === 'pedidos') await Promise.all([loadFornecedores(), loadPedidosDia()]);
+      else if (current === 'operacao') {
+        await loadFornecedores();
+        if (operacaoView === 'agenda') await Promise.all([loadAgenda(), loadHistorico()]);
+        else if (operacaoView === 'pedidos') await loadPedidosDia();
+        else if (operacaoView === 'pendencias') await loadPendencias();
+      }
       else if (current === 'relatorios') await Promise.all([loadFornecedores(), loadRelatorioDados()]);
       loadError = null;
     } catch (e) { loadError = e; }
@@ -324,19 +346,22 @@
       <div class="topbar">
         <div class="topbar-left">
           <button class="back-btn" data-act="back" style="display:none" aria-label="Voltar">←</button>
-          <h1 id="page-title">Início</h1>
+          <h1 id="page-title">Hoje</h1>
         </div>
         <button class="theme-btn" data-act="theme">Tema</button>
       </div>
       <div class="status-bar" id="status-bar"></div>
+      <div class="operation-tabs" id="operation-tabs" hidden>
+        <button data-operacao="agenda">Agenda</button>
+        <button data-operacao="pedidos">Pedidos</button>
+        <button data-operacao="pendencias">Pendências</button>
+      </div>
       <main id="view"></main>
       <button class="fab" id="fab" data-act="fab" style="display:none" aria-label="Adicionar">+</button>
       <nav class="bottomnav" id="bottomnav">
-        <button data-nav="inicio">Início</button>
+        <button data-nav="inicio">Hoje</button>
         <button data-nav="fornecedores">Fornecedores</button>
-        <button data-nav="agenda">Agenda</button>
-        <button data-nav="pedidos">Pedidos</button>
-        <button data-nav="pendencias">Pendências</button>
+        <button data-nav="operacao">Operação</button>
         <button data-nav="relatorios">Relatórios</button>
       </nav>`;
   }
@@ -360,17 +385,20 @@
     if (!$('view')) return;
     renderStatus();
     document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === current));
+    const tabs = $('operation-tabs');
+    if (tabs) tabs.hidden = current !== 'operacao';
+    document.querySelectorAll('[data-operacao]').forEach(b => b.classList.toggle('active', b.dataset.operacao === operacaoView));
     const view = $('view');
     if (current === 'fornecedores' && openFornecedorId) return renderProfile(view);
     document.querySelector('[data-act="back"]').style.display = 'none';
     $('bottomnav').style.display = 'flex';
     $('page-title').textContent = TITLES[current];
-    $('fab').style.display = ['fornecedores', 'agenda', 'pendencias', 'pedidos'].includes(current) ? 'block' : 'none';
+    $('fab').style.display = ['fornecedores', 'operacao'].includes(current) ? 'block' : 'none';
     if (current === 'inicio') renderInicio(view);
     else if (current === 'fornecedores') renderFornecedores(view);
-    else if (current === 'agenda') renderAgenda(view);
-    else if (current === 'pendencias') renderPendencias(view);
-    else if (current === 'pedidos') renderPedidosDia(view);
+    else if (current === 'operacao' && operacaoView === 'agenda') renderAgenda(view);
+    else if (current === 'operacao' && operacaoView === 'pendencias') renderPendencias(view);
+    else if (current === 'operacao' && operacaoView === 'pedidos') renderPedidosDia(view);
     else if (current === 'relatorios') renderRelatorios(view);
   }
 
@@ -411,58 +439,28 @@
 
   // ---------- Início ----------
   function renderInicio(view) {
-    const t = hoje(), lim = addDias(3);
-    const abertas = pendencias.filter(p => p.estado === 'pendente');
-    const vencidas = abertas.filter(p => p.data_limite && p.data_limite < t).length;
-    const proximas = abertas.filter(p => p.data_limite && p.data_limite >= t && p.data_limite <= lim).length;
+    const t = hoje();
     const hojeAg = agenda.filter(a => diaDe(a.programada_para) === t);
-    const alertas = [];
-    if (vencidas) alertas.push(`${vencidas} pendência(s) vencida(s)`);
-    if (proximas) alertas.push(`${proximas} pendência(s) vencendo nos próximos 3 dias`);
-    const atr = atrasados();
-    if (atr.length) alertas.push(`${atr.length} fornecedor(es) fora do intervalo habitual de visita`);
-    const mud = mudancas();
-    if (mud.length) alertas.push(`${mud.length} fornecedor(es) com sinal de mudança de dia`);
-    const termo = buscaInicio.trim().toLowerCase();
-    const achados = termo ? fornecedores.filter(f => f.nome.toLowerCase().includes(termo) || (f.razao_social || '').toLowerCase().includes(termo)).slice(0, 6) : [];
+    const pedidosFornecedor = pedidosHoje.filter(p => Boolean(p.fornecedor_id) && p.status !== 'concluido');
+    const lembretesPessoais = pedidosHoje.filter(p => !p.fornecedor_id && p.status !== 'concluido');
+    const pendenciasAbertas = pendencias.filter(p => p.estado === 'pendente');
+    const respostas = contatosAbertos.filter(x => x.estado === 'aguardando_resposta');
+    const proximos = blocoProximos();
     view.innerHTML = `
       <div class="card">
         <strong>Resumo de hoje</strong>
         <div class="rel-grid" style="margin-top:10px">
-          <div><div class="muted">Agenda</div><strong>${hojeAg.length}</strong></div>
-          <div><div class="muted">Respostas aguardadas</div><strong>${contatosAbertos.filter(x => x.estado === 'aguardando_resposta').length}</strong></div>
-          <div><div class="muted">Pedidos a concluir</div><strong>${pedidosHoje.filter(x => x.status !== 'concluido').length}</strong></div>
-          <div><div class="muted">Pendências abertas</div><strong>${abertas.length}</strong></div>
+          <div><div class="muted">Visitas aguardando chegada</div><strong>${hojeAg.length}</strong></div>
+          <div><div class="muted">Pedidos de fornecedor em aberto</div><strong>${pedidosFornecedor.length}</strong></div>
+          <div><div class="muted">Lembretes pessoais em aberto</div><strong>${lembretesPessoais.length}</strong></div>
+          <div><div class="muted">Pendências abertas</div><strong>${pendenciasAbertas.length}</strong></div>
+          <div><div class="muted">Respostas aguardadas</div><strong>${respostas.length}</strong></div>
         </div>
-        ${alertas.length ? alertas.map(a => `<div class="row-sub warn">${esc(a)}</div>`).join('') : '<div class="row-sub">Nenhum alerta.</div>'}
       </div>
-      <div class="section-title">Próximos passos</div>
-      <div class="card">${blocoProximos()}</div>
-      <div class="section-title">Ações rápidas</div>
-      <div class="quick-grid">
-        <button class="pill-btn" data-act="qa-visita">Registrar visita</button>
-        <button class="pill-btn" data-act="qa-contato">Novo contato</button>
-        <button class="pill-btn" data-act="qa-entrega">Chegou mercadoria</button>
-        <button class="pill-btn" data-act="qa-pendencia">Nova pendência</button>
-        <button class="pill-btn" data-act="qa-pedidos-dia">Pedidos</button>
-      </div>
-      <div class="section-title">Visitas de hoje</div>
-      <div class="card">${hojeAg.map(rowAgenda).join('') || '<div class="empty">Nenhuma visita programada para hoje.</div>'}</div>
-      <div class="section-title">Costumam vir hoje</div>
-      <div class="card">${blocoSugestoes()}</div>
-      ${atr.length ? `<div class="section-title">Fora do intervalo habitual</div>
-        <div class="card">${atr.map(x => `<div class="row" data-act="open-forn" data-id="${x.f.id}" style="cursor:pointer">
-          <div class="row-main"><div class="row-title">${esc(x.f.nome)}</div>
-          <div class="row-sub warn">Última visita há ${x.dias} dias · costuma voltar a cada ~${x.intervalo}</div></div></div>`).join('')}</div>` : ''}
-      ${mud.length ? `<div class="section-title">Possível mudança de dia</div>
-        <div class="card">${mud.map(x => `<div class="row" data-act="open-forn" data-id="${x.f.id}" style="cursor:pointer">
-          <div class="row-main"><div class="row-title">${esc(x.f.nome)}</div>
-          <div class="row-sub">As últimas 3 visitas foram às ${esc(DIAS_SEMANA[x.p.mudouPara])}s. Abra o perfil para confirmar.</div></div></div>`).join('')}</div>` : ''}
-      <div class="section-title">Busca rápida</div>
-      <input class="search" data-input="busca-inicio" placeholder="Nome ou razão social" value="${esc(buscaInicio)}">
-      ${termo ? `<div class="card">${achados.map(f => `<div class="forn-item" data-act="open-forn" data-id="${f.id}">
-        <div><div class="forn-name">${esc(f.nome)}</div><div class="forn-sub">${esc(f.razao_social || '')}</div></div></div>`).join('') || '<div class="empty">Nenhum fornecedor encontrado.</div>'}</div>` : ''}
-      <div style="margin-top:18px; text-align:center"><button class="link-btn" data-act="sair">Sair da conta</button></div>`;
+      <div class="section-title">Precisa de atenção</div>
+      <div class="card">${proximos || '<div class="empty">Nenhum item exige atenção agora.</div>'}</div>
+      <p class="muted" style="margin:8px 4px">As previsões por frequência são estimativas; visitas agendadas são compromissos registrados. Abra Agenda, Pedidos ou Pendências em Operação para consultar as listas completas.</p>
+      <div style="margin-top:18px;text-align:center"><button class="link-btn" data-act="sair">Sair da conta</button></div>`;
   }
 
   // ---------- Fornecedores ----------
@@ -516,9 +514,12 @@
           i.valor ? `<span class="badge">${esc(i.valor)}</span>` : '', i.observacao);
       case 'ocorrencia':
         return rowHist(`Ocorrência · ${label(CAT_OCORR, i.categoria)}`, fmtDataHora(i.criado_em), '', i.observacao);
-      case 'entrega':
+      case 'entrega': {
+        const pedido = i.pedido_dia_id ? (profile.pedidos_dia || []).find(p => p.id === i.pedido_dia_id) : null;
+        const vinculo = pedido ? 'Pedido relacionado: ' + (pedido.descricao || fmtData(pedido.data_pedido)) : '';
         return rowHist('Entrega', fmtDataHora(i.chegada), `<span class="badge">${classificaEntrega(i)}</span>`,
-          [i.nota_fiscal ? 'NF ' + i.nota_fiscal : '', i.observacao].filter(Boolean).join(' · '));
+          [i.nota_fiscal ? 'NF ' + i.nota_fiscal : '', vinculo, i.observacao].filter(Boolean).join(' · '));
+      }
       case 'pendencia':
         return rowHist(`Pendência · ${i.estado === 'resolvida' ? 'resolvida' : 'aberta'}`, fmtDataHora(i.criado_em), '', i.descricao);
       case 'pedido_site': {
@@ -532,7 +533,9 @@
         const estado = concluido ? 'Concluído' : i.status === 'em_andamento' ? 'Em andamento' : 'Pendente';
         const canal = i.canal_pedido ? canalPedidoLabel(i.canal_pedido) : '';
         const origem = concluido ? 'Concluído' : 'Pedido previsto para ' + fmtData(i.data_pedido);
-        return rowHist('Pedido · ' + (i.descricao || nomeForn(i.fornecedor_id)), fmtData(i.data_pedido), `<span class="badge ${concluido ? '' : 'live'}">${estado}</span>`, [origem, canal, i.observacao].filter(Boolean).join(' · '));
+        const visita = i.interacao_id ? (profile.interacoes || []).find(v => v.id === i.interacao_id) : null;
+        const vinculo = visita ? 'Originado da visita de ' + fmtDataHora(visita.chegada || visita.programada_para || visita.criado_em) : '';
+        return rowHist('Pedido · ' + (i.descricao || nomeForn(i.fornecedor_id)), fmtData(i.data_pedido), `<span class="badge ${concluido ? '' : 'live'}">${estado}</span>`, [origem, canal, vinculo, i.observacao].filter(Boolean).join(' · '));
       }
     }
     return '';
@@ -595,19 +598,19 @@
       </div>
       ${cardFrequencia(f.id)}
       ${cardPadrao(f.id)}
-      <div class="section-title">Registrar</div>
-      <div class="quick-grid">
-        ${visitaAberta
-          ? `<button class="pill-btn" data-act="visita-saida" data-id="${visitaAberta.id}">Registrar saída</button>`
-          : `<button class="pill-btn" data-act="visita-chegou" data-id="${f.id}">Visita chegou agora</button>`}
+      <div class="section-title">Atividades</div>
+      ${visitaAberta ? `<button class="btn-primary" style="width:100%;margin-bottom:8px" data-act="visita-saida" data-id="${visitaAberta.id}">Registrar saída</button>` : ''}
+      <button class="btn-secondary" style="width:100%" data-act="profile-activities">Registrar atividade</button>
+      <div class="quick-grid" id="profile-activities" hidden style="margin-top:8px">
+        ${!visitaAberta ? `<button class="pill-btn" data-act="visita-chegou" data-id="${f.id}">Visita chegou agora</button>` : ''}
         <button class="pill-btn" data-act="agendar-para" data-id="${f.id}">Agendar visita</button>
         <button class="pill-btn" data-act="contato" data-canal="whatsapp" data-fid="${f.id}">WhatsApp</button>
         <button class="pill-btn" data-act="contato" data-canal="ligacao" data-fid="${f.id}">Ligação</button>
+        <button class="pill-btn" data-act="pedido-dia-novo" data-fid="${f.id}">Pedido</button>
+        <button class="pill-btn" data-act="entrega-nova" data-id="${f.id}">Entrega</button>
+        <button class="pill-btn" data-act="pend-nova" data-id="${f.id}">Pendência</button>
         <button class="pill-btn" data-act="cond-nova" data-id="${f.id}">Condição comercial</button>
         <button class="pill-btn" data-act="ocorr-nova" data-id="${f.id}">Ocorrência</button>
-        <button class="pill-btn" data-act="entrega-nova" data-id="${f.id}">Chegou mercadoria</button>
-        <button class="pill-btn" data-act="pend-nova" data-id="${f.id}">Pendência</button>
-        <button class="pill-btn" data-act="pedido-dia-novo" data-fid="${f.id}">Novo pedido</button>
       </div>
       <div class="section-title">Histórico</div>
       <div class="filters" style="margin-bottom:10px">
@@ -693,7 +696,7 @@
     } else {
       acoes = `<button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="pendente">Reabrir</button>`;
     }
-    const titulo = p.descricao || (p.fornecedor_id ? fornecedor : 'Pedido sem descrição');
+    const titulo = p.descricao || (p.fornecedor_id ? fornecedor : 'Lembrete pessoal de compra');
     const complemento = (p.descricao ? `${esc(fornecedor)} · ` : '') + esc(origem + canal);
     return `<div class="row">
       <div class="row-main">
@@ -709,12 +712,15 @@
   }
 
   function renderPedidosDia(view) {
-    const pendentes = pedidosDia.filter(p => p.status === 'pendente');
-    const emAndamento = pedidosDia.filter(p => p.status === 'em_andamento');
-    const abertos = pedidosDia.filter(p => p.status !== 'concluido');
-    const concluidos = pedidosDia.filter(p => p.status === 'concluido');
+    const fornecedoresPedidos = pedidosDia.filter(p => Boolean(p.fornecedor_id));
+    const lembretes = pedidosDia.filter(p => !p.fornecedor_id);
+    const contar = lista => ({
+      abertos: lista.filter(p => p.status !== 'concluido'),
+      concluidos: lista.filter(p => p.status === 'concluido')
+    });
+    const pf = contar(fornecedoresPedidos), lp = contar(lembretes);
     const previstos = logica.fornecedoresPrevistos({ fornecedores, data: diaPedidos })
-      .filter(f => !pedidosDia.some(p => p.fornecedor_id === f.id));
+      .filter(f => !fornecedoresPedidos.some(p => p.fornecedor_id === f.id));
     const blocoPrevistos = previstos.length
       ? previstos.map(f => `<div class="row">
           <div class="row-main"><div class="row-title">${esc(f.nome)}</div>
@@ -722,23 +728,28 @@
           <button class="pill-btn" data-act="pedido-dia-novo" data-fid="${f.id}">Adicionar pedido</button>
         </div>`).join('')
       : '<div class="empty">Nenhum fornecedor com frequência prevista para esta data.</div>';
+    const lista = (itens, vazio) => itens.map(rowPedidoDia).join('') || `<div class="empty">${vazio}</div>`;
     view.innerHTML = `
       <div class="card">
         <strong>Pedidos</strong>
-        <label for="pedidos-dia-data">Data dos pedidos</label>
+        <label for="pedidos-dia-data">Data</label>
         <input type="date" id="pedidos-dia-data" data-input="pedidos-dia-data" value="${esc(diaPedidos)}">
         <div class="rel-grid" style="margin-top:6px">
-          <div><div class="muted">A iniciar</div><strong>${pendentes.length}</strong></div>
-          <div><div class="muted">Em andamento</div><strong>${emAndamento.length}</strong></div>
-          <div><div class="muted">Concluídos</div><strong>${concluidos.length}</strong></div>
+          <div><div class="muted">Pedidos de fornecedor em aberto</div><strong>${pf.abertos.length}</strong></div>
+          <div><div class="muted">Pedidos de fornecedor concluídos</div><strong>${pf.concluidos.length}</strong></div>
+          <div><div class="muted">Lembretes pessoais em aberto</div><strong>${lp.abertos.length}</strong></div>
+          <div><div class="muted">Lembretes pessoais concluídos</div><strong>${lp.concluidos.length}</strong></div>
         </div>
-        <button class="btn-primary" style="margin-top:12px" data-act="pedido-dia-novo">Adicionar pedido do dia</button>
+        <button class="btn-primary" style="margin-top:12px" data-act="pedido-dia-novo">Adicionar pedido ou lembrete</button>
       </div>
       <div class="section-title">Fornecedores previstos</div>
       <div class="card">${blocoPrevistos}</div>
-      <div class="section-title">Em aberto</div>
-      <div class="card">${abertos.map(rowPedidoDia).join('') || '<div class="empty">Nenhum pedido em aberto para esta data.</div>'}</div>
-      ${concluidos.length ? `<div class="section-title">Concluídos</div><div class="card">${concluidos.map(rowPedidoDia).join('')}</div>` : ''}`;
+      <div class="section-title">Pedidos de fornecedor em aberto</div>
+      <div class="card">${lista(pf.abertos, 'Nenhum pedido de fornecedor em aberto nesta data.')}</div>
+      ${pf.concluidos.length ? `<div class="section-title">Pedidos de fornecedor concluídos</div><div class="card">${lista(pf.concluidos, '')}</div>` : ''}
+      <div class="section-title">Lembretes pessoais em aberto</div>
+      <div class="card">${lista(lp.abertos, 'Nenhum lembrete pessoal em aberto nesta data.')}</div>
+      ${lp.concluidos.length ? `<div class="section-title">Lembretes pessoais concluídos</div><div class="card">${lista(lp.concluidos, '')}</div>` : ''}`;
   }
 
   // ---------- Relatórios ----------
@@ -830,7 +841,10 @@
       <div class="section-title">Pedidos</div>
       <div class="rel-grid">
         ${ind('Pedidos concluídos', r.pedidosConcluidos, `${r.pedidosPorCanal.whatsapp} WhatsApp · ${r.pedidosPorCanal.presencial} presenciais`)}
-        ${ind('Pedidos em aberto', r.pedidosAbertos, 'aguardando início ou conclusão')}
+        ${ind('Pedidos em aberto', r.pedidosAbertos, 'somente pedidos vinculados a fornecedor')}
+        ${ind('Lembretes pessoais concluídos', r.lembretesPessoaisConcluidos, 'sem fornecedor; não entram nas métricas dos fornecedores')}
+        ${ind('Lembretes pessoais em aberto', r.lembretesPessoaisAbertos)}
+        ${ind('Registros antigos pelo site', r.pedidosLegadosSite, 'histórico separado; sem conciliação automática')}
         ${ind('Concluídos por ligação', r.pedidosPorCanal.ligacao)}
         ${ind('Concluídos por site / portal', r.pedidosPorCanal.site)}
         ${ind('Concluídos por outro canal', r.pedidosPorCanal.outro)}
@@ -880,7 +894,9 @@
       ['Entregas no prazo', r.ent.no_prazo], ['Entregas antecipadas', r.ent.antecipada],
       ['Pendências criadas', r.pendCriadas], ['Pendências resolvidas', r.pendResolvidas],
       ['Pendências abertas agora', r.pendAbertas], ['Pendências vencidas', r.pendVencidas],
-      ['Pedidos concluídos', r.pedidosConcluidos], ['Pedidos em aberto', r.pedidosAbertos],
+      ['Pedidos de fornecedor concluídos', r.pedidosConcluidos], ['Pedidos de fornecedor em aberto', r.pedidosAbertos],
+      ['Lembretes pessoais concluídos', r.lembretesPessoaisConcluidos], ['Lembretes pessoais em aberto', r.lembretesPessoaisAbertos],
+      ['Registros antigos pelo site (separados)', r.pedidosLegadosSite],
       ['Pedidos por WhatsApp', r.pedidosPorCanal.whatsapp], ['Pedidos por ligação', r.pedidosPorCanal.ligacao],
       ['Pedidos presenciais', r.pedidosPorCanal.presencial], ['Pedidos por site/portal', r.pedidosPorCanal.site], ['Pedidos por outro canal', r.pedidosPorCanal.outro], ['Pedidos sem canal registrado', r.pedidosPorCanal.sem_canal]
     ];
@@ -888,11 +904,33 @@
     const cabF = ['Fornecedor', 'Visitas', 'Com compra', 'Pontualidade', 'Entregas', 'Entregas atrasadas', 'Contatos', 'Negociações abertas', 'Pedidos concluídos', 'Pedidos abertos', 'Pendências abertas'];
     const linhasF = r.porForn.map(x => [x.nome, x.visitas, x.comCompra, x.pontual, x.entregas, x.atrasadas, x.contatos, x.abertos, x.pedidosConcluidos, x.pedidosAbertos, x.pendAbertas]);
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabF, ...linhasF]), 'Por fornecedor');
-    const cabV = ['Fornecedor', 'Chegada', 'Saída', 'Duração (min)', 'Houve compra', 'Observação'];
+    const cabPedido = ['Data', 'Fornecedor', 'Descrição', 'Status', 'Canal', 'Visita de origem', 'Observação'];
+    const pedidosFornecedor = (rel.dados.pedidos_dia || []).filter(p => p.fornecedor_id && doForn(p.fornecedor_id) && noPeriodo(p.data_pedido));
+    const lembretesPessoais = !rel.forn ? (rel.dados.pedidos_dia || []).filter(p => !p.fornecedor_id && noPeriodo(p.data_pedido)) : [];
+    const pedidosLegados = (rel.dados.pedidos_site || []).filter(p => doForn(p.fornecedor_id) && noPeriodo(p.finalizado_em || p.iniciado_em));
+    const visitaOrigem = p => {
+      const v = p.interacao_id ? (rel.dados.interacoes || []).find(x => x.id === p.interacao_id) : null;
+      return v ? fmtDataHora(v.chegada || v.programada_para || v.criado_em) : '';
+    };
+    const linhaPedido = p => [p.data_pedido || '', p.fornecedor_id ? nomeForn(p.fornecedor_id) : '', p.descricao || '', p.status || '', canalPedidoLabel(p.canal_pedido), visitaOrigem(p), p.observacao || ''];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabPedido, ...pedidosFornecedor.map(linhaPedido)]), 'Pedidos fornecedor');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabPedido, ...lembretesPessoais.map(linhaPedido)]), 'Lembretes pessoais');
+    const cabLegado = ['Iniciado em', 'Finalizado em', 'Fornecedor', 'Status'];
+    const linhasLegado = pedidosLegados.map(p => [p.iniciado_em || '', p.finalizado_em || '', nomeForn(p.fornecedor_id), p.status || '']);
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabLegado, ...linhasLegado]), 'Pedidos site legado');
+    const entregasPeriodo = (rel.dados.entregas || []).filter(e => doForn(e.fornecedor_id) && noPeriodo(e.chegada));
+    const cabEntrega = ['Chegada', 'Fornecedor', 'Nota fiscal', 'Pedido relacionado', 'Observação'];
+    const linhasEntrega = entregasPeriodo.map(e => {
+      const p = e.pedido_dia_id ? (rel.dados.pedidos_dia || []).find(x => x.id === e.pedido_dia_id) : null;
+      return [fmtDataHora(e.chegada), nomeForn(e.fornecedor_id), e.nota_fiscal || '', p ? (p.descricao || fmtData(p.data_pedido)) : '', e.observacao || ''];
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabEntrega, ...linhasEntrega]), 'Entregas');
+    const cabV = ['Fornecedor', 'Chegada', 'Saída', 'Duração (min)', 'Houve compra', 'Pedidos vinculados', 'Observação'];
     const linhasV = r.visitasLista.map(v => [
       nomeForn(v.fornecedor_id), fmtDataHora(v.chegada), v.saida ? fmtDataHora(v.saida) : '',
       v.saida ? Math.round((new Date(v.saida) - new Date(v.chegada)) / 60000) : '',
       v.houve_compra === true ? 'Sim' : v.houve_compra === false ? 'Não' : '',
+      (rel.dados.pedidos_dia || []).filter(p => p.interacao_id === v.id).length,
       v.observacao || ''
     ]);
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabV, ...linhasV]), 'Visitas');
@@ -978,7 +1016,7 @@
           observacao: body.querySelector('#c-obs').value.trim() || null
         };
         const fn = existing
-          ? () => sb.from('interacoes').update(row).eq('id', existing.id)
+          ? () => sb.from('interacoes').update(row).eq('id', existing.id).eq('user_id', session.user.id)
           : () => sb.from('interacoes').insert({ ...row, fornecedor_id: fid, user_id: session.user.id });
         salvar(body, fn);
       };
@@ -996,7 +1034,7 @@
         const compra = body.querySelector('#v-compra').value;
         if (!compra) return showErr(body, 'Escolha se houve compra.');
         const observacao = body.querySelector('#v-obs').value.trim() || null;
-        salvar(body, () => sb.from('interacoes').update({ saida: new Date().toISOString(), houve_compra: compra === 'sim', observacao }).eq('id', v.id));
+        salvar(body, () => sb.from('interacoes').update({ saida: new Date().toISOString(), houve_compra: compra === 'sim', observacao }).eq('id', v.id).eq('user_id', session.user.id));
       };
     });
   }
@@ -1066,19 +1104,29 @@
     });
   }
 
-  function openEntrega(fid) {
-    openSheet2(`<strong>Chegou mercadoria</strong><div class="err" id="s2-err" style="display:none"></div>
+  async function openEntrega(fid) {
+    const { data: pedidos, error: pedidosError } = await sb.from('pedidos_dia')
+      .select('id,data_pedido,descricao,status').eq('user_id', session.user.id).eq('fornecedor_id', fid)
+      .order('data_pedido', { ascending: false }).limit(50);
+    openSheet2(`<strong>Registrar entrega</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="e-pedido">Pedido relacionado <span class="muted">(opcional)</span></label>
+      <select id="e-pedido"><option value="">Entrega sem vínculo com pedido</option>${(pedidos || []).map(p => {
+        const rotulo = [p.data_pedido, p.descricao || 'Pedido sem descrição', p.status].filter(Boolean).join(' · ');
+        return `<option value="${p.id}">${esc(rotulo)}</option>`;
+      }).join('')}</select>
+      ${pedidosError ? '<p class="muted">Não foi possível carregar pedidos. A entrega poderá ser registrada sem vínculo.</p>' : '<p class="muted">Selecione um pedido somente quando esta entrega corresponder a ele. A entrega não conclui o pedido automaticamente.</p>'}
       <label for="e-nf">Nota fiscal (opcional)</label><input id="e-nf">
       <label for="e-prev">Previsão de chegada (opcional)</label><input type="datetime-local" id="e-prev">
       <label for="e-obs">Observação (opcional)</label><textarea id="e-obs"></textarea>
       <p class="muted" style="margin:4px 0 0">A data e o horário de chegada são registrados agora.</p>
-      ${actionsHtml('Registrar chegada')}`, body => {
+      ${actionsHtml('Registrar entrega')}`, body => {
       body.querySelector('#s2-save').onclick = () => {
+        const pedido_dia_id = body.querySelector('#e-pedido').value || null;
         const nota = body.querySelector('#e-nf').value.trim() || null;
         const previsao = fromInputDT(body.querySelector('#e-prev').value);
         const observacao = body.querySelector('#e-obs').value.trim() || null;
         salvar(body, () => sb.from('entregas').insert({
-          fornecedor_id: fid, user_id: session.user.id, chegada: new Date().toISOString(), previsao, nota_fiscal: nota, observacao
+          fornecedor_id: fid, user_id: session.user.id, pedido_dia_id, chegada: new Date().toISOString(), previsao, nota_fiscal: nota, observacao
         }));
       };
     });
@@ -1110,23 +1158,69 @@
     });
   }
 
-  function openNovoPedidoDia(fidPre = '') {
+  async function openNovoPedidoDia(fidPre = '') {
     const ativos = fornecedores.filter(f => f.ativo);
     openSheet2(`<strong>Novo pedido do dia</strong><div class="err" id="s2-err" style="display:none"></div>
       <label for="pd-data">Data</label><input type="date" id="pd-data" value="${esc(diaPedidos)}">
       <label for="pd-forn">Fornecedor (opcional)</label>
       <select id="pd-forn"><option value="">Sem fornecedor</option>${ativos.map(f => `<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select>
+      <label for="pd-visita">Vincular à visita de origem <span class="muted">(opcional)</span></label>
+      <select id="pd-visita" disabled><option value="">Selecione um fornecedor primeiro</option></select>
+      <p class="muted" id="pd-visita-info">O vínculo é escolhido manualmente. Lembretes pessoais não podem ser vinculados a visitas.</p>
       <label for="pd-desc">O que precisa pedir? <span class="muted">(opcional)</span></label><input id="pd-desc" placeholder="Se quiser, descreva o pedido">
       <label for="pd-obs">Observação (opcional)</label><textarea id="pd-obs" placeholder="Quantidade, condição ou detalhe importante"></textarea>
       ${actionsHtml('Adicionar pedido')}`, body => {
-      if (fidPre) body.querySelector('#pd-forn').value = fidPre;
+      const fornecedor = body.querySelector('#pd-forn');
+      const visita = body.querySelector('#pd-visita');
+      const info = body.querySelector('#pd-visita-info');
+      const saveButton = body.querySelector('#s2-save');
+      const carregarVisitas = async () => {
+        const fornecedor_id = fornecedor.value || null;
+        visita.innerHTML = '<option value="">Não vincular a uma visita</option>';
+        visita.disabled = !fornecedor_id;
+        if (!fornecedor_id) {
+          info.textContent = 'Lembretes pessoais sem fornecedor não podem ser vinculados a visitas.';
+          saveButton.disabled = false;
+          return;
+        }
+        saveButton.disabled = true;
+        info.textContent = 'Carregando visitas deste fornecedor…';
+        const { data, error } = await sb.from('interacoes')
+          .select('id,programada_para,chegada,saida,criado_em')
+          .eq('user_id', session.user.id).eq('fornecedor_id', fornecedor_id).eq('canal', 'presencial')
+          .order('criado_em', { ascending: false }).limit(30);
+        if (fornecedor.value !== fornecedor_id) return;
+        if (error) {
+          info.textContent = 'Não foi possível carregar as visitas. O pedido pode ser salvo sem vínculo.';
+          visita.disabled = true;
+          saveButton.disabled = false;
+          return;
+        }
+        visita.disabled = false;
+        saveButton.disabled = false;
+        for (const v of (data || [])) {
+          const dataBase = v.programada_para || v.chegada || v.criado_em;
+          const quando = dataBase ? new Date(dataBase).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'Data não informada';
+          const estado = v.saida ? ' · encerrada' : v.chegada ? ' · em andamento' : ' · agendada';
+          const option = document.createElement('option');
+          option.value = v.id;
+          option.textContent = quando + estado;
+          visita.appendChild(option);
+        }
+        info.textContent = data?.length ? 'Escolha somente se este pedido nasceu desta visita.' : 'Nenhuma visita presencial registrada para este fornecedor.';
+      };
+      if (fidPre) fornecedor.value = fidPre;
+      fornecedor.addEventListener('change', carregarVisitas);
+      if (fornecedor.value) carregarVisitas();
       body.querySelector('#s2-save').onclick = () => {
         const data_pedido = body.querySelector('#pd-data').value;
-        const fornecedor_id = body.querySelector('#pd-forn').value || null;
+        const fornecedor_id = fornecedor.value || null;
+        const interacao_id = fornecedor_id && !visita.disabled ? (visita.value || null) : null;
         const descricao = body.querySelector('#pd-desc').value.trim();
         const observacao = body.querySelector('#pd-obs').value.trim() || null;
         if (!data_pedido) return showErr(body, 'Escolha a data do pedido.');
-        salvar(body, () => sb.from('pedidos_dia').insert({ user_id: session.user.id, fornecedor_id, data_pedido, descricao, observacao }));
+        if (interacao_id && !fornecedor_id) return showErr(body, 'Escolha um fornecedor para vincular à visita.');
+        salvar(body, () => sb.from('pedidos_dia').insert({ user_id: session.user.id, fornecedor_id, interacao_id, data_pedido, descricao, observacao }));
         diaPedidos = data_pedido;
       };
     });
@@ -1178,7 +1272,7 @@
       ${actionsHtml('Marcar como resolvida')}`, body => {
       body.querySelector('#s2-save').onclick = () => {
         const observacao_resolucao = body.querySelector('#r-obs').value.trim() || null;
-        salvar(body, () => sb.from('pendencias').update({ estado: 'resolvida', resolvida_em: new Date().toISOString(), observacao_resolucao }).eq('id', p.id));
+        salvar(body, () => sb.from('pendencias').update({ estado: 'resolvida', resolvida_em: new Date().toISOString(), observacao_resolucao }).eq('id', p.id).eq('user_id', session.user.id));
       };
     });
   }
@@ -1215,23 +1309,26 @@
     refresh();
   }
   async function agendaChegou(id) {
-    const { error } = await sb.from('interacoes').update({ chegada: new Date().toISOString() }).eq('id', id).is('chegada', null);
+    const { data, error } = await sb.from('interacoes').update({ chegada: new Date().toISOString() })
+      .eq('id', id).eq('user_id', session.user.id).eq('canal', 'presencial').is('chegada', null)
+      .select('id').maybeSingle();
     if (error) return alert('Não consegui registrar a chegada. Tente de novo.');
-    refresh();
+    if (!data) return alert('Esta visita já recebeu chegada ou não está mais disponível. Atualize a Agenda.');
+    await refresh();
   }
   async function agendaRemover(id) {
     if (!confirm('Remover esta visita da agenda?')) return;
-    const { error } = await sb.from('interacoes').delete().eq('id', id).is('chegada', null);
+    const { error } = await sb.from('interacoes').delete().eq('id', id).eq('user_id', session.user.id).is('chegada', null);
     if (error) return alert('Não consegui remover. Tente de novo.');
     refresh();
   }
   async function pendReabrir(id) {
-    const { error } = await sb.from('pendencias').update({ estado: 'pendente', resolvida_em: null }).eq('id', id);
+    const { error } = await sb.from('pendencias').update({ estado: 'pendente', resolvida_em: null }).eq('id', id).eq('user_id', session.user.id);
     if (error) return alert('Não consegui reabrir. Tente de novo.');
     refresh();
   }
   async function toggleAtivo(id, ativo) {
-    const { error } = await sb.from('fornecedores').update({ ativo: !ativo }).eq('id', id);
+    const { error } = await sb.from('fornecedores').update({ ativo: !ativo }).eq('id', id).eq('user_id', session.user.id);
     if (error) return alert('Não consegui salvar agora. Tente de novo.');
     refresh();
   }
@@ -1261,33 +1358,24 @@
       .update({ status: 'finalizado', finalizado_em: new Date().toISOString() })
       .eq('id', id).eq('user_id', session.user.id)
       .eq('status', 'em_andamento').is('finalizado_em', null)
-      .select('id,fornecedor_id,iniciado_em').maybeSingle();
-    if (error) return alert('Não consegui finalizar o pedido. Ele continua registrado como em andamento.');
-    if (!data) return alert('Este pedido já foi finalizado ou não está mais disponível. Atualize o histórico.');
-    const { data: tarefas, error: tarefasError } = await sb.from('pedidos_dia')
-      .select('id,status').eq('fornecedor_id', data.fornecedor_id).eq('data_pedido', hoje()).neq('status', 'concluido');
-    if (!tarefasError) {
-      const tarefaUnica = logica.tarefaUnicaParaBaixa(tarefas || []);
-      if (tarefaUnica) {
-        const { error: baixaError } = await sb.from('pedidos_dia').update({
-          status: 'concluido', iniciado_em: data.iniciado_em || null, canal_pedido: 'site', concluido_em: new Date().toISOString(),
-          concluido_por: session.user.id, origem_conclusao: 'pedido_site'
-        }).eq('id', tarefaUnica).eq('user_id', session.user.id);
-        if (baixaError) console.warn('Pedido pelo site finalizado, mas não foi possível atualizar a tarefa do dia.', baixaError);
-      }
-    }
+      .select('id').maybeSingle();
+    if (error) return alert('Não consegui finalizar o pedido antigo pelo site. Ele continua registrado como em andamento.');
+    if (!data) return alert('Este pedido antigo já foi finalizado ou não está mais disponível. Atualize o histórico.');
+    // Registro legado é finalizado isoladamente. Nunca baixa pedidos_dia por coincidência.
     await refresh();
   }
 
   function fabAction() {
     if (current === 'fornecedores') openNovoFornecedor();
-    else if (current === 'agenda') openAgendar('');
-    else if (current === 'pendencias') openNovaPendencia('');
-    else if (current === 'pedidos') openNovoPedidoDia();
+    else if (current === 'operacao' && operacaoView === 'agenda') openAgendar('');
+    else if (current === 'operacao' && operacaoView === 'pendencias') openNovaPendencia('');
+    else if (current === 'operacao' && operacaoView === 'pedidos') openNovoPedidoDia();
   }
 
   // ---------- eventos (delegação única) ----------
   document.addEventListener('click', async e => {
+    const tab = e.target.closest('[data-operacao]');
+    if (tab) { operacaoView = tab.dataset.operacao; return refresh(); }
     const nav = e.target.closest('[data-nav]');
     if (nav) { current = nav.dataset.nav; openFornecedorId = null; search = ''; return refresh(); }
     const el = e.target.closest('[data-act]');
@@ -1301,6 +1389,7 @@
         return;
       }
       case 'back': openFornecedorId = null; return refresh();
+      case 'profile-activities': { const menu = $('profile-activities'); if (menu) menu.hidden = !menu.hidden; return; }
       case 'retry': return refresh();
       case 'sair': return sb.auth.signOut();
       case 'fab': return fabAction();
@@ -1315,7 +1404,7 @@
         profile = emptyProfile(); openFornecedorId = f; current = 'fornecedores'; refresh(); openEntrega(f);
       });
       case 'qa-pendencia': return openNovaPendencia('');
-      case 'qa-pedidos-dia': current = 'pedidos'; openFornecedorId = null; diaPedidos = hoje(); return refresh();
+      case 'qa-pedidos-dia': current = 'operacao'; operacaoView = 'pedidos'; openFornecedorId = null; diaPedidos = hoje(); return refresh();
       case 'pedido-dia-novo': return openNovoPedidoDia(fid || '');
       case 'pedido-dia-status': return atualizarPedidoDia(id, el.dataset.status);
       case 'pedido-dia-excluir': return excluirPedidoDia(id);
