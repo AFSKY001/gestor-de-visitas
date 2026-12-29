@@ -157,12 +157,12 @@
   const RESPONSAVEIS = [ { v: 'eu', l: 'Eu' }, { v: 'vendedor', l: 'Vendedor' }, { v: 'ambos', l: 'Ambos' } ];
   const CANAIS_PEDIDO = [ { v: 'whatsapp', l: 'WhatsApp' }, { v: 'ligacao', l: 'Ligação' }, { v: 'presencial', l: 'Visita presencial' }, { v: 'site', l: 'Site / portal' }, { v: 'outro', l: 'Outro' } ];
   const canalPedidoLabel = v => label(CANAIS_PEDIDO, v || '');
-  const TITLES = { inicio: 'Hoje', fornecedores: 'Fornecedores', agenda: 'Agenda', pedidos: 'Pedidos', pendencias: 'Pendências', relatorios: 'Relatórios' };
+  const TITLES = { inicio: 'Hoje', fornecedores: 'Fornecedores', operacao: 'Operação', relatorios: 'Relatórios' };
   const label = (lista, v) => (lista.find(x => x.v === v) || {}).l || v;
   const opts = (lista, sel) => lista.map(x => `<option value="${x.v}" ${x.v === sel ? 'selected' : ''}>${esc(x.l)}</option>`).join('');
 
   // ---------- estado ----------
-  let session = null, appMounted = false, current = 'inicio', authMode = 'login';
+  let session = null, appMounted = false, current = 'inicio', operacaoView = 'agenda', authMode = 'login';
   let search = '', buscaInicio = '', openFornecedorId = null, loadError = null;
   let histFiltro = { tipo: 'todos', dias: 0 };
   let fornecedores = [], agenda = [], pendencias = [], pedidosDia = [], pedidosHoje = [];
@@ -245,9 +245,12 @@
         await loadFornecedores();
         if (openFornecedorId) await Promise.all([loadProfile(openFornecedorId), loadPendencias(), loadHistorico()]);
       }
-      else if (current === 'agenda') await Promise.all([loadFornecedores(), loadAgenda(), loadHistorico()]);
-      else if (current === 'pendencias') await Promise.all([loadFornecedores(), loadPendencias()]);
-      else if (current === 'pedidos') await Promise.all([loadFornecedores(), loadPedidosDia()]);
+      else if (current === 'operacao') {
+        await loadFornecedores();
+        if (operacaoView === 'agenda') await Promise.all([loadAgenda(), loadHistorico()]);
+        else if (operacaoView === 'pedidos') await loadPedidosDia();
+        else if (operacaoView === 'pendencias') await loadPendencias();
+      }
       else if (current === 'relatorios') await Promise.all([loadFornecedores(), loadRelatorioDados()]);
       loadError = null;
     } catch (e) { loadError = e; }
@@ -330,14 +333,17 @@
         <button class="theme-btn" data-act="theme">Tema</button>
       </div>
       <div class="status-bar" id="status-bar"></div>
+      <div class="operation-tabs" id="operation-tabs" hidden>
+        <button data-operacao="agenda">Agenda</button>
+        <button data-operacao="pedidos">Pedidos</button>
+        <button data-operacao="pendencias">Pendências</button>
+      </div>
       <main id="view"></main>
       <button class="fab" id="fab" data-act="fab" style="display:none" aria-label="Adicionar">+</button>
       <nav class="bottomnav" id="bottomnav">
-        <button data-nav="inicio">Início</button>
+        <button data-nav="inicio">Hoje</button>
         <button data-nav="fornecedores">Fornecedores</button>
-        <button data-nav="agenda">Agenda</button>
-        <button data-nav="pedidos">Pedidos</button>
-        <button data-nav="pendencias">Pendências</button>
+        <button data-nav="operacao">Operação</button>
         <button data-nav="relatorios">Relatórios</button>
       </nav>`;
   }
@@ -361,17 +367,20 @@
     if (!$('view')) return;
     renderStatus();
     document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === current));
+    const tabs = $('operation-tabs');
+    if (tabs) tabs.hidden = current !== 'operacao';
+    document.querySelectorAll('[data-operacao]').forEach(b => b.classList.toggle('active', b.dataset.operacao === operacaoView));
     const view = $('view');
     if (current === 'fornecedores' && openFornecedorId) return renderProfile(view);
     document.querySelector('[data-act="back"]').style.display = 'none';
     $('bottomnav').style.display = 'flex';
     $('page-title').textContent = TITLES[current];
-    $('fab').style.display = ['fornecedores', 'agenda', 'pendencias', 'pedidos'].includes(current) ? 'block' : 'none';
+    $('fab').style.display = ['fornecedores', 'operacao'].includes(current) ? 'block' : 'none';
     if (current === 'inicio') renderInicio(view);
     else if (current === 'fornecedores') renderFornecedores(view);
-    else if (current === 'agenda') renderAgenda(view);
-    else if (current === 'pendencias') renderPendencias(view);
-    else if (current === 'pedidos') renderPedidosDia(view);
+    else if (current === 'operacao' && operacaoView === 'agenda') renderAgenda(view);
+    else if (current === 'operacao' && operacaoView === 'pendencias') renderPendencias(view);
+    else if (current === 'operacao' && operacaoView === 'pedidos') renderPedidosDia(view);
     else if (current === 'relatorios') renderRelatorios(view);
   }
 
@@ -1279,13 +1288,15 @@
 
   function fabAction() {
     if (current === 'fornecedores') openNovoFornecedor();
-    else if (current === 'agenda') openAgendar('');
-    else if (current === 'pendencias') openNovaPendencia('');
-    else if (current === 'pedidos') openNovoPedidoDia();
+    else if (current === 'operacao' && operacaoView === 'agenda') openAgendar('');
+    else if (current === 'operacao' && operacaoView === 'pendencias') openNovaPendencia('');
+    else if (current === 'operacao' && operacaoView === 'pedidos') openNovoPedidoDia();
   }
 
   // ---------- eventos (delegação única) ----------
   document.addEventListener('click', async e => {
+    const tab = e.target.closest('[data-operacao]');
+    if (tab) { operacaoView = tab.dataset.operacao; return refresh(); }
     const nav = e.target.closest('[data-nav]');
     if (nav) { current = nav.dataset.nav; openFornecedorId = null; search = ''; return refresh(); }
     const el = e.target.closest('[data-act]');
@@ -1314,7 +1325,7 @@
         profile = emptyProfile(); openFornecedorId = f; current = 'fornecedores'; refresh(); openEntrega(f);
       });
       case 'qa-pendencia': return openNovaPendencia('');
-      case 'qa-pedidos-dia': current = 'pedidos'; openFornecedorId = null; diaPedidos = hoje(); return refresh();
+      case 'qa-pedidos-dia': current = 'operacao'; operacaoView = 'pedidos'; openFornecedorId = null; diaPedidos = hoje(); return refresh();
       case 'pedido-dia-novo': return openNovoPedidoDia(fid || '');
       case 'pedido-dia-status': return atualizarPedidoDia(id, el.dataset.status);
       case 'pedido-dia-excluir': return excluirPedidoDia(id);
