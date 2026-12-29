@@ -474,3 +474,16 @@ Arquivo: `supabase/migrations/20261229130000_vinculos_explicitos_pedidos_visitas
 2. Testar fluxo completo: criar visita, criar vários pedidos vinculados à mesma visita, criar pedido sem vínculo, registrar entrega vinculada e não vinculada, confirmar que nenhuma ação altera automaticamente estado de visita/pedido.
 3. Revisar exportações e indicadores para incluir a relação sem duplicar contagens.
 4. Executar Node oficial e testes de navegador no Termux antes de qualquer deploy.
+
+
+### Revisão dos vínculos e exportações — 29/12/2026
+
+- O formulário de pedido permite vincular opcionalmente uma visita presencial existente, escolhida pelo usuário. O seletor só carrega visitas do fornecedor escolhido, tem proteção contra respostas atrasadas de uma seleção anterior e bloqueia o salvamento durante o carregamento.
+- O formulário de entrega permite vincular opcionalmente um pedido existente do mesmo fornecedor. Falha ao carregar pedidos não impede registrar entrega sem vínculo.
+- A relação não altera automaticamente status do pedido nem resultado da visita.
+- Histórico do fornecedor exibe a visita de origem do pedido e o pedido relacionado à entrega.
+- Excel inclui visita de origem na aba de pedidos, pedido relacionado na aba Entregas e total de pedidos vinculados na aba Visitas.
+- Sintaxe verificada novamente após as mudanças: script principal e módulo lógico sem erros.
+- Harness isolado em fuso Recife executado novamente: 20/20 testes aprovados.
+- Conferência estática da migration confirmou ausência de backfill e as duas FKs compostas. O teste de sintaxe JavaScript não valida a gramática SQL; a migration ainda precisa de validação real em banco de desenvolvimento.
+- Nenhuma migration foi aplicada; nenhuma branch Supabase existe; nenhum deploy ou merge foi realizado.
