@@ -132,7 +132,7 @@ test('relatório não soma lembrete pessoal nas métricas de fornecedor', () => 
       { id: 'pp', fornecedor_id: null, status: 'concluido', data_pedido: '2026-01-10', concluido_em: '2026-01-10T12:00:00-03:00' },
       { id: 'pa', fornecedor_id: 'f1', status: 'pendente', data_pedido: '2026-01-10' }
     ],
-    pedidos_site: [{ id: 'legacy', fornecedor_id: 'f1', status: 'finalizado' }]
+    pedidos_site: [{ id: 'legacy', fornecedor_id: 'f1', status: 'finalizado', iniciado_em: '2026-01-08T09:00:00-03:00' }]
   };
   const r = calcular({ dados, modo: 'mes', mes: '2026-01', ano: '2026', fornecedorId: '',
     fornecedores: [fornecedor('f1')], abertos: ['aberta'],
