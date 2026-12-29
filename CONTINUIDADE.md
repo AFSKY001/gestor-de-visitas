@@ -971,3 +971,33 @@ O usuário aprovou agrupar as ações do perfil em uma ação principal **“Reg
 - Implementação no código: não iniciada.
 - Nenhuma migration, alteração de dados, publicação ou merge foi autorizada por esta aprovação.
 - Próxima especificação: decidir a conciliação dos pedidos antigos registrados pelo site e formalizar a regra de múltiplos pedidos associados a uma mesma visita. A recomendação técnica é manter os registros antigos preservados e sem associação automática; permitir que vários pedidos apontem para a mesma visita quando cada vínculo for escolhido explicitamente.
+
+
+## Aprovação das regras para pedidos legados do site e pedidos originados em visitas — 29/12/2026
+
+O usuário aprovou expressamente as regras abaixo.
+
+### Pedidos antigos registrados pelo site
+
+- Preservar integralmente os registros antigos de `pedidos_site` e seu histórico.
+- Não associar automaticamente um pedido antigo a `pedidos_dia` por fornecedor, data, descrição ou coincidência de quantidade.
+- Até que haja conciliação explícita, exibir os pedidos legados em categoria separada nos relatórios, sem somá-los novamente como pedidos unificados.
+- Novos pedidos devem seguir o fluxo unificado de Pedidos, independentemente do canal usado para iniciar/fazer o pedido.
+- Qualquer futura ferramenta de conciliação deverá permitir identificar claramente os dois registros antes de confirmar o vínculo, preservando IDs e histórico.
+
+### Relação entre visita e pedidos
+
+- Uma visita/interação pode originar vários pedidos.
+- Cada pedido pode ter vínculo opcional com a visita de origem, escolhido explicitamente.
+- Um pedido sem vínculo continua válido e independente.
+- Concluir, reabrir ou editar um pedido não conclui, reabre nem altera automaticamente os demais pedidos associados à mesma visita.
+- Concluir um pedido não altera automaticamente `interacoes.houve_compra`; o resultado da visita é uma informação própria, atualizada separadamente ou por uma ação explícita e claramente confirmada.
+- A relação não deve impor exclusividade de pedido por visita.
+
+### Estado e limites
+
+- Regras para pedidos legados e relação visita–múltiplos pedidos: **APROVADAS pelo usuário em 29/12/2026**.
+- Implementação: não iniciada.
+- Não houve alteração de código, banco, dados, migration, deployment ou merge.
+- A aprovação funcional não substitui a autorização específica para iniciar implementação e aplicar mudanças técnicas.
+- Próxima etapa de preparação: consolidar todas as decisões aprovadas em uma especificação final de implementação, revisar riscos e critérios de aceite e apresentar o pacote completo antes de alterar o aplicativo.
