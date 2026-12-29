@@ -904,21 +904,33 @@
     const cabF = ['Fornecedor', 'Visitas', 'Com compra', 'Pontualidade', 'Entregas', 'Entregas atrasadas', 'Contatos', 'Negociações abertas', 'Pedidos concluídos', 'Pedidos abertos', 'Pendências abertas'];
     const linhasF = r.porForn.map(x => [x.nome, x.visitas, x.comCompra, x.pontual, x.entregas, x.atrasadas, x.contatos, x.abertos, x.pedidosConcluidos, x.pedidosAbertos, x.pendAbertas]);
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabF, ...linhasF]), 'Por fornecedor');
-    const cabPedido = ['Data', 'Fornecedor', 'Descrição', 'Status', 'Canal', 'Observação'];
+    const cabPedido = ['Data', 'Fornecedor', 'Descrição', 'Status', 'Canal', 'Visita de origem', 'Observação'];
     const pedidosFornecedor = (rel.dados.pedidos_dia || []).filter(p => p.fornecedor_id && doForn(p.fornecedor_id) && noPeriodo(p.data_pedido));
     const lembretesPessoais = !rel.forn ? (rel.dados.pedidos_dia || []).filter(p => !p.fornecedor_id && noPeriodo(p.data_pedido)) : [];
     const pedidosLegados = (rel.dados.pedidos_site || []).filter(p => doForn(p.fornecedor_id) && noPeriodo(p.finalizado_em || p.iniciado_em));
-    const linhaPedido = p => [p.data_pedido || '', p.fornecedor_id ? nomeForn(p.fornecedor_id) : '', p.descricao || '', p.status || '', canalPedidoLabel(p.canal_pedido), p.observacao || ''];
+    const visitaOrigem = p => {
+      const v = p.interacao_id ? (rel.dados.interacoes || []).find(x => x.id === p.interacao_id) : null;
+      return v ? fmtDataHora(v.chegada || v.programada_para || v.criado_em) : '';
+    };
+    const linhaPedido = p => [p.data_pedido || '', p.fornecedor_id ? nomeForn(p.fornecedor_id) : '', p.descricao || '', p.status || '', canalPedidoLabel(p.canal_pedido), visitaOrigem(p), p.observacao || ''];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabPedido, ...pedidosFornecedor.map(linhaPedido)]), 'Pedidos fornecedor');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabPedido, ...lembretesPessoais.map(linhaPedido)]), 'Lembretes pessoais');
     const cabLegado = ['Iniciado em', 'Finalizado em', 'Fornecedor', 'Status'];
     const linhasLegado = pedidosLegados.map(p => [p.iniciado_em || '', p.finalizado_em || '', nomeForn(p.fornecedor_id), p.status || '']);
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabLegado, ...linhasLegado]), 'Pedidos site legado');
-    const cabV = ['Fornecedor', 'Chegada', 'Saída', 'Duração (min)', 'Houve compra', 'Observação'];
+    const entregasPeriodo = (rel.dados.entregas || []).filter(e => doForn(e.fornecedor_id) && noPeriodo(e.chegada));
+    const cabEntrega = ['Chegada', 'Fornecedor', 'Nota fiscal', 'Pedido relacionado', 'Observação'];
+    const linhasEntrega = entregasPeriodo.map(e => {
+      const p = e.pedido_dia_id ? (rel.dados.pedidos_dia || []).find(x => x.id === e.pedido_dia_id) : null;
+      return [fmtDataHora(e.chegada), nomeForn(e.fornecedor_id), e.nota_fiscal || '', p ? (p.descricao || fmtData(p.data_pedido)) : '', e.observacao || ''];
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabEntrega, ...linhasEntrega]), 'Entregas');
+    const cabV = ['Fornecedor', 'Chegada', 'Saída', 'Duração (min)', 'Houve compra', 'Pedidos vinculados', 'Observação'];
     const linhasV = r.visitasLista.map(v => [
       nomeForn(v.fornecedor_id), fmtDataHora(v.chegada), v.saida ? fmtDataHora(v.saida) : '',
       v.saida ? Math.round((new Date(v.saida) - new Date(v.chegada)) / 60000) : '',
       v.houve_compra === true ? 'Sim' : v.houve_compra === false ? 'Não' : '',
+      (rel.dados.pedidos_dia || []).filter(p => p.interacao_id === v.id).length,
       v.observacao || ''
     ]);
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabV, ...linhasV]), 'Visitas');
