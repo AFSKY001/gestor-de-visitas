@@ -506,5 +506,6 @@ Assim, os dados atuais não apresentam divergência de proprietário/fornecedor 
 - Por decisão do usuário, a entrega será feita diretamente na branch principal, sem fluxo de versão de teste.
 - A migration `20261229130000_vinculos_explicitos_pedidos_visitas_entregas.sql` foi aplicada com sucesso ao projeto Supabase de produção.
 - A migration adicionou os vínculos opcionais explícitos entre pedidos e visitas e entre entregas e pedidos. Nenhum registro antigo foi associado automaticamente ou alterado por backfill.
-- A branch de código ainda precisa ser integrada à `main`; a publicação Cloudflare depende dessa integração e da configuração automática do projeto.
-- Não afirmar que a publicação está concluída até confirmar o merge e o deployment ativo.
+- A integração foi concluída na `main` pelo PR #5 (merge commit `502ee2390c00ab1fed11d9fabb28fd1986dc0b1d`).
+- O deployment de produção do Cloudflare Pages foi concluído com sucesso para esse commit, no deployment `49d7fd94-e9c3-425e-adf0-c7c367968973`.
+- A migration está registrada no histórico do Supabase como `20261229102415_vinculos_explicitos_pedidos_visitas_entregas`; as colunas `pedidos_dia.interacao_id` e `entregas.pedido_dia_id` foram confirmadas no schema.
