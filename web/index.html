@@ -1161,25 +1161,31 @@
       const fornecedor = body.querySelector('#pd-forn');
       const visita = body.querySelector('#pd-visita');
       const info = body.querySelector('#pd-visita-info');
+      const saveButton = body.querySelector('#s2-save');
       const carregarVisitas = async () => {
         const fornecedor_id = fornecedor.value || null;
         visita.innerHTML = '<option value="">Não vincular a uma visita</option>';
         visita.disabled = !fornecedor_id;
         if (!fornecedor_id) {
           info.textContent = 'Lembretes pessoais sem fornecedor não podem ser vinculados a visitas.';
+          saveButton.disabled = false;
           return;
         }
+        saveButton.disabled = true;
         info.textContent = 'Carregando visitas deste fornecedor…';
         const { data, error } = await sb.from('interacoes')
           .select('id,programada_para,chegada,saida,criado_em')
           .eq('user_id', session.user.id).eq('fornecedor_id', fornecedor_id).eq('canal', 'presencial')
           .order('criado_em', { ascending: false }).limit(30);
+        if (fornecedor.value !== fornecedor_id) return;
         if (error) {
           info.textContent = 'Não foi possível carregar as visitas. O pedido pode ser salvo sem vínculo.';
           visita.disabled = true;
+          saveButton.disabled = false;
           return;
         }
         visita.disabled = false;
+        saveButton.disabled = false;
         for (const v of (data || [])) {
           const dataBase = v.programada_para || v.chegada || v.criado_em;
           const quando = dataBase ? new Date(dataBase).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'Data não informada';
