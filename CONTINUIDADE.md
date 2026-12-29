@@ -527,3 +527,22 @@ Assim, os dados atuais não apresentam divergência de proprietário/fornecedor 
 - Teste isolado Node da validação de CNPJ: 5 verificações aprovadas (CNPJ numérico válido, CNPJ alfanumérico válido, inválido, repetido e formatação). A suíte completa do projeto ainda não foi executada nesta rodada.
 
 - Publicação principal desta rodada: Cloudflare Pages deployment `b7b96568-caa9-464c-8ce7-1f2f4775d704`, build e deploy concluídos com sucesso para o commit `08b0e971a4b402db7da5d74c45a7fb10899d23cd`.
+
+
+### Central de aplicativos e Cotação de preços — 29/12/2026 (branch `central`)
+
+Trabalho separado do Gestor, feito na branch `central` (não integrado à `main`). Sem dados reais neste arquivo: só contagens e estado.
+
+- **Arquivos na branch `central`:** central de login e lista de aplicativos (`web/central/index.html`), administração de acessos (`web/central/admin.html`), backup e restauração (`web/central/backup.html`), cotação de preços (`web/central/cotacao/index.html`) e página do fornecedor (`web/central/cotacao/fornecedor/index.html`).
+- **Banco:** as tabelas da central (`apps`, `perfis`, `acessos_apps`) e da cotação (prefixo `cot_`) foram criadas no mesmo projeto Supabase, com RLS. O acesso à cotação depende de vínculo em `acessos_apps` com o app `cotacao`. Migrations aplicadas: `central_apps_perfis_acessos`, `central_perfil_automatico`, `central_administracao`, `cotacao_tabelas`, `cotacao_login_fornecedor_codigo_senha`.
+- **Login do fornecedor:** código + senha definidos no cadastro, validados por funções seguras no banco; o fornecedor não lê as tabelas diretamente.
+- **Dados antigos da cotação:** importados do backup anterior apenas para a conta do administrador: 6 modelos com 252 itens, 13 empresas (sem senha) e 1 cotação. Nenhum desses dados está no repositório.
+- **Visual da cotação:** alinhado ao Gestor de Visitas (barra inferior/lateral, botão Tema, botão + flutuante, cartões, listas e tabela com rolagem e primeira coluna fixa). Commit `fa29beaa2857d37f46ab6ad3d9de7e858a92ed19` na branch `central`. Prévia disparada em `central-preview` (deployment `5e796804-89fb-4d18-9e3f-5973349989a5`); a conferência visual no navegador ainda é pendente.
+- **Decisões:** login separado do Gestor por enquanto, porque a unificação fica para depois (decisão do usuário).
+- **Pendências:**
+  1. Definir a senha de cada uma das 13 empresas na aba Empresas, antes de o fornecedor conseguir entrar.
+  2. Testar no navegador a central, a administração, o backup, a cotação e a página do fornecedor, no celular e no computador.
+  3. Portar para o app novo a importação de modelos por Excel e os produtos próprios de cada empresa (`eprods`), que estão só no app antigo.
+  4. Decidir se a página de login do fornecedor terá limite de tentativas, porque código curto pode ser adivinhado.
+  5. Mover o Gestor para dentro da central e unificar o login (adiado).
+- **Limitação:** a conferência técnica foi feita por consultas no banco e pelo status do deployment de prévia; não houve teste de navegador.
