@@ -13,8 +13,11 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
-  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
   header h1 { font-size: 1rem; margin: 0; font-weight: 600; letter-spacing: .02em; }
+  nav.topo { display: flex; align-items: center; gap: 14px; }
+  nav.topo a { color: var(--muted); font-size: .9rem; text-decoration: none; }
+  nav.topo a:hover { color: var(--text); }
   main { max-width: 960px; margin: 0 auto; padding: 22px 18px 40px; }
   button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); padding: 10px 14px; }
   button.primary { background: var(--text); color: var(--bg); border-color: var(--text); width: 100%; }
@@ -40,7 +43,11 @@
 <body data-theme="light">
 <header>
   <h1>Central de Aplicativos</h1>
-  <button id="btnSair" hidden>Sair</button>
+  <nav class="topo">
+    <a href="./backup.html" id="linkBackup" hidden>Backup</a>
+    <a href="./admin.html" id="linkAdmin" hidden>Administração</a>
+    <button id="btnSair" hidden>Sair</button>
+  </nav>
 </header>
 
 <main>
@@ -69,6 +76,8 @@
   const telaLogin = document.getElementById('telaLogin');
   const telaApps = document.getElementById('telaApps');
   const btnSair = document.getElementById('btnSair');
+  const linkBackup = document.getElementById('linkBackup');
+  const linkAdmin = document.getElementById('linkAdmin');
   const grade = document.getElementById('grade');
   const vazio = document.getElementById('vazio');
   const msgLogin = document.getElementById('msgLogin');
@@ -82,6 +91,8 @@
   function mostrarLogin() {
     telaApps.hidden = true;
     btnSair.hidden = true;
+    linkBackup.hidden = true;
+    linkAdmin.hidden = true;
     telaLogin.hidden = false;
   }
 
@@ -89,12 +100,16 @@
     telaLogin.hidden = true;
     telaApps.hidden = false;
     btnSair.hidden = false;
+    linkBackup.hidden = false;
     grade.innerHTML = '<p class="vazio">Carregando...</p>';
 
-    const [apps, acessos] = await Promise.all([
+    const [apps, acessos, perfil] = await Promise.all([
       sb.from('apps').select('id, nome, descricao, url, situacao').order('nome'),
-      sb.from('acessos_apps').select('app_id').eq('user_id', userId)
+      sb.from('acessos_apps').select('app_id').eq('user_id', userId),
+      sb.from('perfis').select('is_admin').eq('user_id', userId).single()
     ]);
+
+    linkAdmin.hidden = !(perfil.data && perfil.data.is_admin);
 
     if (apps.error || acessos.error) {
       grade.innerHTML = '<p class="vazio">Não foi possível carregar os aplicativos. Tente novamente.</p>';
@@ -117,7 +132,7 @@
         '<h3>' + escapar(app.nome) + '</h3>' +
         '<p>' + escapar(app.descricao || '') + '</p>' +
         (liberados.has(app.id) && app.situacao !== 'disponivel'
-          ? '<div class="situacao">' + escapar(app.situacao.replace('_', ' ')) + '</div>' : '');
+          ? '<div class="situacao">' + escapar(app.situacao.replace(/_/g, ' ')) + '</div>' : '');
       grade.appendChild(el);
     }
   }
