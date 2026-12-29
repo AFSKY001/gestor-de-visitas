@@ -733,3 +733,81 @@ Nenhuma implementação, migração, alteração de dados, deploy ou merge foi r
 ### Critério de pronto
 
 A correção só poderá ser considerada concluída quando os cenários acima passarem, os dados antigos permanecerem íntegros, a sincronização entre telas estiver demonstrada e o comportamento for validado nos tamanhos de tela suportados. Teste visual isolado ou apenas compilação não é suficiente.
+
+
+
+## Plano técnico de execução e preservação de dados — etapa de preparação (29/12/2026)
+
+### Estado real da base verificado nesta etapa
+
+Migrations registradas no Supabase:
+- `20261219172708_fase1_fundacao`
+- `20261219233447_fase3_interacoes`
+- `20261219234951_fase4_rotina`
+- `20261219235652_fase5_decisoes_agenda`
+- `20261222115549_create_pedidos_site`
+- `20261223161729_central_apps_perfis_acessos`
+- `20261226155933_frequencia_fornecedores_pedidos_dia`
+- `20261228120056_pedidos_canal_inicio`
+
+Índices consultados confirmam índices por fornecedor e/ou usuário em interações, pedidos, pedidos pelo site, entregas, fornecedores e pendências. Não foram encontrados triggers de banco nas tabelas operacionais consultadas para sincronizar automaticamente pedidos, visitas ou entregas. Assim, a sincronização atual depende principalmente do código cliente; futuras relações precisam ser explícitas e testadas.
+
+Esta etapa foi somente leitura. Não foi aplicada migration nem alterado dado.
+
+### Plano de preservação e migração
+
+**Fase 0 — congelar referência e inventariar**
+- Usar como referência a versão de produção atual e registrar SHA do código e migrations aplicadas antes de qualquer mudança.
+- Exportar/consultar contagens por tabela, status, usuário e período; verificar órfãos, duplicidades e associações ambíguas.
+- Fazer backup lógico antes de mudanças de esquema/dados, com caminho de restauração testável.
+- Não editar dados históricos diretamente na fase de navegação.
+
+**Fase 1 — estabilizar regras no código sem alterar semântica histórica**
+- Corrigir fluxos para que cada ação atualize somente o ID explicitamente selecionado.
+- Remover a conclusão heurística de pedido do dia ao finalizar pedido legado pelo site; manter o legado consultável e criar ação explícita de associação/conciliação quando necessário.
+- Impedir que pedido concluído altere resultado de visita sem vínculo explícito.
+- Manter lembretes sem fornecedor como pedidos pessoais e excluir esses registros de qualquer cálculo por fornecedor.
+- Padronizar estados exibidos na interface sem renomear os valores persistidos nesta fase.
+
+**Fase 2 — migrações aditivas de vínculos**
+- Avaliar colunas opcionais de referência para associar pedido a interação e entrega a pedido, com chaves estrangeiras e validação de propriedade do usuário.
+- Antes de criar FK, verificar tipos, nulabilidade, integridade e compatibilidade de IDs atuais.
+- Adicionar índices para as novas referências e índices compostos de consulta somente após examinar planos e volume.
+- Não preencher automaticamente referências históricas com base apenas em fornecedor/data/texto. Registros antigos permanecem sem vínculo até conciliação confirmada.
+- Considerar integridade entre usuário, fornecedor e entidade relacionada. Uma FK simples por ID não garante por si só que todos pertençam ao mesmo usuário; a validação precisa ser aplicada com segurança no banco/RLS e no fluxo de escrita.
+- Aplicar migração em ambiente de teste primeiro; validar RLS para SELECT/INSERT/UPDATE/DELETE, inclusive tentativas de usar IDs de outro usuário.
+
+**Fase 3 — leitura unificada e compatibilidade com legado**
+- Criar camada de consulta que apresente pedidos atuais e registros legados sem duplicar eventos.
+- Definir chave de conciliação explícita para registros legados somente após confirmação; não usar heurística automática.
+- Manter `pedidos_site` em modo histórico/leitura até confirmar que todos os registros relevantes estão representados e exportáveis na nova visão.
+- Não apagar tabela ou coluna antiga nesta reformulação.
+- Validar que totais históricos antes/depois batem, explicando separadamente diferenças legítimas de classificação.
+
+**Fase 4 — interface e navegação**
+- Implementar quatro destinos principais conforme proposta, mantendo Agenda, Pedidos e Pendências como visões visíveis dentro de Operação.
+- Reduzir a densidade de Hoje e do perfil do fornecedor, sem retirar funcionalidades.
+- Padronizar formulários e ações, mantendo os ciclos de vida próprios de cada entidade.
+- Fazer responsividade real para Android, tablet e desktop.
+
+**Fase 5 — validação e publicação**
+- Rodar testes unitários de lógica, testes de integração Supabase/RLS e cenários de regressão listados anteriormente.
+- Testar falhas parciais, rede interrompida, duplo toque, atualizações simultâneas, reabertura e repetição de ações.
+- Comparar contagens e exportações antes/depois; validar que não há perda ou duplicação.
+- Fazer teste manual no Android e em telas maiores.
+- Preparar rollback de código e migration compatível; migrations aditivas devem permitir voltar a versão anterior do código sem quebrar os dados.
+- Publicar somente com autorização expressa.
+
+### Critérios de segurança para mudanças de banco
+
+- Preferir adições opcionais e retrocompatíveis; não renomear/remover colunas em uma única etapa.
+- Não adicionar cascatas de exclusão que possam apagar histórico relacionado.
+- Não atualizar registros em massa para inventar relações.
+- Não criar trigger que mude vários estados implicitamente sem uma regra de negócio confirmada.
+- Usar transação/rotina atômica quando uma ação realmente exigir múltiplas gravações; se não for possível, registrar estado de processamento e permitir recuperação idempotente.
+- Não confiar apenas na interface para validar propriedade de fornecedor, interação ou pedido.
+- Medir o impacto de novas consultas e índices antes de aplicá-los em produção.
+
+### Decisão de escopo desta etapa
+
+O plano de execução foi documentado, mas não é autorização para implementar. A próxima entrega será uma especificação final de mudanças por arquivo/tela e uma lista de migrações propostas (sem SQL aplicado), para que seja possível aprovar o pacote de implementação com escopo e rollback claros.
