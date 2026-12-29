@@ -691,7 +691,7 @@
     } else {
       acoes = `<button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="pendente">Reabrir</button>`;
     }
-    const titulo = p.descricao || (p.fornecedor_id ? fornecedor : 'Pedido sem descrição');
+    const titulo = p.descricao || (p.fornecedor_id ? fornecedor : 'Lembrete pessoal de compra');
     const complemento = (p.descricao ? `${esc(fornecedor)} · ` : '') + esc(origem + canal);
     return `<div class="row">
       <div class="row-main">
