@@ -34,6 +34,24 @@
   .status-bar.show { display: flex; }
   .status-bar.err { color: var(--warn); }
   main { flex: 1; overflow-y: auto; padding: 16px 18px 90px; max-width: 480px; margin: 0 auto; width: 100%; }
+  .operation-tabs { display:flex; gap:8px; padding:10px 16px 0; width:100%; max-width:480px; margin:0 auto; }
+  .operation-tabs[hidden] { display:none; }
+  .operation-tabs button { flex:1; border:1px solid var(--border); border-radius:999px; padding:8px 10px; background:var(--surface); color:var(--muted); font-size:.8rem; }
+  .operation-tabs button.active { color:var(--text); border-color:var(--accent); font-weight:600; }
+  [hidden] { display:none !important; }
+  @media (min-width:600px) {
+    .bottomnav { top:60px; bottom:0; left:0; right:auto; width:132px; padding:12px 8px; border-top:0; border-right:1px solid var(--border); flex-direction:column; align-items:stretch; justify-content:flex-start; gap:4px; }
+    .bottomnav button { flex:none; text-align:left; padding:12px 10px; font-size:.78rem; border-radius:8px; }
+    main { max-width:1100px; margin:0 auto 0 132px; width:calc(100% - 132px); padding:24px 28px 40px; }
+    .operation-tabs { max-width:1100px; margin:0 auto 0 132px; width:calc(100% - 132px); padding:14px 28px 0; }
+    .fab { bottom:24px; }
+  }
+  @media (min-width:840px) {
+    .bottomnav { width:184px; padding:16px 12px; }
+    .bottomnav button { font-size:.84rem; padding:13px 12px; }
+    main { margin-left:184px; width:calc(100% - 184px); padding:28px 36px 48px; }
+    .operation-tabs { margin-left:184px; width:calc(100% - 184px); padding-left:36px; padding-right:36px; }
+  }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
   .section-title { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 18px 4px 8px; }
   .muted { color: var(--muted); font-size: .85rem; }
@@ -719,12 +737,15 @@
   }
 
   function renderPedidosDia(view) {
-    const pendentes = pedidosDia.filter(p => p.status === 'pendente');
-    const emAndamento = pedidosDia.filter(p => p.status === 'em_andamento');
-    const abertos = pedidosDia.filter(p => p.status !== 'concluido');
-    const concluidos = pedidosDia.filter(p => p.status === 'concluido');
+    const fornecedoresPedidos = pedidosDia.filter(p => Boolean(p.fornecedor_id));
+    const lembretes = pedidosDia.filter(p => !p.fornecedor_id);
+    const contar = lista => ({
+      abertos: lista.filter(p => p.status !== 'concluido'),
+      concluidos: lista.filter(p => p.status === 'concluido')
+    });
+    const pf = contar(fornecedoresPedidos), lp = contar(lembretes);
     const previstos = logica.fornecedoresPrevistos({ fornecedores, data: diaPedidos })
-      .filter(f => !pedidosDia.some(p => p.fornecedor_id === f.id));
+      .filter(f => !fornecedoresPedidos.some(p => p.fornecedor_id === f.id));
     const blocoPrevistos = previstos.length
       ? previstos.map(f => `<div class="row">
           <div class="row-main"><div class="row-title">${esc(f.nome)}</div>
@@ -732,23 +753,28 @@
           <button class="pill-btn" data-act="pedido-dia-novo" data-fid="${f.id}">Adicionar pedido</button>
         </div>`).join('')
       : '<div class="empty">Nenhum fornecedor com frequência prevista para esta data.</div>';
+    const lista = (itens, vazio) => itens.map(rowPedidoDia).join('') || `<div class="empty">${vazio}</div>`;
     view.innerHTML = `
       <div class="card">
         <strong>Pedidos</strong>
-        <label for="pedidos-dia-data">Data dos pedidos</label>
+        <label for="pedidos-dia-data">Data</label>
         <input type="date" id="pedidos-dia-data" data-input="pedidos-dia-data" value="${esc(diaPedidos)}">
         <div class="rel-grid" style="margin-top:6px">
-          <div><div class="muted">A iniciar</div><strong>${pendentes.length}</strong></div>
-          <div><div class="muted">Em andamento</div><strong>${emAndamento.length}</strong></div>
-          <div><div class="muted">Concluídos</div><strong>${concluidos.length}</strong></div>
+          <div><div class="muted">Pedidos de fornecedor em aberto</div><strong>${pf.abertos.length}</strong></div>
+          <div><div class="muted">Pedidos de fornecedor concluídos</div><strong>${pf.concluidos.length}</strong></div>
+          <div><div class="muted">Lembretes pessoais em aberto</div><strong>${lp.abertos.length}</strong></div>
+          <div><div class="muted">Lembretes pessoais concluídos</div><strong>${lp.concluidos.length}</strong></div>
         </div>
-        <button class="btn-primary" style="margin-top:12px" data-act="pedido-dia-novo">Adicionar pedido do dia</button>
+        <button class="btn-primary" style="margin-top:12px" data-act="pedido-dia-novo">Adicionar pedido ou lembrete</button>
       </div>
       <div class="section-title">Fornecedores previstos</div>
       <div class="card">${blocoPrevistos}</div>
-      <div class="section-title">Em aberto</div>
-      <div class="card">${abertos.map(rowPedidoDia).join('') || '<div class="empty">Nenhum pedido em aberto para esta data.</div>'}</div>
-      ${concluidos.length ? `<div class="section-title">Concluídos</div><div class="card">${concluidos.map(rowPedidoDia).join('')}</div>` : ''}`;
+      <div class="section-title">Pedidos de fornecedor em aberto</div>
+      <div class="card">${lista(pf.abertos, 'Nenhum pedido de fornecedor em aberto nesta data.')}</div>
+      ${pf.concluidos.length ? `<div class="section-title">Pedidos de fornecedor concluídos</div><div class="card">${lista(pf.concluidos, '')}</div>` : ''}
+      <div class="section-title">Lembretes pessoais em aberto</div>
+      <div class="card">${lista(lp.abertos, 'Nenhum lembrete pessoal em aberto nesta data.')}</div>
+      ${lp.concluidos.length ? `<div class="section-title">Lembretes pessoais concluídos</div><div class="card">${lista(lp.concluidos, '')}</div>` : ''}`;
   }
 
   // ---------- Relatórios ----------
