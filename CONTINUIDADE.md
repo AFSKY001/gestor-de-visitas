@@ -1001,3 +1001,96 @@ O usuário aprovou expressamente as regras abaixo.
 - Não houve alteração de código, banco, dados, migration, deployment ou merge.
 - A aprovação funcional não substitui a autorização específica para iniciar implementação e aplicar mudanças técnicas.
 - Próxima etapa de preparação: consolidar todas as decisões aprovadas em uma especificação final de implementação, revisar riscos e critérios de aceite e apresentar o pacote completo antes de alterar o aplicativo.
+
+
+## Pacote consolidado de implementação — pronto para autorização (29/12/2026)
+
+Este pacote consolida as decisões aprovadas e transforma a auditoria em uma sequência executável. **É uma especificação pronta para revisão/autorização; não é autorização para iniciar a implementação.**
+
+### Escopo funcional consolidado
+
+1. **Hoje:** painel enxuto de atenção; cada item abre o registro original. Não replicar listas completas da Agenda, Pedidos ou Pendências. Distinguir visita agendada de previsão calculada por frequência.
+2. **Fornecedores:** busca, cadastro, perfil e histórico. Agrupar atividades em “Registrar atividade” (visita, WhatsApp, ligação, pedido, entrega, pendência, condição comercial e ocorrência). Se houver visita em andamento, “Registrar saída” fica diretamente visível.
+3. **Operação:** três áreas internas sempre identificáveis: Agenda, Pedidos e Pendências. Não repetir listas de fornecedores previstos em várias telas.
+4. **Pedidos:** separar pedidos vinculados a fornecedor de lembretes pessoais sem fornecedor. Ambos permanecem no fluxo global; somente os vinculados alimentam histórico e métricas de fornecedor.
+5. **Relatórios:** separar pedidos atuais de fornecedor, lembretes pessoais e registros legados de pedidos pelo site. Filtros e exportações devem manter a classificação.
+6. **Responsividade:** Android com quatro destinos inferiores; tablet/desktop com navegação adaptada à largura, sem duas navegações simultâneas. Rever o limite de 480px sem sacrificar legibilidade. Preservar identidade e temas atuais nesta primeira rodada.
+
+### Regras de integridade obrigatórias
+
+- Nenhum vínculo histórico inferido por fornecedor, data, descrição ou coincidência.
+- Registros antigos de `pedidos_site` permanecem preservados e em categoria separada até conciliação explícita.
+- Uma visita pode originar vários pedidos; cada pedido pode apontar opcionalmente para a visita escolhida.
+- Concluir/reabrir um pedido não altera outros pedidos nem o resultado da visita.
+- Pedido pessoal sem fornecedor não aparece em perfil, histórico ou métricas de fornecedor.
+- Registrar chegada em visita agendada atualiza a interação selecionada; não cria duplicata.
+- WhatsApp e ligação não contam como visita presencial.
+- Entrega pode existir sem pedido associado; só altera pedido se o usuário escolher explicitamente o pedido.
+- Atualizações repetidas/concor­rentes devem ser idempotentes; falhas parciais nunca podem ser comunicadas como sucesso total.
+- Toda nova relação deve validar propriedade do usuário no banco/RLS, não apenas na interface.
+
+### Sequência técnica proposta
+
+**Etapa 0 — preparação e linha de base**
+- Confirmar branch/base e estado atual de `main`, migrations e esquema real.
+- Registrar contagens e amostras anonimizadas/IDs necessários para comparar integridade antes/depois.
+- Conferir os fluxos atuais e identificar funções/consultas afetadas. Não alterar dados.
+
+**Etapa 1 — lógica e testes**
+- Ajustar `web/logica.mjs` para classificar pedidos pessoais, pedidos vinculados e legado; centralizar contagens e agrupamentos.
+- Ampliar `tests/logica.test.mjs` para cobrir as 14 regressões já listadas, mais filtros/exportações e cenários de repetição.
+- Não mudar o banco nesta etapa.
+
+**Etapa 2 — banco aditivo**
+- Validar tipos, constraints, índices, políticas e ownership no catálogo real.
+- Propor/adicionar somente referências opcionais necessárias: `pedidos_dia.interacao_id` e `entregas.pedido_dia_id`; a referência de conciliação de `pedidos_site` só será criada se a experiência de conciliação explícita for aprovada em detalhe.
+- Preservar registros antigos com referências nulas; sem backfill automático.
+- Testar RLS e tentativas de associação cruzada entre usuários/fornecedores em ambiente seguro antes de produção.
+
+**Etapa 3 — fluxos e interface**
+- Reorganizar `web/index.html` conforme a navegação aprovada.
+- Corrigir chegada/saída, associação explícita de pedidos à visita e associação explícita de entrega ao pedido.
+- Unificar a experiência de pedidos sem misturar pedido de fornecedor com lembrete pessoal.
+- Remover a baixa heurística entre `pedidos_site` e `pedidos_dia`.
+- Ajustar relatórios, histórico, filtros, exportações, mensagens de erro e estados de carregamento.
+- Manter compatibilidade com dados e registros legados.
+
+**Etapa 4 — validação**
+- Rodar testes automatizados, integração/RLS, regressões, falhas de rede, duplo toque, concorrência e reabertura.
+- Comparar contagens e exportações antes/depois; confirmar ausência de perda ou duplicação.
+- Validar manualmente Android, tablet e desktop, temas claro/escuro e navegação completa.
+
+**Etapa 5 — liberação controlada**
+- Preparar branch/PR e rollback de código e banco.
+- Confirmar que a versão antiga continua compatível com migrations aditivas.
+- Só integrar à `main` e publicar no Cloudflare após autorização específica do usuário e aceite dos testes.
+
+### Arquivos e superfícies afetados
+
+- `web/index.html`: navegação, formulários, fluxos, histórico, consultas e relatórios.
+- `web/logica.mjs`: regras puras, classificação, agregações e filtros.
+- `tests/logica.test.mjs`: testes unitários/regressões.
+- `supabase/migrations/`: somente migrations aditivas aprovadas e validadas.
+- `CONTINUIDADE.md`: decisões, execução, testes, hashes e rollback.
+
+Não está previsto trocar framework, reescrever o aplicativo, mudar autenticação, habilitar modo offline ou alterar o projeto Novo-Supertudo.
+
+### Critérios mínimos de aceite
+
+- Os 14 cenários de regressão já especificados passam.
+- Nenhum registro legado é apagado, duplicado ou associado automaticamente.
+- Totais globais, por fornecedor e exportações reconciliam com a classificação correta.
+- Cada ação atualiza somente o registro selecionado e mostra o resultado real da gravação.
+- RLS impede leitura/escrita e vínculos entre usuários diferentes.
+- Layout e fluxos são utilizáveis em Android, tablet e desktop.
+- Rollback documentado e testado; nenhuma publicação sem autorização.
+
+### Decisões restantes antes da execução
+
+As decisões funcionais centrais estão aprovadas. Antes de implementar, falta apenas a autorização explícita para iniciar o pacote técnico. A conciliação manual de registros legados permanece opcional e fora da primeira entrega; até uma definição posterior, os legados ficam preservados e separados. Não será criada interface de conciliação nem vínculo de banco para isso nesta primeira rodada.
+
+### Estado em 29/12/2026
+
+- Especificação consolidada: pronta.
+- Código, banco, migrations, dados de produção, `main` e deployment: não alterados por este pacote.
+- Branch documental: `docs/auditoria-simplificacao-2026-12-29`.
