@@ -425,3 +425,52 @@ Também não foi criada migration porque a sessão não dispõe do Supabase CLI 
 - Essa execução valida os callbacks e regras puras, mas **não substitui** a execução oficial `TZ=America/Recife node --test tests/` no Node 24.24 do Termux, nem testes reais no navegador/Supabase.
 - O teste anterior de classificação de entrega depende do fuso local; a execução com fuso Recife confirmou o resultado esperado.
 - Últimos commits de código após a inspeção: `eb3392e52c4efbdf6b86bd09272ecf7358ed0e0e` (importação direta dos helpers nos testes) e `8b1f963ca3d9781e9171dae168f287954228d174` (rótulo padrão para lembrete pessoal sem descrição).
+
+
+### Vínculos explícitos entre pedidos, visitas e entregas — 29/12/2026
+
+A consulta detalhada de constraints e policies do Supabase foi concluída com sucesso em consultas separadas. Resultado:
+
+- `interacoes`, `pedidos_dia`, `entregas` e `fornecedores` têm RLS habilitada.
+- As policies atuais restringem os registros ao `auth.uid() = user_id`; pedidos do dia também validam que o fornecedor pertence ao usuário.
+- `interacoes` exige fornecedor e possui canal `presencial`, `whatsapp` ou `ligacao`.
+- `pedidos_dia.fornecedor_id` é nullable, permitindo lembretes pessoais.
+- `entregas.fornecedor_id` é obrigatório.
+- As tabelas ainda não tinham os vínculos novos.
+
+#### Migration preparada (não aplicada)
+
+Arquivo: `supabase/migrations/20261229130000_vinculos_explicitos_pedidos_visitas_entregas.sql`
+
+- Cria chave única composta em `interacoes(id,user_id,fornecedor_id)` e `pedidos_dia(id,user_id,fornecedor_id)`.
+- Adiciona `pedidos_dia.interacao_id` nullable e FK composta para garantir mesma visita, usuário e fornecedor.
+- Adiciona `entregas.pedido_dia_id` nullable e FK composta para garantir mesmo pedido, usuário e fornecedor.
+- Impede vínculo de visita em pedido pessoal sem fornecedor.
+- Usa `ON DELETE RESTRICT` para não apagar silenciosamente histórico relacionado.
+- Adiciona índices parciais nos campos de vínculo.
+- Não faz backfill; registros antigos ficam sem vínculo.
+- Nenhuma policy RLS precisou ser afrouxada; as FKs compostas completam a validação de identidade/fornecedor.
+
+#### Código de interface preparado
+
+- Novo pedido permite selecionar opcionalmente uma visita presencial existente do mesmo fornecedor. O usuário escolhe explicitamente; não há associação automática.
+- A lista de visitas é carregada quando o fornecedor é escolhido; o botão de salvar fica bloqueado durante o carregamento, e resultados antigos de outra seleção são ignorados.
+- Lembrete sem fornecedor não oferece vínculo com visita.
+- Registro de entrega permite selecionar opcionalmente um pedido daquele fornecedor.
+- A tela não conclui pedido ao registrar entrega; a relação é apenas registrada.
+- Histórico do fornecedor identifica a visita de origem do pedido e o pedido relacionado à entrega.
+
+#### Verificações desta rodada
+
+- Sintaxe do script principal e de `web/logica.mjs`: sem erros.
+- Conferência estática confirmou os dois campos, FKs compostas, ausência de backfill, gravação explícita pela interface e remoção da heurística antiga.
+- Não há branch de desenvolvimento Supabase criada; `list_branches` retornou lista vazia.
+- **Migration ainda não aplicada** em produção nem em banco de desenvolvimento. Não criar branch Supabase sem confirmar custo e não aplicar migration em produção nesta etapa.
+- Os 20 testes de lógica continuam aprovados no harness isolado da rodada anterior; mudanças desta rodada foram no HTML/SQL e não alteraram as funções puras.
+
+#### Próxima etapa
+
+1. Revisar a migration com validação SQL real em ambiente isolado, sem tocar produção.
+2. Testar fluxo completo: criar visita, criar vários pedidos vinculados à mesma visita, criar pedido sem vínculo, registrar entrega vinculada e não vinculada, confirmar que nenhuma ação altera automaticamente estado de visita/pedido.
+3. Revisar exportações e indicadores para incluir a relação sem duplicar contagens.
+4. Executar Node oficial e testes de navegador no Termux antes de qualquer deploy.
