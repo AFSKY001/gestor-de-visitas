@@ -384,3 +384,35 @@ O usuário autorizou iniciar a implementação em 29/12/2026. O trabalho está s
 **Estado de validação:** leitura posterior confirmou os novos marcadores e arquivos atualizados. A tentativa de clonar o repositório para executar Node falhou porque o ambiente desta sessão não conseguiu resolver/acessar `github.com`. Portanto, os testes continuam **não executados** nesta sessão. Não declarar que passaram; executar no Termux com `TZ=America/Recife node --test tests/` assim que o branch estiver disponível localmente.
 
 **Próxima revisão:** revisar todos os fluxos de escrita e estados (principalmente chegada/saída, reabertura, exclusão e mensagens de sucesso), conferir a sintaxe do módulo principal e testar a navegação no navegador. Só depois avançar para migration aditiva de vínculos opcionais. Banco e deployment continuam sem alterações.
+
+
+### Inspeção do esquema Supabase para os vínculos opcionais (29/12/2026)
+
+Inspeção somente de leitura pelo catálogo Supabase, sem alteração no banco:
+
+- `fornecedores`: RLS habilitada; PK `id uuid`; possui `user_id uuid`.
+- `interacoes`: RLS habilitada; `id`, `user_id`, `fornecedor_id` são UUID; ainda não possui referência de pedido.
+- `pedidos_dia`: RLS habilitada; `id`, `user_id`, `fornecedor_id` são UUID; `fornecedor_id` é nullable; estados persistidos são `pendente`, `em_andamento`, `concluido`; ainda não possui `interacao_id`.
+- `entregas`: RLS habilitada; `id`, `user_id`, `fornecedor_id` são UUID; ainda não possui `pedido_dia_id`.
+- `pedidos_site`: RLS habilitada; contém 1 registro legado na consulta de catálogo; não será reconciliado automaticamente.
+- Contagens aproximadas exibidas pelo catálogo: fornecedores 21, interações 5, pedidos_dia 14, pedidos_site 1, entregas 0.
+- Histórico de migrations listado no projeto termina em `20261228120056_pedidos_canal_inicio`.
+
+### Decisão técnica para a próxima migration (ainda não criada)
+
+A estrutura candidata é:
+- adicionar `pedidos_dia.interacao_id uuid null`;
+- adicionar `entregas.pedido_dia_id uuid null`;
+- criar chaves únicas compostas e FKs compostas para validar simultaneamente ID, usuário e fornecedor;
+- constraint para impedir que lembrete pessoal sem fornecedor receba `interacao_id`;
+- manter todos os vínculos antigos nulos, sem backfill.
+
+**Bloqueio antes de criar/aplicar:** a chamada de leitura detalhada de constraints e políticas RLS via `execute_sql` falhou internamente duas vezes nesta sessão. Portanto, ainda não foram confirmadas as constraints únicas existentes, definições completas das policies, nem a possibilidade de reutilizar chaves compostas. Não escrever/aplicar SQL até conseguir validar esses itens. A ferramenta `list_tables` confirmou tipos, nulabilidade, RLS habilitada e FKs atuais, mas não substitui a leitura das policies e constraints.
+
+Também não foi criada migration porque a sessão não dispõe do Supabase CLI para gerar o arquivo pelo fluxo oficial `supabase migration new`. Não improvisar nome/timestamp nem alterar produção sem validação.
+
+### Atualização de validação
+
+- Últimos commits de código nesta branch: `d92945675d31bd96e4dec0a28e1228dc71283f1d`, `eb3392e52c4efbdf6b86bd09272ecf7358ed0e0e`, `8b1f963ca3d9781e9171dae168f287954228d174`.
+- Testes ainda não executados: o ambiente de execução não conseguiu acessar GitHub para clonar o branch; não há runner de CI configurado no repositório para este branch.
+- A branch continua isolada. Nenhum merge, PR integrada, deployment ou alteração do banco foi realizado.
