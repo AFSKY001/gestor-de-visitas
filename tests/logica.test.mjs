@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   classificaEntrega, padroesVisitas, padroesEntregas,
   sugeridosHoje, atrasados, mudancas, proximosPassos, calcular,
-  proximaOcorrencia, fornecedoresPrevistos
+  proximaOcorrencia, fornecedoresPrevistos, classificarPedidoDia, separarPedidosDia
 } from '../web/logica.mjs';
 
 const visita = (id, chegada) => ({ fornecedor_id: id, chegada });
@@ -110,8 +110,7 @@ test('fornecedores previstos considera frequência, data e situação ativa', ()
 });
 
 
-test('separa pedidos de fornecedor de lembretes pessoais sem inferir fornecedor', async () => {
-  const { classificarPedidoDia, separarPedidosDia } = await import('../web/logica.mjs');
+test('separa pedidos de fornecedor de lembretes pessoais sem inferir fornecedor', () => {
   const itens = [
     { id: 'a', fornecedor_id: 'f1', status: 'pendente' },
     { id: 'b', fornecedor_id: null, status: 'pendente' },
