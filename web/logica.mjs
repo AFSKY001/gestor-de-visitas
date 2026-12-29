@@ -241,3 +241,30 @@ export function separarPedidosDia(pedidos = []) {
     pessoal: pedidos.filter(p => classificarPedidoDia(p) === 'pessoal')
   };
 }
+
+
+// CNPJ brasileiro: aceita o padrão numérico legado e o novo padrão alfanumérico.
+// Os 12 primeiros caracteres podem ser A-Z/0-9; os dois verificadores são numéricos.
+export function normalizarCnpj(valor) {
+  return String(valor || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+export function formatarCnpj(valor) {
+  const cnpj = normalizarCnpj(valor);
+  if (cnpj.length !== 14) return String(valor || '').toUpperCase();
+  return cnpj.slice(0, 2) + '.' + cnpj.slice(2, 5) + '.' + cnpj.slice(5, 8)
+    + '/' + cnpj.slice(8, 12) + '-' + cnpj.slice(12);
+}
+export function validarCnpj(valor) {
+  const cnpj = normalizarCnpj(valor);
+  if (!/^[A-Z0-9]{12}[0-9]{2}$/.test(cnpj)) return false;
+  if (/^(.)\\1{13}$/.test(cnpj)) return false;
+  const valorCaractere = c => c.charCodeAt(0) - 48;
+  const calcular = (base, pesos) => {
+    const soma = [...base].reduce((total, caractere, i) => total + valorCaractere(caractere) * pesos[i], 0);
+    const resto = soma % 11;
+    return resto < 2 ? 0 : 11 - resto;
+  };
+  const dv1 = calcular(cnpj.slice(0, 12), [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
+  const dv2 = calcular(cnpj.slice(0, 12) + dv1, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
+  return cnpj.endsWith(String(dv1) + String(dv2));
+}
