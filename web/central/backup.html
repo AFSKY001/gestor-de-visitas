@@ -50,7 +50,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0/dist/umd/supabase.min.js"></script>
 <script>
   const sb = supabase.createClient('https://xfkyxssykcbduwdcceuj.supabase.co', 'sb_publishable_eheIlyQJkB692tUzEYIqow_t1nw9sWv');
-  const TABELAS = ['fornecedores', 'interacoes', 'condicoes_comerciais', 'ocorrencias', 'entregas', 'pendencias', 'decisoes_agenda', 'pedidos_site'];
+  const TABELAS = ['fornecedores', 'interacoes', 'condicoes_comerciais', 'ocorrencias', 'entregas', 'pendencias', 'decisoes_agenda', 'pedidos_dia', 'pedidos_site'];
 
   const mostrar = (id, texto, erro = false) => {
     const el = document.getElementById(id);
