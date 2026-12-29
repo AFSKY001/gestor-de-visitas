@@ -514,9 +514,12 @@
           i.valor ? `<span class="badge">${esc(i.valor)}</span>` : '', i.observacao);
       case 'ocorrencia':
         return rowHist(`Ocorrência · ${label(CAT_OCORR, i.categoria)}`, fmtDataHora(i.criado_em), '', i.observacao);
-      case 'entrega':
+      case 'entrega': {
+        const pedido = i.pedido_dia_id ? (profile.pedidos_dia || []).find(p => p.id === i.pedido_dia_id) : null;
+        const vinculo = pedido ? 'Pedido relacionado: ' + (pedido.descricao || fmtData(pedido.data_pedido)) : '';
         return rowHist('Entrega', fmtDataHora(i.chegada), `<span class="badge">${classificaEntrega(i)}</span>`,
-          [i.nota_fiscal ? 'NF ' + i.nota_fiscal : '', i.observacao].filter(Boolean).join(' · '));
+          [i.nota_fiscal ? 'NF ' + i.nota_fiscal : '', vinculo, i.observacao].filter(Boolean).join(' · '));
+      }
       case 'pendencia':
         return rowHist(`Pendência · ${i.estado === 'resolvida' ? 'resolvida' : 'aberta'}`, fmtDataHora(i.criado_em), '', i.descricao);
       case 'pedido_site': {
@@ -530,7 +533,9 @@
         const estado = concluido ? 'Concluído' : i.status === 'em_andamento' ? 'Em andamento' : 'Pendente';
         const canal = i.canal_pedido ? canalPedidoLabel(i.canal_pedido) : '';
         const origem = concluido ? 'Concluído' : 'Pedido previsto para ' + fmtData(i.data_pedido);
-        return rowHist('Pedido · ' + (i.descricao || nomeForn(i.fornecedor_id)), fmtData(i.data_pedido), `<span class="badge ${concluido ? '' : 'live'}">${estado}</span>`, [origem, canal, i.observacao].filter(Boolean).join(' · '));
+        const visita = i.interacao_id ? (profile.interacoes || []).find(v => v.id === i.interacao_id) : null;
+        const vinculo = visita ? 'Originado da visita de ' + fmtDataHora(visita.chegada || visita.programada_para || visita.criado_em) : '';
+        return rowHist('Pedido · ' + (i.descricao || nomeForn(i.fornecedor_id)), fmtData(i.data_pedido), `<span class="badge ${concluido ? '' : 'live'}">${estado}</span>`, [origem, canal, vinculo, i.observacao].filter(Boolean).join(' · '));
       }
     }
     return '';
