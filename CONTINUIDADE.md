@@ -487,3 +487,14 @@ Arquivo: `supabase/migrations/20261229130000_vinculos_explicitos_pedidos_visitas
 - Harness isolado em fuso Recife executado novamente: 20/20 testes aprovados.
 - Conferência estática da migration confirmou ausência de backfill e as duas FKs compostas. O teste de sintaxe JavaScript não valida a gramática SQL; a migration ainda precisa de validação real em banco de desenvolvimento.
 - Nenhuma migration foi aplicada; nenhuma branch Supabase existe; nenhum deploy ou merge foi realizado.
+
+
+### Conferência de propriedade dos registros existentes — 29/12/2026
+
+Consulta somente de leitura comparou `user_id` de cada registro com o `user_id` do fornecedor relacionado:
+
+- `interacoes`: 0 inconsistências.
+- `pedidos_dia`: 0 inconsistências.
+- `entregas`: 0 inconsistências.
+
+Assim, os dados atuais não apresentam divergência de proprietário/fornecedor nas três tabelas. A migration mantém a validação adicional de mesma identidade entre registros relacionados. Nenhum dado foi alterado.
