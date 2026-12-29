@@ -326,3 +326,53 @@ Os padrões que mais combinam com o app, para quando chegarmos lá:
 - **Verificação do banco:** a tabela `pedidos_dia` continua com 9 registros (1 concluído e 8 em aberto); a migração adicionou apenas colunas/restrição/índice e não alterou os dados. RLS e políticas existentes permanecem ativas.
 - **Validação pendente do usuário no celular:** abrir Início e conferir os quatro indicadores; criar um pedido, iniciar escolhendo WhatsApp, ligação, visita presencial e site/portal; concluir, reabrir e confirmar a contabilização nos relatórios e na exportação Excel. Testar também o histórico legado de pedido pelo site.
 - **Limitação da validação técnica:** o deployment do Pages concluiu build e publicação com sucesso, mas como o projeto é estático sem comando de build/teste configurado, isso não substitui o teste funcional real no navegador.
+
+
+
+## Diretriz de trabalho — auditoria e simplificação geral (29/12/2026)
+
+### Solicitação do usuário
+
+O usuário considera que o aplicativo ainda tem funcionalidades, opções e telas em excesso e pediu avaliar se o Gestor de Visitas pode ser simplificado como um todo. A intenção é reduzir a complexidade da experiência sem perder funcionalidades úteis nem informações.
+
+### Processo obrigatório antes de propor ou implementar mudanças
+
+- Pesquisar primeiro referências reais e atuais de aplicativos profissionais e diretrizes reconhecidas de UX/UI.
+- Considerar especialmente Apple Human Interface Guidelines, Material Design/Google e Nielsen Norman Group, além de produtos reais comparáveis quando relevantes.
+- Comparar os princípios encontrados com os fluxos e telas existentes no Gestor de Visitas.
+- Auditar o aplicativo completo: navegação, telas, menus, formulários, campos, botões, estados, ações repetidas, dados e indicadores.
+- Identificar o que pode ser removido, combinado, simplificado, automatizado ou mantido, justificando cada recomendação com evidências e impacto no uso.
+- Não decidir a estrutura final de navegação antes da pesquisa e da auditoria. A proposta anterior de quatro menus (Início, Fornecedores, Pedidos e Relatórios) foi apenas uma hipótese inicial do assistente e **não foi aprovada pelo usuário**.
+- Apresentar primeiro diagnóstico e proposta consolidada para aprovação. Não implementar código, alterar banco ou publicar sem autorização explícita.
+- Atualizar este arquivo ao fim de cada etapa relevante, distinguindo claramente decisões aprovadas, hipóteses, recomendações, pendências e alterações efetivamente realizadas.
+
+### Princípios de simplificação desejados
+
+- Menos etapas e opções desnecessárias; ações frequentes fáceis de localizar.
+- Uma informação registrada uma vez deve ser refletida automaticamente em todos os locais pertinentes.
+- Menus e telas com finalidade clara, evitando duplicidade de funções.
+- Linguagem, estados, botões e padrões de interação coerentes em todo o aplicativo.
+- Preservar histórico, rastreabilidade, dados e segurança; simplificar a experiência sem empobrecer a capacidade funcional.
+- Manter a arquitetura atual online com Supabase e autenticação. Não introduzir modo offline nem armazenamento local como substituição.
+
+### Regra funcional aprovada — pedidos sem fornecedor
+
+Existem dois casos distintos que precisam permanecer separados nos dados e indicadores:
+
+1. **Pedido vinculado a fornecedor:** possui fornecedor associado; deve integrar o histórico e os indicadores daquele fornecedor.
+2. **Lembrete pessoal de compra sem fornecedor:** serve para lembrar o usuário de comprar um produto; pode ser criado sem selecionar fornecedor. Deve aparecer nos Pedidos e nos indicadores gerais, mas nunca ser contabilizado no histórico, nas visitas, nos contatos ou nas métricas de qualquer fornecedor.
+
+Não atribuir fornecedor automaticamente a um lembrete sem fornecedor. Uma eventual conversão futura para pedido vinculado deverá ser explicitamente definida e confirmada pelo usuário antes de ser projetada.
+
+### Auditoria inicial já realizada (somente leitura)
+
+- A inspeção anterior de `web/index.html` e `web/logica.mjs` identificou fluxos e fontes de dados separados para interações, pedidos do dia e registros legados de pedidos pelo site.
+- O resultado de um contato/visita e a conclusão de um pedido ainda não se propagam de forma uniforme entre histórico do fornecedor, Início e Relatórios. Há pontos em que o vínculo é inferido por correspondência, o que exige cuidado para não atualizar uma interação errada.
+- As entregas, pendências, agenda, histórico do fornecedor, pedidos legados e relatórios ainda precisam ser mapeados integralmente para concluir a auditoria.
+- A auditoria de dados consultou contagens agregadas no Supabase, sem modificar registros: 16 fornecedores, 5 interações, 11 pedidos do dia, 1 pedido legado pelo site, 0 entregas e 0 pendências. Esses números são um retrato da consulta realizada em 29/12/2026, não uma garantia de contagens atuais.
+- Os 11 pedidos do dia existentes na consulta tinham fornecedor associado; a regra de lembrete sem fornecedor foi aprovada como requisito para novos registros e para a modelagem futura.
+- Nenhum código, esquema, registro do banco ou deployment foi alterado durante essa auditoria inicial.
+
+### Próxima etapa
+
+Concluir a pesquisa comparativa de referências e mapear os fluxos atuais de todas as áreas. Em seguida, produzir um diagnóstico de excesso/duplicidade e uma proposta de simplificação de ponta a ponta, sem iniciar implementação antes da aprovação do usuário.
