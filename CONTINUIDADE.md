@@ -560,3 +560,120 @@ Nenhuma opção está aprovada. Não converter esta hipótese em alteração de 
 - Definir como o pedido do site legado será tratado no futuro sem perder histórico e sem associação heurística ambígua.
 - Preparar fluxos simplificados para as tarefas mais comuns e testar a quantidade de toques, erros potenciais e clareza dos rótulos.
 - A proposta consolidada será apresentada para aprovação antes de alterar código.
+
+
+
+## Proposta de simplificação da navegação e modelo de sincronização — para validação (29/12/2026)
+
+### Recomendação de arquitetura de navegação
+
+Recomendação preliminar: quatro destinos principais, com nomes diretos e áreas secundárias organizadas dentro de Operação:
+
+1. **Hoje** — painel de trabalho real: o que exige atenção agora, visitas do dia, tarefas urgentes e atalhos contextuais. Não repetir longas listas de agenda, pedidos e pendências; cada item deve abrir o registro original na área adequada.
+2. **Fornecedores** — busca, cadastro e perfil. O perfil passa a priorizar resumo, próxima visita/frequência e histórico. Uma ação principal “Registrar atividade” abre opções organizadas por frequência de uso, em vez de nove botões concorrentes.
+3. **Operação** — uma área com três visões internas claramente identificadas: **Agenda**, **Pedidos** e **Pendências**. Cada visão preserva sua função e seus filtros, sem ocupar três destinos fixos na navegação principal. A mudança de visão deve ser óbvia e acessível, sem menu escondido.
+4. **Relatórios** — análise e exportação, separada da operação diária. Começa com resumo e permite aprofundar por tema e fornecedor.
+
+A barra principal no celular terá quatro destinos. Em tablet/desktop, usar navegação adaptativa equivalente; não exibir barra inferior e trilho lateral simultaneamente. A largura máxima atual de 480px precisa ser revista para não limitar telas maiores.
+
+### Por que esta opção é preferível
+
+- Reduz de seis para quatro destinos principais sem apagar Agenda, Pedidos ou Pendências.
+- Mantém Pedidos como visão própria dentro de Operação, pois é uma tarefa diária central.
+- Não esconde recursos em um menu genérico “Mais”.
+- Evita transformar o Início em uma segunda Agenda/Pedidos/Pendências.
+- Mantém Relatórios fora do caminho das tarefas do dia.
+- A estrutura é compatível com a orientação já pesquisada: navegação principal curta, destinos consistentes e conteúdo conciso; ações ficam em contexto, não na barra de navegação.
+
+Esta é a recomendação técnica do projeto, mas ainda precisa de validação antes de alterar interface.
+
+### Fluxo proposto por área
+
+**Hoje**
+- Mostrar somente itens que pedem atenção: visitas agendadas para hoje, atrasos que exigem decisão, pedidos em andamento/pendentes do dia, pendências vencidas ou próximas.
+- Cada item abre o registro existente e permite executar a ação nele.
+- Sugestões estatísticas (dia habitual, intervalo estimado, mudança de padrão) aparecem em bloco discreto e não se misturam com compromissos confirmados.
+- Remover a repetição de listas completas que já existem em Operação.
+
+**Fornecedores**
+- Lista com busca e status ativo/inativo.
+- Perfil com identificação, frequência configurada, próxima previsão, resumo recente e histórico cronológico.
+- Uma ação “Registrar atividade” agrupa: visita, WhatsApp, ligação, pedido, entrega, pendência, condição e ocorrência. A visita em andamento pode ter “Registrar saída” como ação contextual prioritária.
+- Histórico com filtros simples; registros continuam sendo criados nas suas entidades próprias.
+
+**Operação > Agenda**
+- Apenas compromissos programados, atrasados sem chegada e sugestões de frequência claramente marcadas como estimativas.
+- Registrar chegada atualiza o mesmo agendamento; não cria uma segunda visita.
+- A lista de fornecedores habituais não deve ser replicada em Hoje e Pedidos.
+
+**Operação > Pedidos**
+- Uma única lista por data, com separação visual entre “Pedidos de fornecedor” e “Lembretes pessoais”.
+- Estados comuns na interface: A fazer, Em andamento, Concluído. Manter os valores técnicos existentes ou migrá-los com cuidado, sem confundir estados de outras entidades.
+- Um pedido sem fornecedor é sempre lembrete pessoal: entra nos totais gerais, nunca no histórico, ranking, métricas ou relatórios de fornecedor.
+- Um pedido vinculado entra no histórico e nas métricas daquele fornecedor.
+- Ao iniciar/concluir, atualizar um único registro de pedido; qualquer resumo em Hoje ou perfil consulta esse registro.
+- A previsão de atendimento pode sugerir fornecedor, mas não deve criar pedido nem pressupor que há compra a fazer.
+
+**Operação > Pendências**
+- Lista por urgência: vencidas, próximas, demais abertas e resolvidas.
+- A mesma pendência aparece em Hoje quando requer atenção e no perfil quando vinculada a fornecedor; ambas as visualizações apontam para o mesmo ID.
+- Campos secundários (lembrete, responsável e observação de resolução) podem aparecer de forma progressiva, sem eliminar capacidade atual.
+
+**Relatórios**
+- Separar métricas gerais das métricas por fornecedor.
+- No resumo geral, exibir pedidos de fornecedor e lembretes pessoais separadamente.
+- Ao filtrar fornecedor, nunca incluir lembretes sem fornecedor.
+- Preservar exportações, mas organizar a apresentação por temas: visitas, pedidos, contatos/negociações, entregas e pendências.
+- Não contabilizar o pedido antigo pelo site duas vezes.
+
+### Modelo de dados e regras de sincronização recomendadas
+
+Não unificar tabelas distintas só para simplificar a tela. Preservar entidades com ciclo de vida próprio:
+- fornecedor;
+- interação (visita ou contato);
+- pedido do dia (pedido vinculado ou lembrete pessoal);
+- entrega;
+- pendência;
+- condição comercial;
+- ocorrência;
+- decisão de agenda.
+
+Vínculos explícitos a avaliar em uma migração aditiva:
+- Pedido de fornecedor → interação/visita de origem, quando realmente originado naquela interação.
+- Entrega → pedido que originou a entrega, quando conhecido.
+- Pedido legado do site → pedido do dia correspondente, apenas quando houver confirmação segura; não tentar inferir automaticamente por fornecedor/data.
+- Lembrete pessoal sem fornecedor permanece sem vínculo com fornecedor e sem vínculo obrigatório com interação.
+
+Os vínculos devem ser opcionais quando o evento puder existir sozinho. A aplicação deve validar que os registros relacionados pertencem ao mesmo usuário. As políticas RLS atuais devem continuar isolando dados por `auth.uid()`; novas relações exigirão validação equivalente, índices e testes de acesso.
+
+### Padronização de experiência sem fundir estados diferentes
+
+- Padronizar visual, posição e linguagem de ações: abrir, editar quando permitido, iniciar, concluir, reabrir e cancelar/remover com confirmação.
+- Não impor um único conjunto de estados de banco a entidades diferentes. Uma visita, uma negociação e uma pendência têm ciclos distintos; padronizar apresentação sem falsificar semântica.
+- Formulários devem seguir o mesmo padrão: título claro, campos essenciais primeiro, opcionais secundários, validação junto ao campo, ação principal consistente e cancelamento com aviso se houver alterações.
+- Após salvar, atualizar as listas, contagens, perfil e relatórios que dependem do registro, sem inserir cópias.
+- Ação de conclusão deve ser idempotente e protegida contra atualização concorrente; falha em atualizar um registro relacionado deve ser apresentada como falha parcial explícita, nunca como sucesso completo.
+
+### Achados técnicos adicionais da inspeção do esquema
+
+- `pedidos_dia.fornecedor_id` é anulável e as políticas de INSERT/UPDATE já aceitam nulo ou fornecedor pertencente ao usuário. Isso sustenta tecnicamente a regra aprovada de lembrete pessoal.
+- `pedidos_site` exige fornecedor e possui políticas próprias de leitura/escrita; o fluxo legado deve continuar acessível até existir migração/read-through verificado.
+- `interacoes` exige fornecedor e distingue canal, horários, resultado de compra e estado de contato; não deve ser usada para representar lembretes pessoais.
+- `entregas` exige fornecedor e não possui hoje coluna de referência a pedido.
+- `pendencias.fornecedor_id` é anulável; pendências pessoais também podem existir.
+- As políticas consultadas nas tabelas operacionais usam `auth.uid() = user_id` (ou validação equivalente), e a política de pedidos valida que fornecedor informado pertence ao usuário.
+- A estrutura atual não mostra vínculos diretos entre pedido e interação nem entre entrega e pedido.
+- Os relatórios gerais contam pedidos sem filtrar fornecedor, enquanto a tabela por fornecedor calcula por ID. A nova interface precisa tornar explícita a divisão geral entre pedido vinculado e lembrete pessoal.
+- Esta consulta foi somente de leitura. Nenhuma tabela, política, registro ou dado foi alterado.
+
+### Ordem recomendada de implementação após aprovação
+
+1. Especificar regras e testes de aceitação dos fluxos.
+2. Corrigir integridade e sincronização com migrações aditivas e retrocompatíveis, incluindo histórico legado.
+3. Corrigir relatórios e contagens para separar lembretes pessoais.
+4. Simplificar formulários, perfil e histórico.
+5. Reorganizar navegação e Hoje.
+6. Fazer QA funcional em Android, tablet e desktop; validar RLS, concorrência, reabertura, exclusão e falhas parciais.
+7. Só então publicar após autorização expressa e plano de reversão.
+
+Nenhuma implementação, migração, alteração de dados, deploy ou merge foi realizada nesta etapa. A arquitetura de navegação acima é uma recomendação para aprovação, não uma decisão executada.
