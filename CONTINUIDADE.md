@@ -811,3 +811,118 @@ Esta etapa foi somente leitura. Não foi aplicada migration nem alterado dado.
 ### Decisão de escopo desta etapa
 
 O plano de execução foi documentado, mas não é autorização para implementar. A próxima entrega será uma especificação final de mudanças por arquivo/tela e uma lista de migrações propostas (sem SQL aplicado), para que seja possível aprovar o pacote de implementação com escopo e rollback claros.
+
+
+
+## Especificação de implementação por arquivo, tela e banco — proposta para aprovação (29/12/2026)
+
+Esta especificação foi elaborada a partir da leitura do `web/index.html`, `web/logica.mjs`, das migrations registradas e do esquema/índices consultados. É um plano de trabalho, não uma alteração já executada. A navegação de quatro destinos continua sendo proposta pendente de aprovação.
+
+### 1. Arquivos previstos
+
+| Arquivo | Mudança prevista |
+|---|---|
+| `web/index.html` | Reorganizar navegação e telas; centralizar componentes visuais; corrigir fluxos de visita, pedido e entrega; ajustar consultas, indicadores, histórico e formulários. |
+| `web/logica.mjs` | Concentrar regras puras de classificação, agrupamento, contagem e transformação de dados; separar pedidos de fornecedor de lembretes pessoais; cobrir regras com testes. |
+| `tests/logica.test.mjs` | Ampliar testes de classificação, métricas, datas, pedidos pessoais/vinculados e regressões de agenda. |
+| `supabase/migrations/` | Adicionar migrations retrocompatíveis para vínculos opcionais e integridade multiusuário, somente depois de validar tipos e constraints reais. |
+| `CONTINUIDADE.md` | Manter decisões, escopo, sequência, resultados dos testes e SHAs confirmados. |
+
+Não está previsto trocar framework, reescrever o aplicativo do zero ou alterar autenticação/arquitetura.
+
+### 2. Mudanças por área da interface
+
+**Hoje (nova tela inicial proposta)**
+- Mostrar somente o que exige ação: visitas de hoje/atrasadas, pedidos em aberto, lembretes pessoais, pendências vencidas/próximas e decisões ainda necessárias.
+- Cada item abre o registro original, sem criar cópia.
+- Separar claramente previsão calculada por frequência de visita realmente agendada.
+- Eliminar repetição de listas completas que já pertencem à Agenda, Pedidos e Pendências.
+
+**Fornecedores e perfil**
+- Manter busca, ativação/desativação e cadastro.
+- Resumo do perfil: dados, frequência configurada, próxima previsão, última atividade e histórico cronológico.
+- Agrupar ações menos frequentes em “Registrar atividade”; manter chegada/saída da visita em destaque quando houver visita em andamento.
+- No histórico do fornecedor, exibir apenas registros cujo `fornecedor_id` corresponda ao fornecedor aberto. Lembretes sem fornecedor nunca entram no perfil.
+- Corrigir o fluxo de chegada: se já existe visita agendada, registrar chegada no ID daquela interação em vez de criar uma segunda interação. A ação de registrar chegada a partir de uma sugestão sem agendamento poderá criar interação nova, mas deve ser explicitamente identificada como tal.
+
+**Operação**
+- Área com três destinos internos sempre visíveis: Agenda, Pedidos e Pendências.
+- Agenda: separar visitas programadas, chegadas pendentes e sugestões por frequência; não converter sugestão em agendamento sem decisão explícita.
+- Pedidos: separar visualmente “Pedidos de fornecedor” e “Lembretes pessoais de compra”. Ambos aceitam pendente/em andamento/concluído/reaberto; somente pedidos com fornecedor entram no histórico e nos indicadores do fornecedor.
+- Pendências: manter pessoais e vinculadas, filtros por estado/prazo e ações resolver/reabrir; atualização deve refletir em Hoje e no perfil correto.
+- Remover duplicação de listas de fornecedores previstos em telas diferentes, mantendo a sugestão em um único lugar primário.
+
+**Relatórios**
+- Filtros por período e fornecedor.
+- Indicadores de fornecedor calculados apenas com registros vinculados.
+- Bloco global separado para lembretes pessoais de compra, sem atribuição a fornecedor.
+- Exibir pedidos de fornecedor e lembretes pessoais em linhas/indicadores distintos; exportações devem preservar a distinção.
+- Visitas presenciais, contatos remotos, entregas e pedidos permanecem conceitos separados.
+
+**Layout e navegação**
+- Proposta: Hoje, Fornecedores, Operação, Relatórios; Agenda/Pedidos/Pendências como subáreas visíveis de Operação.
+- No Android, barra inferior com quatro destinos; em telas maiores, navegação lateral adaptativa, sem duplicar os dois padrões ao mesmo tempo.
+- Revisar o limite atual de largura de 480px e adotar largura confortável conforme tela, preservando boa leitura.
+- Manter temas claro/escuro e identidade visual atual nesta primeira rodada; revisão visual mais ampla só se aprovada separadamente.
+
+### 3. Regras de negócio e correções de lógica
+
+1. **Pedido sem fornecedor:** continua em `pedidos_dia` com `fornecedor_id = null`; é lembrete pessoal. Não aparece em histórico, frequência, pontualidade, ranking ou métricas de fornecedor.
+2. **Pedido com fornecedor:** aparece em Pedidos globais e no histórico/relatórios daquele fornecedor.
+3. **Finalização pelo site:** finalizar `pedidos_site` não pode concluir tarefa de `pedidos_dia` por fornecedor/data ou por “tarefa única”. A associação deve ser feita por ID explicitamente escolhido.
+4. **Visita e pedido:** concluir pedido não altera `interacoes.houve_compra` sem referência explícita à visita de origem.
+5. **Chegada:** agendamento e chegada pertencem ao mesmo registro `interacoes`; não inserir uma nova visita quando já existe agendamento selecionado.
+6. **Saída:** atualizar somente o ID da interação e validar `user_id`; não permitir que registro de outro usuário seja alterado.
+7. **Entrega:** permanece independente; só pode ser ligada a pedido escolhido explicitamente.
+8. **Pendência:** resolver/reabrir deve atualizar o registro original e os resumos derivados.
+9. **Repetição/concorrência:** updates de estado devem usar condição do estado anterior quando aplicável e verificar retorno; impedir duplo clique de criar ou concluir duas vezes.
+10. **Falhas parciais:** mensagens devem distinguir falha total de uma operação parcialmente concluída; oferecer recuperação sem duplicar.
+
+### 4. Migrations propostas — nomes ilustrativos, SQL ainda não aprovado
+
+**Migration A — vínculos opcionais**
+- `pedidos_dia.interacao_id` (nullable): interação/visita que originou aquele pedido, quando conhecida.
+- `entregas.pedido_dia_id` (nullable): pedido ao qual a entrega se refere, quando escolhido.
+- `pedidos_site.pedido_dia_id` (nullable): conciliação explícita do registro legado com um pedido do dia, caso a interface de conciliação seja aprovada.
+- Criar índices nas referências opcionais.
+- Preservar todos os registros antigos com referências nulas.
+
+**Migration B — integridade de propriedade e fornecedor**
+- Verificar chaves únicas compostas necessárias e criar FKs compostas que impeçam referência cruzada entre usuários.
+- Quando a relação exigir fornecedor, incluir fornecedor na chave referenciada para impedir vincular pedido de um fornecedor à interação/entrega de outro.
+- Para lembrete sem fornecedor, `interacao_id` deve permanecer nulo; lembrete pessoal não se liga a interação de fornecedor.
+- Avaliar constraint/validação específica para garantir que `pedido_dia_id` de entrega aponte para pedido do mesmo usuário e fornecedor.
+- Rever RLS e políticas de escrita para cada nova coluna; FK não substitui RLS.
+
+As migrations A/B são propostas condicionais: os tipos, chaves atuais e possibilidade de FKs compostas precisam ser confirmados diretamente no catálogo antes de escrever SQL. Não executar em produção nesta fase.
+
+### 5. Estratégia de compatibilidade e liberação
+
+- Primeiro publicar código que continue funcionando com as colunas antigas e trate referências opcionais ausentes.
+- Aplicar migration aditiva antes de habilitar recursos que gravem novos vínculos.
+- Fazer deploy gradual: banco compatível com versão antiga e nova; depois ativar escrita dos vínculos.
+- Não remover `pedidos_site` nem apagar histórico.
+- Se houver rollback de código, as novas colunas permanecem nulas/ignoradas e a versão anterior continua operando.
+- Somente considerar remoção/desativação de legado em projeto futuro, com inventário, exportação e autorização específica.
+
+### 6. Critérios de aceite adicionais por tela
+
+- Hoje não duplica registros e cada cartão abre a entidade original.
+- Perfil do fornecedor nunca mostra lembrete sem fornecedor.
+- Agendamento com chegada não gera duas visitas.
+- Pedido pelo site finalizado não conclui pedido do dia sem vínculo explícito.
+- Relatórios gerais separam pedidos vinculados e lembretes pessoais; filtro de fornecedor exclui lembretes pessoais.
+- Exportação mantém tipo de registro, fornecedor (quando houver), data, estado e identificador.
+- Em todos os fluxos, falhas de rede não exibem confirmação falsa.
+- Navegação proposta deve ser validada com o usuário antes da implementação.
+
+### 7. Limites e decisões ainda pendentes
+
+- Aprovação da navegação em quatro destinos e da organização Operação > Agenda/Pedidos/Pendências.
+- Aprovação do agrupamento de ações no perfil do fornecedor.
+- Definição de como o usuário fará a conciliação manual de registros legados do site (ou decisão de manter apenas o histórico sem conciliação).
+- Confirmação se pedidos do site devem ser integrados como pedidos de fornecedor no relatório global ou exibidos como histórico legado separado até conciliação.
+- Confirmação da relação entre uma visita e vários pedidos: a proposta permite vários pedidos apontarem para uma interação, sem impor exclusividade.
+- Confirmação se entregas podem ser registradas sem pedido associado (proposta: sim).
+
+Nenhum código, dado, schema, migration, deployment ou branch principal foi alterado por esta especificação.
