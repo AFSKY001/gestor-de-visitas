@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cotação de preços</title>
+<style>
+  :root { --bg:#F4F1EA; --text:#282828; --muted:#89877F; --bronze:#A28B70; --surface:#FFFFFF; --line:#E4DFD3; --bad:#A33; }
+  [data-theme="dark"] { --bg:#222320; --text:#F4F1EA; --muted:#9C9A92; --bronze:#A28B70; --surface:#34352F; --line:#44453E; --bad:#E08A7A; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:1rem; margin:0; font-weight:600; }
+  header a { color:var(--muted); font-size:.9rem; text-decoration:none; }
+  main { max-width:960px; margin:0 auto; padding:18px 16px 60px; }
+  nav.abas { display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:18px; overflow-x:auto; }
+  nav.abas button { background:none; border:0; border-bottom:2px solid transparent; padding:10px 14px; color:var(--muted); font:inherit; cursor:pointer; white-space:nowrap; }
+  nav.abas button.on { color:var(--text); border-bottom-color:var(--bronze); font-weight:600; }
+  h2 { font-size:.8rem; font-weight:600; color:var(--bronze); text-transform:uppercase; letter-spacing:.06em; margin:22px 0 8px; }
+  button, .btn { font:inherit; cursor:pointer; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--text); padding:9px 14px; }
+  button.primary { background:var(--text); color:var(--bg); border-color:var(--text); }
+  button.perigo { color:var(--bad); }
+  button:disabled { opacity:.5; cursor:default; }
+  input, select, textarea { font:inherit; width:100%; padding:10px 11px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--text); }
+  label { font-size:.8rem; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
+  .linha { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+  .linha > * { flex:1 1 140px; }
+  .linha > button { flex:0 0 auto; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px; margin:10px 0; }
+  table { width:100%; border-collapse:collapse; background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:hidden; font-size:.9rem; }
+  th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:.8rem; }
+  td.num, th.num { text-align:right; white-space:nowrap; }
+  td.melhor { background:color-mix(in srgb, var(--bronze) 22%, transparent); font-weight:600; }
+  .mut { color:var(--muted); font-size:.85rem; }
+  .msg { min-height:1.2em; font-size:.9rem; color:var(--muted); margin:8px 0; }
+  .msg.erro { color:var(--bad); }
+  .vazio { color:var(--muted); text-align:center; padding:24px 0; }
+  .item { display:grid; grid-template-columns: minmax(0,1fr) 110px 110px 90px; gap:8px; padding:10px 0; border-bottom:1px solid var(--line); align-items:center; }
+  .item .nome { font-weight:600; }
+  .item.nao { opacity:.5; }
+  .item input { padding:8px 9px; }
+  @media (max-width:640px) { .item { grid-template-columns:1fr 1fr; } .item .nome { grid-column:1/-1; } }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Cotação de preços</h1>
+  <a href="./../">← Central</a>
+</header>
+
+<main>
+  <p class="vazio" id="semAcesso" hidden>Você não tem acesso à cotação. Peça para um administrador liberar.</p>
+  <p class="vazio" id="carregando">Carregando...</p>
+
+  <div id="app" hidden>
+    <nav class="abas">
+      <button data-aba="cot" class="on">Cotações</button>
+      <button data-aba="mod">Modelos</button>
+      <button data-aba="emp">Empresas</button>
+    </nav>
+
+    <!-- COTAÇÕES -->
+    <section id="aba-cot">
+      <div class="linha">
+        <select id="selCotacao"></select>
+        <button id="btnNova">＋ Nova</button>
+        <button class="perigo" id="btnExcluirCot">Excluir</button>
+      </div>
+      <div class="card" id="painelNova" hidden>
+        <div class="linha">
+          <select id="selModeloNova"></select>
+          <button class="primary" id="btnCriarCot">Criar cotação</button>
+        </div>
+      </div>
+
+      <div id="cotDetalhe" hidden>
+        <div class="linha">
+          <input id="cotNome" placeholder="Nome da cotação">
+          <input id="cotData" type="date">
+        </div>
+
+        <h2>Empresas nesta cotação</h2>
+        <div class="card">
+          <div id="empChecks" class="linha"></div>
+          <p class="mut" id="empAviso"></p>
+        </div>
+
+        <h2>Produtos</h2>
+        <div class="card">
+          <div class="linha">
+            <input id="prodNome" placeholder="Produto">
+            <input id="prodCat" placeholder="Categoria (opcional)">
+            <input id="prodCod" placeholder="Código (opcional)">
+            <button class="primary" id="btnAddProd">Adicionar</button>
+          </div>
+          <div id="listaProdutos"></div>
+        </div>
+
+        <h2>Preencher preços</h2>
+        <div class="linha">
+          <select id="selEmpPreco"></select>
+          <button id="btnLinkFornecedor">Copiar link do fornecedor</button>
+        </div>
+        <div class="card" id="painelPreco"></div>
+        <div class="linha">
+          <button class="primary" id="btnSalvarPrecos">Salvar preços</button>
+          <span class="msg" id="msgPrecos"></span>
+        </div>
+
+        <h2>Resultado</h2>
+        <div class="card"><div id="resultado"></div></div>
+
+        <h2>Pedido por fornecedor</h2>
+        <div class="card"><div id="pedidos"></div></div>
+
+        <p class="msg" id="msgCot"></p>
+      </div>
+    </section>
+
+    <!-- MODELOS -->
+    <section id="aba-mod" hidden>
+      <div class="linha">
+        <select id="selModelo"></select>
+        <button id="btnNovoModelo">＋ Novo modelo</button>
+        <button class="perigo" id="btnExcluirModelo">Excluir</button>
+      </div>
+      <div class="card" id="modeloEdit" hidden>
+        <div class="linha"><input id="modNome" placeholder="Nome do modelo"></div>
+        <div class="linha">
+          <input id="modProd" placeholder="Produto">
+          <input id="modCat" placeholder="Categoria">
+          <input id="modCod" placeholder="Código">
+          <button id="btnAddModItem">Adicionar item</button>
+        </div>
+        <div id="modItens"></div>
+        <div class="linha">
+          <button class="primary" id="btnSalvarModelo">Salvar modelo</button>
+          <span class="msg" id="msgModelo"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- EMPRESAS -->
+    <section id="aba-emp" hidden>
+      <div class="card">
+        <h2 style="margin-top:0">Cadastrar empresa</h2>
+        <div class="linha">
+          <input id="empNome" placeholder="Nome da empresa / fornecedor">
+          <input id="empCodigo" placeholder="Código de acesso">
+          <input id="empSenha" type="password" placeholder="Senha (mín. 6)" autocomplete="new-password">
+          <button class="primary" id="btnAddEmp">Cadastrar</button>
+        </div>
+        <p class="mut">O fornecedor entra com o código e a senha. Você pode trocar a senha depois, digitando uma nova aqui.</p>
+        <p class="msg" id="msgEmp"></p>
+      </div>
+      <div id="listaEmp"></div>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0/dist/umd/supabase.min.js"></script>
+<script>
+  const sb = supabase.createClient('https://xfkyxssykcbduwdcceuj.supabase.co', 'sb_publishable_eheIlyQJkB692tUzEYIqow_t1nw9sWv');
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmtPreco = v => v == null ? '' : Number(v).toFixed(2).replace('.', ',');
+  const lerPreco = t => { t = String(t ?? '').trim(); if (!t) return null; t = t.includes(',') ? t.replace(/\./g,'').replace(',', '.') : t; const n = parseFloat(t); return isNaN(n) ? NaN : n; };
+  const hoje = () => new Date().toISOString().slice(0, 10);
+  const dataBr = s => s ? s.split('-').reverse().join('/') : '';
+
+  let USER = null, S = { empresas: [], cotacoes: [], modelos: [], cur: null, produtos: [], ofertas: {}, empresasCot: [], empPreco: null };
+
+  function msg(id, t, erro) { const el = $(id); el.textContent = t || ''; el.classList.toggle('erro', !!erro); }
+  function aviso(id, t, erro) { msg(id, t, erro); }
+
+  /* ---------- acesso e carga ---------- */
+  async function iniciar() {
+    const { data } = await sb.auth.getSession();
+    if (!data.session) { location.href = '../'; return; }
+    USER = data.session.user.id;
+    const acesso = await sb.from('acessos_apps').select('app_id').eq('user_id', USER).eq('app_id', 'cotacao');
+    $('carregando').hidden = true;
+    if (acesso.error || !acesso.data.length) { $('semAcesso').hidden = false; return; }
+    $('app').hidden = false;
+    await carregarTudo();
+    mostrarAba('cot');
+  }
+
+  async function carregarTudo() {
+    const [e, c, m] = await Promise.all([
+      sb.from('cot_empresas').select('id, nome, codigo').order('nome'),
+      sb.from('cot_cotacoes').select('id, nome, data').order('data', { ascending: false }),
+      sb.from('cot_modelos').select('id, nome').order('nome')
+    ]);
+    if (e.error || c.error || m.error) { aviso('msgCot', 'Não foi possível carregar os dados: ' + (e.error || c.error || m.error).message, true); return; }
+    S.empresas = e.data; S.cotacoes = c.data; S.modelos = m.data;
+    desenharListas();
+    if (!S.cur && S.cotacoes.length) S.cur = S.cotacoes[0].id;
+    if (S.cur && !S.cotacoes.find(x => x.id === S.cur)) S.cur = S.cotacoes[0]?.id || null;
+    await carregarCotacao();
+  }
+
+  function desenharListas() {
+    $('selCotacao').innerHTML = S.cotacoes.length
+      ? S.cotacoes.map(c => `<option value="${c.id}" ${c.id === S.cur ? 'selected' : ''}>${esc(c.nome)} · ${dataBr(c.data)}</option>`).join('')
+      : '<option value="">Nenhuma cotação ainda</option>';
+    $('selModeloNova').innerHTML = '<option value="">Cotação em branco</option>' + S.modelos.map(m => `<option value="${m.id}">${esc(m.nome)}</option>`).join('');
+    $('selModelo').innerHTML = S.modelos.map(m => `<option value="${m.id}">${esc(m.nome)}</option>`).join('') || '<option value="">Nenhum modelo</option>';
+    $('listaEmp').innerHTML = S.empresas.length
+      ? S.empresas.map(e => `<div class="card linha" data-id="${e.id}"><div style="flex:2"><b>${esc(e.nome)}</b><div class="mut">Código: ${esc(e.codigo || '—')}</div></div><button data-a="senha">Trocar senha</button><button class="perigo" data-a="excluir">Excluir</button></div>`).join('')
+      : '<p class="vazio">Nenhuma empresa cadastrada ainda.</p>';
+  }
+
+  async function carregarCotacao() {
+    if (!S.cur) { $('cotDetalhe').hidden = true; return; }
+    $('cotDetalhe').hidden = false;
+    const cot = S.cotacoes.find(x => x.id === S.cur);
+    $('cotNome').value = cot.nome; $('cotData').value = cot.data;
+
+    const [ce, pr] = await Promise.all([
+      sb.from('cot_cotacao_empresas').select('empresa_id').eq('cotacao_id', S.cur),
+      sb.from('cot_cotacao_produtos').select('id, nome, categoria, codigo, ordem').eq('cotacao_id', S.cur).order('ordem')
+    ]);
+    if (ce.error || pr.error) { aviso('msgCot', 'Erro ao carregar a cotação.', true); return; }
+    S.empresasCot = ce.data.map(x => x.empresa_id);
+    S.produtos = pr.data;
+
+    const ids = S.produtos.map(p => p.id);
+    S.ofertas = {};
+    if (ids.length) {
+      const of = await sb.from('cot_ofertas').select('*').in('cotacao_produto_id', ids);
+      if (of.error) { aviso('msgCot', 'Erro ao carregar preços: ' + of.error.message, true); return; }
+      of.data.forEach(o => { (S.ofertas[o.cotacao_produto_id] ||= {})[o.empresa_id] = o; });
+    }
+    desenharCotacao();
+  }
+
+  function desenharCotacao() {
+    const marcadas = S.empresasCot;
+    $('empChecks').innerHTML = S.empresas.length
+      ? S.empresas.map(e => `<label style="flex-direction:row;align-items:center;color:var(--text)"><input type="checkbox" data-emp="${e.id}" ${marcadas.includes(e.id) ? 'checked' : ''} style="width:auto"> ${esc(e.nome)}</label>`).join('')
+      : '';
+    $('empAviso').textContent = S.empresas.length ? '' : 'Cadastre as empresas na aba Empresas.';
+
+    $('listaProdutos').innerHTML = S.produtos.length
+      ? S.produtos.map(p => `<div class="linha" data-p="${p.id}" style="border-bottom:1px solid var(--line);padding-bottom:6px"><div style="flex:2"><b>${esc(p.nome)}</b> <span class="mut">${esc(p.categoria || '')} ${esc(p.codigo || '')}</span></div><button class="perigo" data-a="rmprod">Remover</button></div>`).join('')
+      : '<p class="mut">Nenhum produto nesta cotação.</p>';
+
+    const sel = $('selEmpPreco');
+    const opts = S.empresas.filter(e => marcadas.includes(e.id));
+    sel.innerHTML = opts.length ? opts.map(e => `<option value="${e.id}">${esc(e.nome)}</option>`).join('') : '<option value="">Marque uma empresa acima</option>';
+    if (S.empPreco && opts.find(e => e.id === S.empPreco)) sel.value = S.empPreco; else S.empPreco = opts[0]?.id || null;
+    sel.value = S.empPreco || '';
+    desenharPreco();
+    desenharResultado();
+    desenharPedidos();
+  }
+
+  function desenharPreco() {
+    const box = $('painelPreco');
+    if (!S.empPreco || !S.produtos.length) { box.innerHTML = '<p class="mut">Escolha uma empresa e cadastre produtos para preencher preços.</p>'; return; }
+    box.innerHTML = S.produtos.map(p => {
+      const o = (S.ofertas[p.id] || {})[S.empPreco] || {};
+      const nao = !!o.nao_tem;
+      return `<div class="item ${nao ? 'nao' : ''}" data-p="${p.id}">
+        <div><div class="nome">${esc(p.nome)}</div><div class="mut">${esc(p.categoria || '')}</div>
+          <label style="flex-direction:row;align-items:center;margin-top:4px"><input type="checkbox" data-f="nao_tem" ${nao ? 'checked' : ''} style="width:auto"> Não tem</label></div>
+        <input data-f="marca" placeholder="Marca" value="${esc(o.marca || '')}" ${nao ? 'disabled' : ''}>
+        <input data-f="preco" inputmode="decimal" placeholder="R$ 0,00" value="${fmtPreco(o.preco)}" ${nao ? 'disabled' : ''}>
+        <input data-f="quantidade" placeholder="Qtd" value="${esc(o.quantidade || '')}" ${nao ? 'disabled' : ''}>
+        <input data-f="embalagem" placeholder="Emb." value="${esc(o.embalagem || '')}" ${nao ? 'disabled' : ''}>
+        <input data-f="obs" placeholder="Observação" value="${esc(o.obs || '')}" style="grid-column:1/-1" ${nao ? 'disabled' : ''}>
+      </div>`;
+    }).join('');
+  }
+
+  /* menor preço por produto entre as empresas da cotação */
+  function melhores() {
+    const m = {};
+    S.produtos.forEach(p => {
+      let best = null;
+      S.empresasCot.forEach(eid => {
+        const o = (S.ofertas[p.id] || {})[eid];
+        if (o && !o.nao_tem && o.preco > 0 && (best === null || o.preco < best.preco)) best = { preco: o.preco, eid };
+      });
+      if (best) m[p.id] = best.eid;
+    });
+    return m;
+  }
+
+  function desenharResultado() {
+    const emps = S.empresas.filter(e => S.empresasCot.includes(e.id));
+    if (!S.produtos.length || !emps.length) { $('resultado').innerHTML = '<p class="mut">Sem dados para comparar ainda.</p>'; return; }
+    const mel = melhores();
+    let t = '<table><thead><tr><th>Produto</th>' + emps.map(e => `<th class="num">${esc(e.nome)}</th>`).join('') + '</tr></thead><tbody>';
+    S.produtos.forEach(p => {
+      t += `<tr><td>${esc(p.nome)}</td>` + emps.map(e => {
+        const o = (S.ofertas[p.id] || {})[e.id];
+        if (!o || o.nao_tem) return '<td class="num mut">—</td>';
+        return `<td class="num ${mel[p.id] === e.id ? 'melhor' : ''}">R$ ${fmtPreco(o.preco)}<div class="mut">${esc(o.marca || '')}</div></td>`;
+      }).join('') + '</tr>';
+    });
+    t += '</tbody></table><p class="mut">Destacado: menor preço de cada produto.</p>';
+    $('resultado').innerHTML = t;
+  }
+
+  /* pedido: cada produto vai para o fornecedor de menor preço */
+  function desenharPedidos() {
+    const emps = S.empresas.filter(e => S.empresasCot.includes(e.id));
+    const mel = melhores();
+    const grupos = {};
+    S.produtos.forEach(p => { const eid = mel[p.id]; if (eid) (grupos[eid] ||= []).push(p); });
+    const ids = Object.keys(grupos);
+    if (!ids.length) { $('pedidos').innerHTML = '<p class="mut">Nenhum pedido ainda: preencha os preços.</p>'; return; }
+    $('pedidos').innerHTML = emps.filter(e => grupos[e.id]).map(e => `<div class="linha" data-emp="${e.id}"><div style="flex:2"><b>${esc(e.nome)}</b><div class="mut">${grupos[e.id].length} produto(s) com o menor preço</div></div><button data-a="csv">Baixar CSV</button></div>`).join('');
+  }
+
+  /* ---------- cotação: eventos ---------- */
+  $('selCotacao').onchange = async e => { S.cur = e.target.value; S.empPreco = null; await carregarCotacao(); };
+  $('btnNova').onclick = () => { $('painelNova').hidden = !$('painelNova').hidden; };
+  $('btnCriarCot').onclick = async () => {
+    const modeloId = $('selModeloNova').value || null;
+    const ins = await sb.from('cot_cotacoes').insert({ nome: 'Nova cotação', data: hoje() }).select('id').single();
+    if (ins.error) { aviso('msgCot', 'Não criei a cotação: ' + ins.error.message, true); return; }
+    if (modeloId) {
+      const it = await sb.from('cot_modelo_itens').select('produto, categoria, codigo, ordem').eq('modelo_id', modeloId).order('ordem');
+      if (it.error) { aviso('msgCot', 'Cotação criada, mas não copiei os itens do modelo: ' + it.error.message, true); }
+      else if (it.data.length) {
+        const r = await sb.from('cot_cotacao_produtos').insert(it.data.map(x => ({ cotacao_id: ins.data.id, nome: x.produto, categoria: x.categoria, codigo: x.codigo, ordem: x.ordem })));
+        if (r.error) aviso('msgCot', 'Cotação criada, mas não copiei os itens: ' + r.error.message, true);
+      }
+    }
+    $('painelNova').hidden = true;
+    S.cur = ins.data.id;
+    await carregarTudo();
+    aviso('msgCot', 'Cotação criada.');
+  };
+  $('btnExcluirCot').onclick = async () => {
+    if (!S.cur || !confirm('Excluir esta cotação e todos os preços dela?')) return;
+    const r = await sb.from('cot_cotacoes').delete().eq('id', S.cur);
+    if (r.error) { aviso('msgCot', 'Não excluí: ' + r.error.message, true); return; }
+    S.cur = null; await carregarTudo(); aviso('msgCot', 'Cotação excluída.');
+  };
+  let tNome;
+  $('cotNome').oninput = e => { clearTimeout(tNome); tNome = setTimeout(async () => {
+    const r = await sb.from('cot_cotacoes').update({ nome: e.target.value || 'Sem nome' }).eq('id', S.cur);
+    if (r.error) aviso('msgCot', 'Não salvei o nome: ' + r.error.message, true); else { S.cotacoes.find(x => x.id === S.cur).nome = e.target.value || 'Sem nome'; desenharListas(); }
+  }, 600); };
+  $('cotData').onchange = async e => {
+    const r = await sb.from('cot_cotacoes').update({ data: e.target.value }).eq('id', S.cur);
+    if (r.error) aviso('msgCot', 'Não salvei a data: ' + r.error.message, true); else { S.cotacoes.find(x => x.id === S.cur).data = e.target.value; desenharListas(); }
+  };
+
+  $('empChecks').onchange = async e => {
+    const eid = e.target.dataset.emp; if (!eid) return;
+    const r = e.target.checked
+      ? await sb.from('cot_cotacao_empresas').insert({ cotacao_id: S.cur, empresa_id: eid })
+      : await sb.from('cot_cotacao_empresas').delete().eq('cotacao_id', S.cur).eq('empresa_id', eid);
+    if (r.error) { aviso('msgCot', 'Não alterei as empresas: ' + r.error.message, true); e.target.checked = !e.target.checked; return; }
+    await carregarCotacao();
+  };
+
+  $('btnAddProd').onclick = async () => {
+    const nome = $('prodNome').value.trim();
+    if (!nome) { $('prodNome').focus(); return; }
+    const ordem = S.produtos.length ? Math.max(...S.produtos.map(p => p.ordem)) + 1 : 0;
+    const r = await sb.from('cot_cotacao_produtos').insert({ cotacao_id: S.cur, nome, categoria: $('prodCat').value.trim(), codigo: $('prodCod').value.trim(), ordem });
+    if (r.error) { aviso('msgCot', 'Não adicionei o produto: ' + r.error.message, true); return; }
+    $('prodNome').value = ''; $('prodCat').value = ''; $('prodCod').value = '';
+    await carregarCotacao();
+  };
+  $('listaProdutos').onclick = async e => {
+    const b = e.target.closest('button[data-a="rmprod"]'); if (!b) return;
+    const pid = b.closest('[data-p]').dataset.p;
+    if (!confirm('Remover este produto da cotação?')) return;
+    const r = await sb.from('cot_cotacao_produtos').delete().eq('id', pid);
+    if (r.error) { aviso('msgCot', 'Não removi: ' + r.error.message, true); return; }
+    await carregarCotacao();
+  };
+
+  $('selEmpPreco').onchange = e => { S.empPreco = e.target.value || null; desenharPreco(); };
+
+  $('btnSalvarPrecos').onclick = async () => {
+    if (!S.empPreco) { aviso('msgPrecos', 'Escolha a empresa primeiro.', true); return; }
+    const linhas = [...$('painelPreco').querySelectorAll('.item')];
+    const registros = [];
+    for (const el of linhas) {
+      const pid = el.dataset.p;
+      const nao = el.querySelector('[data-f="nao_tem"]').checked;
+      const get = f => el.querySelector(`[data-f="${f}"]`)?.value ?? '';
+      const preco = nao ? null : lerPreco(get('preco'));
+      if (!nao && get('preco').trim() && isNaN(preco)) { aviso('msgPrecos', 'Preço inválido em "' + el.querySelector('.nome').textContent + '". Use números, como 12,90.', true); return; }
+      registros.push({ cotacao_produto_id: pid, empresa_id: S.empPreco, marca: nao ? null : get('marca').trim() || null, preco, quantidade: nao ? null : get('quantidade').trim() || null, embalagem: nao ? null : get('embalagem').trim() || null, obs: nao ? null : get('obs').trim() || null, nao_tem: nao, atualizado_em: new Date().toISOString() });
+    }
+    $('btnSalvarPrecos').disabled = true;
+    const r = await sb.from('cot_ofertas').upsert(registros, { onConflict: 'cotacao_produto_id,empresa_id' });
+    $('btnSalvarPrecos').disabled = false;
+    if (r.error) { aviso('msgPrecos', 'Não salvou: ' + r.error.message, true); return; }
+    aviso('msgPrecos', 'Preços salvos ✓');
+    await carregarCotacao();
+  };
+
+  $('btnLinkFornecedor').onclick = async () => {
+    const url = new URL('fornecedor/', location.href).href;
+    try { await navigator.clipboard.writeText(url); aviso('msgPrecos', 'Link copiado: ' + url); }
+    catch (e) { aviso('msgPrecos', 'Link: ' + url); }
+  };
+
+  $('pedidos').onclick = e => {
+    const b = e.target.closest('button[data-a="csv"]'); if (!b) return;
+    const eid = b.closest('[data-emp]').dataset.emp;
+    const emp = S.empresas.find(x => x.id === eid);
+    const mel = melhores();
+    const linhas = [['Código', 'Produto', 'Quantidade', 'Embalagem', 'Preço']];
+    S.produtos.filter(p => mel[p.id] === eid).forEach(p => {
+      const o = S.ofertas[p.id][eid];
+      linhas.push([p.codigo || '', p.nome, o.quantidade || '', o.embalagem || '', fmtPreco(o.preco)]);
+    });
+    const csv = '\ufeff' + linhas.map(r => r.map(c => { c = String(c ?? ''); return /[;"\n\r]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'pedido-' + (emp?.nome || 'fornecedor').replace(/[^a-zA-Z0-9]+/g, '_') + '.csv';
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  };
+
+  /* ---------- modelos ---------- */
+  let modEdit = null; // { id|null, itens: [] }
+  function desenharModItens() {
+    $('modItens').innerHTML = modEdit.itens.map((it, i) => `<div class="linha" data-i="${i}"><span style="flex:2">${esc(it.produto)} <span class="mut">${esc(it.categoria || '')} ${esc(it.codigo || '')}</span></span><button class="perigo" data-a="rmitem">Remover</button></div>`).join('') || '<p class="mut">Nenhum item.</p>';
+  }
+  function abrirModelo(m) {
+    modEdit = { id: m ? m.id : null, itens: [] };
+    $('modeloEdit').hidden = false;
+    $('modNome').value = m ? m.nome : '';
+    if (m) {
+      sb.from('cot_modelo_itens').select('produto, categoria, codigo, ordem').eq('modelo_id', m.id).order('ordem').then(r => {
+        if (r.error) aviso('msgModelo', 'Erro ao carregar itens: ' + r.error.message, true);
+        else { modEdit.itens = r.data; desenharModItens(); }
+      });
+    }
+    desenharModItens();
+  }
+  $('btnNovoModelo').onclick = () => abrirModelo(null);
+  $('selModelo').onchange = async e => { const m = S.modelos.find(x => x.id === e.target.value); if (m) abrirModelo(m); };
+  $('btnAddModItem').onclick = () => {
+    const p = $('modProd').value.trim(); if (!p || !modEdit) return;
+    modEdit.itens.push({ produto: p, categoria: $('modCat').value.trim(), codigo: $('modCod').value.trim() });
+    $('modProd').value = ''; $('modCod').value = ''; desenharModItens();
+  };
+  $('modItens').onclick = e => {
+    const b = e.target.closest('button[data-a="rmitem"]'); if (!b) return;
+    modEdit.itens.splice(Number(b.closest('[data-i]').dataset.i), 1); desenharModItens();
+  };
+  $('btnSalvarModelo').onclick = async () => {
+    const nome = $('modNome').value.trim();
+    if (!nome || !modEdit.itens.length) { aviso('msgModelo', 'Dê um nome e adicione ao menos um item.', true); return; }
+    let id = modEdit.id;
+    if (id) {
+      const u = await sb.from('cot_modelos').update({ nome }).eq('id', id);
+      if (u.error) { aviso('msgModelo', 'Não salvei: ' + u.error.message, true); return; }
+      const d = await sb.from('cot_modelo_itens').delete().eq('modelo_id', id);
+      if (d.error) { aviso('msgModelo', 'Não salvei os itens: ' + d.error.message, true); return; }
+    } else {
+      const ins = await sb.from('cot_modelos').insert({ nome }).select('id').single();
+      if (ins.error) { aviso('msgModelo', 'Não salvei: ' + ins.error.message, true); return; }
+      id = ins.data.id;
+    }
+    const r = await sb.from('cot_modelo_itens').insert(modEdit.itens.map((it, i) => ({ modelo_id: id, produto: it.produto, categoria: it.categoria || null, codigo: it.codigo || null, ordem: i })));
+    if (r.error) { aviso('msgModelo', 'Modelo salvo, mas os itens falharam: ' + r.error.message, true); return; }
+    $('modeloEdit').hidden = true; modEdit = null;
+    await carregarTudo();
+    aviso('msgModelo', '');
+  };
+  $('btnExcluirModelo').onclick = async () => {
+    const id = $('selModelo').value; if (!id || !confirm('Excluir este modelo?')) return;
+    const r = await sb.from('cot_modelos').delete().eq('id', id);
+    if (r.error) { aviso('msgModelo', 'Não excluí: ' + r.error.message, true); return; }
+    $('modeloEdit').hidden = true; await carregarTudo();
+  };
+
+  /* ---------- empresas ---------- */
+  $('btnAddEmp').onclick = async () => {
+    const nome = $('empNome').value.trim(), codigo = $('empCodigo').value.trim(), senha = $('empSenha').value;
+    if (!nome || !codigo) { aviso('msgEmp', 'Informe o nome e o código.', true); return; }
+    if (senha.length < 6) { aviso('msgEmp', 'A senha precisa ter pelo menos 6 caracteres.', true); return; }
+    const ins = await sb.from('cot_empresas').insert({ nome, codigo }).select('id').single();
+    if (ins.error) { aviso('msgEmp', 'Não cadastrei: ' + ins.error.message, true); return; }
+    const s = await sb.rpc('definir_senha_fornecedor', { p_empresa: ins.data.id, p_senha: senha });
+    if (s.error) { aviso('msgEmp', 'Empresa criada, mas a senha falhou: ' + s.error.message, true); return; }
+    $('empNome').value = ''; $('empCodigo').value = ''; $('empSenha').value = '';
+    aviso('msgEmp', 'Empresa cadastrada ✓');
+    await carregarTudo();
+  };
+  $('listaEmp').onclick = async e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const id = b.closest('[data-id]').dataset.id;
+    if (b.dataset.a === 'excluir') {
+      if (!confirm('Excluir esta empresa? Os preços dela também saem das cotações.')) return;
+      const r = await sb.from('cot_empresas').delete().eq('id', id);
+      if (r.error) { aviso('msgEmp', 'Não excluí: ' + r.error.message, true); return; }
+      await carregarTudo();
+    } else if (b.dataset.a === 'senha') {
+      const nova = prompt('Nova senha (mínimo 6 caracteres):');
+      if (!nova) return;
+      const r = await sb.rpc('definir_senha_fornecedor', { p_empresa: id, p_senha: nova });
+      aviso('msgEmp', r.error ? 'Não troquei a senha: ' + r.error.message : 'Senha trocada ✓', !!r.error);
+    }
+  };
+
+  /* ---------- abas ---------- */
+  function mostrarAba(a) {
+    document.querySelectorAll('nav.abas button').forEach(b => b.classList.toggle('on', b.dataset.aba === a));
+    $('aba-cot').hidden = a !== 'cot'; $('aba-mod').hidden = a !== 'mod'; $('aba-emp').hidden = a !== 'emp';
+  }
+  document.querySelectorAll('nav.abas button').forEach(b => b.onclick = () => mostrarAba(b.dataset.aba));
+
+  iniciar();
+</script>
+</body>
+</html>
