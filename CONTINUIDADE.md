@@ -677,3 +677,59 @@ Os vínculos devem ser opcionais quando o evento puder existir sozinho. A aplica
 7. Só então publicar após autorização expressa e plano de reversão.
 
 Nenhuma implementação, migração, alteração de dados, deploy ou merge foi realizada nesta etapa. A arquitetura de navegação acima é uma recomendação para aprovação, não uma decisão executada.
+
+
+
+## Critérios de aceitação para a futura correção geral (29/12/2026)
+
+### Regras de uma única origem de verdade
+
+- Criar um pedido uma única vez deve gerar exatamente um registro e uma identidade estável.
+- Alterar status do pedido deve refletir imediatamente em Pedidos, Hoje, histórico do fornecedor (se houver fornecedor) e relatórios.
+- Um pedido sem fornecedor deve aparecer em Pedidos e nos totais gerais; não deve aparecer em qualquer perfil, filtro, tabela ou métrica por fornecedor.
+- Criar uma visita agendada e registrar a chegada deve preservar o mesmo ID de interação.
+- Registrar saída deve atualizar a visita existente, sem gerar nova visita.
+- Contato WhatsApp/ligação não deve ser contado como visita presencial.
+- Registrar uma entrega deve atualizar a visão do fornecedor e os relatórios sem ser confundida com pedido concluído.
+- Resolver/reabrir uma pendência deve atualizar todas as visualizações que mostram aquela pendência, sem criar cópias.
+- Condições e ocorrências devem permanecer no histórico e nos relatórios próprios, sem gerar itens falsos em Pedidos ou Agenda.
+
+### Vínculos e limites
+
+- Pedido só altera resultado de visita quando houver vínculo explícito com aquela interação; sem vínculo, não alterar `houve_compra`.
+- Entrega só aponta para pedido quando o usuário selecionar/confirmar o pedido de origem; não inferir por data, fornecedor ou semelhança de texto.
+- Pedido legado pelo site mantém histórico original. Nenhum vínculo automático por fornecedor/data quando a correspondência não for inequívoca e confirmada.
+- Nenhuma ação pode associar dados de outro usuário; validar RLS para leitura, inserção, atualização e exclusão.
+- Se a operação tiver várias gravações relacionadas e uma delas falhar, informar exatamente o que foi salvo e o que não foi; permitir retomar sem duplicar.
+
+### Navegação e usabilidade
+
+- Quatro destinos principais: Hoje, Fornecedores, Operação e Relatórios.
+- Dentro de Operação, Agenda, Pedidos e Pendências ficam visíveis como opções internas, sem exigir menu oculto.
+- Ações primárias devem ter rótulos; não depender de um botão “+” cujo significado mude sem explicação.
+- No perfil, ações frequentes ficam evidentes e as ocasionais permanecem acessíveis em “Registrar atividade”.
+- Hoje não deve repetir listas completas das áreas operacionais; deve mostrar resumo e itens que exigem atenção.
+- Em Android, as ações essenciais devem ser executáveis com poucos toques, sem rolagem horizontal involuntária.
+- Em tablet/desktop, aproveitar a largura com limites de leitura adequados; não manter o conteúdo inteiro preso a 480px.
+- Formulários devem ter a mesma hierarquia, estilo de botões, mensagens de erro e comportamento de cancelamento.
+
+### Cenários mínimos de regressão
+
+1. Criar lembrete pessoal sem fornecedor, iniciar, concluir e reabrir.
+2. Criar pedido vinculado, iniciar, concluir e reabrir.
+3. Criar dois pedidos para o mesmo fornecedor no mesmo dia; concluir um deles não deve alterar o outro.
+4. Criar agendamento, registrar chegada e saída; conferir um único evento no histórico.
+5. Registrar contato WhatsApp e ligação; conferir estado e métricas sem contar como visita.
+6. Criar e resolver pendência vinculada e pendência pessoal.
+7. Registrar entrega sem pedido associado e conferir que nenhum pedido é concluído automaticamente.
+8. Registrar entrega associada a pedido escolhido explicitamente.
+9. Finalizar registro legado do site e confirmar que nenhum pedido do dia errado ou ambíguo seja concluído.
+10. Conferir totais gerais, totais por fornecedor e exportações, sem duplicação e com lembretes pessoais separados.
+11. Testar atualização simultânea/repetida de status para impedir dupla conclusão e timestamps incoerentes.
+12. Testar RLS com usuário dono e usuário diferente para cada tabela e novo vínculo.
+13. Testar falha de rede durante gravação e confirmar que a interface não anuncia sucesso indevido.
+14. Testar navegação, formulários, histórico e relatórios em Android, tablet e desktop.
+
+### Critério de pronto
+
+A correção só poderá ser considerada concluída quando os cenários acima passarem, os dados antigos permanecerem íntegros, a sincronização entre telas estiver demonstrada e o comportamento for validado nos tamanhos de tela suportados. Teste visual isolado ou apenas compilação não é suficiente.
