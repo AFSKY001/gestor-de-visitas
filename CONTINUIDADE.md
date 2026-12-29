@@ -368,3 +368,19 @@ O usuário autorizou iniciar a implementação em 29/12/2026. O trabalho está s
 - Nenhuma migration, SQL, tabela, política RLS ou dado do Supabase foi alterado.
 - Nenhum merge na `main`, PR integrada ou deployment foi feito.
 - A próxima etapa é revisão estática completa e execução dos testes; depois corrigir falhas encontradas antes de iniciar vínculos opcionais no banco.
+
+
+### Complemento da primeira rodada — navegação, Hoje e exportações (29/12/2026)
+
+- A navegação principal foi reduzida para quatro destinos: Hoje, Fornecedores, Operação e Relatórios. Operação contém abas visíveis para Agenda, Pedidos e Pendências.
+- Hoje agora mostra indicadores compactos e a lista priorizada de itens que exigem atenção; foram removidas as listas duplicadas de visitas, sugestões, atrasos e mudanças de dia, que continuam nas áreas próprias.
+- Pedidos agora apresenta seções distintas para pedidos vinculados a fornecedores e lembretes pessoais sem fornecedor, inclusive contagens de abertos/concluídos.
+- Relatórios passaram a carregar os registros de `pedidos_site` separadamente. A exportação Excel inclui abas distintas para Pedidos fornecedor, Lembretes pessoais e Pedidos site legado.
+- Ajustado o filtro temporal dos registros legados no relatório; a fixture de teste inclui data de início para validar essa regra.
+- A navegação lateral em tablet/desktop e a largura de conteúdo foram preparadas por CSS responsivo; a navegação inferior permanece no celular.
+- Reforçada a validação de propriedade do usuário em atualizações de visita, contato, pendência, fornecedor e remoção de agendamento.
+- O CSS de impressão oculta as abas de Operação.
+
+**Estado de validação:** leitura posterior confirmou os novos marcadores e arquivos atualizados. A tentativa de clonar o repositório para executar Node falhou porque o ambiente desta sessão não conseguiu resolver/acessar `github.com`. Portanto, os testes continuam **não executados** nesta sessão. Não declarar que passaram; executar no Termux com `TZ=America/Recife node --test tests/` assim que o branch estiver disponível localmente.
+
+**Próxima revisão:** revisar todos os fluxos de escrita e estados (principalmente chegada/saída, reabertura, exclusão e mensagens de sucesso), conferir a sintaxe do módulo principal e testar a navegação no navegador. Só depois avançar para migration aditiva de vínculos opcionais. Banco e deployment continuam sem alterações.
