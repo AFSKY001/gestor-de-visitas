@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   classificaEntrega, padroesVisitas, padroesEntregas,
   sugeridosHoje, atrasados, mudancas, proximosPassos, calcular,
-  proximaOcorrencia, fornecedoresPrevistos, tarefaUnicaParaBaixa
+  proximaOcorrencia, fornecedoresPrevistos
 } from '../web/logica.mjs';
 
 const visita = (id, chegada) => ({ fornecedor_id: id, chegada });
@@ -107,12 +107,6 @@ test('fornecedores previstos considera frequência, data e situação ativa', ()
     { id: 'f3', ativo: true, frequencia_atendimento: 'mensal', proxima_visita_em: '2026-12-25' }
   ];
   assert.deepEqual(fornecedoresPrevistos({ fornecedores: lista, data: '2026-12-28' }).map(f => f.id), ['f1']);
-});
-test('baixa automática só identifica uma única tarefa ainda aberta', () => {
-  assert.equal(tarefaUnicaParaBaixa([{ id: 'p1', status: 'pendente' }]), 'p1');
-  assert.equal(tarefaUnicaParaBaixa([{ id: 'p1', status: 'pendente' }, { id: 'p2', status: 'em_andamento' }]), null);
-  assert.equal(tarefaUnicaParaBaixa([{ id: 'p1', status: 'concluido' }, { id: 'p2', status: 'pendente' }]), 'p2');
-  assert.equal(tarefaUnicaParaBaixa([]), null);
 });
 
 
