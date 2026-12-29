@@ -926,3 +926,27 @@ As migrations A/B são propostas condicionais: os tipos, chaves atuais e possibi
 - Confirmação se entregas podem ser registradas sem pedido associado (proposta: sim).
 
 Nenhum código, dado, schema, migration, deployment ou branch principal foi alterado por esta especificação.
+
+
+## Aprovação da navegação oficial — 29/12/2026
+
+O usuário aprovou expressamente a proposta de reorganização da navegação em quatro destinos principais:
+
+1. **Hoje** — resumo de itens que exigem atenção, sem duplicar listas completas.
+2. **Fornecedores** — cadastro, busca, perfil, frequência, atividades e histórico.
+3. **Operação** — área com três opções internas visíveis: **Agenda**, **Pedidos** e **Pendências**.
+4. **Relatórios** — indicadores, filtros e exportações, distinguindo pedidos de fornecedor de lembretes pessoais.
+
+### Regras de apresentação
+
+- Android: navegação inferior com os quatro destinos.
+- Tablet/desktop: navegação adaptativa adequada à largura, sem exibir simultaneamente barra inferior e lateral.
+- Agenda, Pedidos e Pendências continuam acessíveis e identificáveis dentro de Operação; não serão escondidos em menus pouco descobríveis.
+- Hoje funciona como painel de atenção e atalhos para os registros originais, não como cópia das demais áreas.
+- A aprovação desta estrutura não autoriza mudanças de código, banco, migrations, publicação ou merge. Essas etapas continuam condicionadas à autorização específica e aos critérios de preservação/teste já registrados.
+
+### Estado
+
+- Decisão de navegação: **APROVADA pelo usuário em 29/12/2026**.
+- Implementação: ainda não iniciada.
+- Próximo trabalho de preparação: fechar as decisões funcionais remanescentes da seção anterior, especialmente agrupamento de ações do perfil, conciliação dos pedidos legados do site e tratamento de múltiplos pedidos originados de uma mesma visita.
