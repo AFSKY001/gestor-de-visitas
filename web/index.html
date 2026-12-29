@@ -1087,19 +1087,29 @@
     });
   }
 
-  function openEntrega(fid) {
-    openSheet2(`<strong>Chegou mercadoria</strong><div class="err" id="s2-err" style="display:none"></div>
+  async function openEntrega(fid) {
+    const { data: pedidos, error: pedidosError } = await sb.from('pedidos_dia')
+      .select('id,data_pedido,descricao,status').eq('user_id', session.user.id).eq('fornecedor_id', fid)
+      .order('data_pedido', { ascending: false }).limit(50);
+    openSheet2(`<strong>Registrar entrega</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="e-pedido">Pedido relacionado <span class="muted">(opcional)</span></label>
+      <select id="e-pedido"><option value="">Entrega sem vínculo com pedido</option>${(pedidos || []).map(p => {
+        const rotulo = [p.data_pedido, p.descricao || 'Pedido sem descrição', p.status].filter(Boolean).join(' · ');
+        return `<option value="${p.id}">${esc(rotulo)}</option>`;
+      }).join('')}</select>
+      ${pedidosError ? '<p class="muted">Não foi possível carregar pedidos. A entrega poderá ser registrada sem vínculo.</p>' : '<p class="muted">Selecione um pedido somente quando esta entrega corresponder a ele. A entrega não conclui o pedido automaticamente.</p>'}
       <label for="e-nf">Nota fiscal (opcional)</label><input id="e-nf">
       <label for="e-prev">Previsão de chegada (opcional)</label><input type="datetime-local" id="e-prev">
       <label for="e-obs">Observação (opcional)</label><textarea id="e-obs"></textarea>
       <p class="muted" style="margin:4px 0 0">A data e o horário de chegada são registrados agora.</p>
-      ${actionsHtml('Registrar chegada')}`, body => {
+      ${actionsHtml('Registrar entrega')}`, body => {
       body.querySelector('#s2-save').onclick = () => {
+        const pedido_dia_id = body.querySelector('#e-pedido').value || null;
         const nota = body.querySelector('#e-nf').value.trim() || null;
         const previsao = fromInputDT(body.querySelector('#e-prev').value);
         const observacao = body.querySelector('#e-obs').value.trim() || null;
         salvar(body, () => sb.from('entregas').insert({
-          fornecedor_id: fid, user_id: session.user.id, chegada: new Date().toISOString(), previsao, nota_fiscal: nota, observacao
+          fornecedor_id: fid, user_id: session.user.id, pedido_dia_id, chegada: new Date().toISOString(), previsao, nota_fiscal: nota, observacao
         }));
       };
     });
@@ -1131,23 +1141,63 @@
     });
   }
 
-  function openNovoPedidoDia(fidPre = '') {
+  async function openNovoPedidoDia(fidPre = '') {
     const ativos = fornecedores.filter(f => f.ativo);
     openSheet2(`<strong>Novo pedido do dia</strong><div class="err" id="s2-err" style="display:none"></div>
       <label for="pd-data">Data</label><input type="date" id="pd-data" value="${esc(diaPedidos)}">
       <label for="pd-forn">Fornecedor (opcional)</label>
       <select id="pd-forn"><option value="">Sem fornecedor</option>${ativos.map(f => `<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select>
+      <label for="pd-visita">Vincular à visita de origem <span class="muted">(opcional)</span></label>
+      <select id="pd-visita" disabled><option value="">Selecione um fornecedor primeiro</option></select>
+      <p class="muted" id="pd-visita-info">O vínculo é escolhido manualmente. Lembretes pessoais não podem ser vinculados a visitas.</p>
       <label for="pd-desc">O que precisa pedir? <span class="muted">(opcional)</span></label><input id="pd-desc" placeholder="Se quiser, descreva o pedido">
       <label for="pd-obs">Observação (opcional)</label><textarea id="pd-obs" placeholder="Quantidade, condição ou detalhe importante"></textarea>
       ${actionsHtml('Adicionar pedido')}`, body => {
-      if (fidPre) body.querySelector('#pd-forn').value = fidPre;
+      const fornecedor = body.querySelector('#pd-forn');
+      const visita = body.querySelector('#pd-visita');
+      const info = body.querySelector('#pd-visita-info');
+      const carregarVisitas = async () => {
+        const fornecedor_id = fornecedor.value || null;
+        visita.innerHTML = '<option value="">Não vincular a uma visita</option>';
+        visita.disabled = !fornecedor_id;
+        if (!fornecedor_id) {
+          info.textContent = 'Lembretes pessoais sem fornecedor não podem ser vinculados a visitas.';
+          return;
+        }
+        info.textContent = 'Carregando visitas deste fornecedor…';
+        const { data, error } = await sb.from('interacoes')
+          .select('id,programada_para,chegada,saida,criado_em')
+          .eq('user_id', session.user.id).eq('fornecedor_id', fornecedor_id).eq('canal', 'presencial')
+          .order('criado_em', { ascending: false }).limit(30);
+        if (error) {
+          info.textContent = 'Não foi possível carregar as visitas. O pedido pode ser salvo sem vínculo.';
+          visita.disabled = true;
+          return;
+        }
+        visita.disabled = false;
+        for (const v of (data || [])) {
+          const dataBase = v.programada_para || v.chegada || v.criado_em;
+          const quando = dataBase ? new Date(dataBase).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'Data não informada';
+          const estado = v.saida ? ' · encerrada' : v.chegada ? ' · em andamento' : ' · agendada';
+          const option = document.createElement('option');
+          option.value = v.id;
+          option.textContent = quando + estado;
+          visita.appendChild(option);
+        }
+        info.textContent = data?.length ? 'Escolha somente se este pedido nasceu desta visita.' : 'Nenhuma visita presencial registrada para este fornecedor.';
+      };
+      if (fidPre) fornecedor.value = fidPre;
+      fornecedor.addEventListener('change', carregarVisitas);
+      if (fornecedor.value) carregarVisitas();
       body.querySelector('#s2-save').onclick = () => {
         const data_pedido = body.querySelector('#pd-data').value;
-        const fornecedor_id = body.querySelector('#pd-forn').value || null;
+        const fornecedor_id = fornecedor.value || null;
+        const interacao_id = fornecedor_id && !visita.disabled ? (visita.value || null) : null;
         const descricao = body.querySelector('#pd-desc').value.trim();
         const observacao = body.querySelector('#pd-obs').value.trim() || null;
         if (!data_pedido) return showErr(body, 'Escolha a data do pedido.');
-        salvar(body, () => sb.from('pedidos_dia').insert({ user_id: session.user.id, fornecedor_id, data_pedido, descricao, observacao }));
+        if (interacao_id && !fornecedor_id) return showErr(body, 'Escolha um fornecedor para vincular à visita.');
+        salvar(body, () => sb.from('pedidos_dia').insert({ user_id: session.user.id, fornecedor_id, interacao_id, data_pedido, descricao, observacao }));
         diaPedidos = data_pedido;
       };
     });
