@@ -525,3 +525,5 @@ Assim, os dados atuais não apresentam divergência de proprietário/fornecedor 
 - Os fornecedores antigos permaneceram com CNPJ nulo; não foram inventados nem preenchidos automaticamente. Cada cadastro antigo pode ser completado pelo botão **Editar cadastro** no perfil.
 - Verificação atual: 24 fornecedores antigos ainda sem CNPJ; 0 CNPJs duplicados no banco. Os 24 registros existentes serão completados manualmente, sem atribuir números por suposição.
 - Teste isolado Node da validação de CNPJ: 5 verificações aprovadas (CNPJ numérico válido, CNPJ alfanumérico válido, inválido, repetido e formatação). A suíte completa do projeto ainda não foi executada nesta rodada.
+
+- Publicação principal desta rodada: Cloudflare Pages deployment `b7b96568-caa9-464c-8ce7-1f2f4775d704`, build e deploy concluídos com sucesso para o commit `08b0e971a4b402db7da5d74c45a7fb10899d23cd`.
