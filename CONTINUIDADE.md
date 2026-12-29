@@ -376,3 +376,111 @@ Não atribuir fornecedor automaticamente a um lembrete sem fornecedor. Uma event
 ### Próxima etapa
 
 Concluir a pesquisa comparativa de referências e mapear os fluxos atuais de todas as áreas. Em seguida, produzir um diagnóstico de excesso/duplicidade e uma proposta de simplificação de ponta a ponta, sem iniciar implementação antes da aprovação do usuário.
+
+
+
+## Pesquisa de referências e auditoria inicial da experiência — 29/12/2026
+
+### Referências consultadas
+
+Pesquisa realizada antes de definir qualquer proposta de reorganização:
+
+1. Apple Human Interface Guidelines — Tab bars: https://developer.apple.com/design/human-interface-guidelines/tab-bars/
+   - Tab bars são para navegar entre seções principais, não para executar ações.
+   - Devem permanecer consistentes e visíveis durante a navegação.
+   - A quantidade deve ser deliberada; mais abas aumentam a complexidade de navegação.
+2. Apple Human Interface Guidelines — Toolbars: https://developer.apple.com/design/human-interface-guidelines/toolbars/
+   - Barra de ferramentas combina título, controles de navegação e ações da tela.
+   - Os comandos devem ser escolhidos deliberadamente para evitar excesso.
+3. Apple Human Interface Guidelines — Lists and tables: https://developer.apple.com/design/human-interface-guidelines/lists-and-tables/
+   - Listas devem ter textos concisos; itens podem mostrar títulos resumidos e revelar detalhes ao abrir.
+4. Material Design 3 — Navigation bar: https://m3.material.io/components/navigation-bar/overview
+   - A barra móvel é destinada a 3–5 destinos principais de importância semelhante.
+   - Mais de cinco destinos não devem ser colocados na barra; destinos secundários podem ser organizados em abas internas ou navegação alternativa.
+   - Os destinos devem ser consistentes e não mudar entre telas.
+5. Material Design 3 — Navigation rail: https://m3.material.io/components/navigation-rail/overview
+   - Para telas maiores, a navegação lateral se adapta melhor; a navegação deve responder ao tamanho da janela.
+   - Não se deve exibir barra inferior e rail simultaneamente.
+6. Nielsen Norman Group — Basic Patterns for Mobile Navigation: https://www.nngroup.com/articles/mobile-navigation-patterns/
+   - Menus escondidos podem passar despercebidos; se usados, devem existir caminhos de descoberta e acesso alternativos.
+7. Nielsen Norman Group — Heuristic Evaluation Workbook: https://media.nngroup.com/media/articles/attachments/Heuristic_Evaluation_Workbook_-_Nielsen_Norman_Group.pdf
+   - Reconhecimento deve ser favorecido em vez de exigir que a pessoa memorize onde as informações estão.
+   - Prevenção de erros é preferível a depender apenas de mensagens depois do erro.
+8. Referências de produtos de vendas externas:
+   - Oro Field Sales: https://doc.oroinc.com/user/concept-guides/field-sales-app/
+   - Vtiger Field Sales Mobile: https://help.vtiger.com/article/156533957-Field-Sales-Mobile-App
+   - Os exemplos documentam fluxos de visitas, registro de resultados, pedidos e consulta de histórico a partir do cadastro do cliente/conta. Servem como referência de organização funcional, não como prova de que o Gestor deve copiar a mesma navegação.
+
+### Conclusões da pesquisa aplicáveis ao projeto
+
+- A barra inferior atual com seis destinos ultrapassa a recomendação de 3–5 destinos do Material Design 3.
+- Reduzir o número de destinos não deve esconder funções importantes num menu pouco descoberto.
+- Ações de uma área devem ser apresentadas no contexto do registro relacionado; não precisam virar destinos de navegação independentes só porque são funcionalidades.
+- Detalhes e filtros avançados podem ser revelados sob demanda, desde que as ações principais permaneçam fáceis de encontrar.
+- A navegação móvel e a de telas maiores devem ser adaptativas, sem duplicar elementos de navegação.
+- A mesma informação pode aparecer em contextos diferentes para consulta, mas deve ter uma única origem de gravação e atualização.
+
+### Auditoria do código atual — versão main consultada em 29/12/2026
+
+Arquivo analisado: `web/index.html` (HTML/CSS/JS com Supabase), mais estrutura e funções de `web/logica.mjs`. Esta é uma auditoria estática de código; não foi um teste de usabilidade com usuários nem uma inspeção visual completa em navegador.
+
+#### Navegação e estrutura
+- A barra inferior possui seis destinos fixos: Início, Fornecedores, Agenda, Pedidos, Pendências e Relatórios.
+- O botão flutuante de adicionar muda de função conforme a tela: cadastrar fornecedor, agendar visita, criar pendência ou criar pedido. O mesmo app também oferece ações rápidas no Início e botões de registro no perfil do fornecedor.
+- Ao abrir o perfil do fornecedor, a barra inferior e o botão flutuante desaparecem; a pessoa depende do botão Voltar.
+- O layout atual limita o conteúdo principal a 480px mesmo em telas maiores. A experiência desktop ainda precisa de avaliação específica.
+
+#### Início
+- Reúne resumo numérico, alertas, Próximos passos, cinco ações rápidas, visitas de hoje, fornecedores previstos, fornecedores atrasados e possíveis mudanças de dia.
+- Algumas dessas informações já têm áreas próprias (Agenda e Pendências) e também aparecem no perfil do fornecedor.
+- O Início pode estar tentando ser painel, agenda, central de tarefas e menu de ações ao mesmo tempo.
+
+#### Fornecedores e perfil
+- A listagem de fornecedores é simples, com busca e ativação/desativação.
+- O perfil reúne dados básicos, frequência configurada, padrões inferidos, nove ações de registro e histórico com dois filtros (tipo e período).
+- O histórico combina visitas, contatos, condições comerciais, ocorrências, entregas, pedidos e pendências.
+- A concentração de nove ações no bloco Registrar é forte candidata a simplificação contextual; a revisão precisa distinguir ações frequentes de ações ocasionais, sem remover capacidade funcional.
+
+#### Agenda
+- Apresenta fornecedores previstos para o dia, visitas com chegada não registrada, visitas de hoje e futuras.
+- A seção de fornecedores previstos também aparece em Pedidos e no Início.
+- É necessário decidir, após análise dos fluxos, se Agenda é uma área principal ou uma visão de compromissos dentro de outra área.
+
+#### Pendências
+- É uma área própria com listas separadas: vencidas, próximas do vencimento, sem prazo/prazo longo e resolvidas recentemente.
+- As pendências também aparecem no Início e no histórico do fornecedor.
+- Criar pendência permite fornecedor opcional, prazo, lembrete e responsável. O formulário tem mais campos do que a ação básica de anotar algo; avaliar revelação progressiva dos detalhes opcionais.
+
+#### Pedidos
+- A tela possui seletor de data, três contadores, botão de adicionar, fornecedores previstos, lista em aberto e lista de concluídos.
+- Pedidos vinculados a fornecedor e lembretes de compra sem fornecedor ainda precisam ser distinguidos visualmente e nos indicadores, conforme regra aprovada acima.
+- A frequência de atendimento aparece como sugestão para adicionar pedido, enquanto os mesmos fornecedores previstos também aparecem no Início e na Agenda. Isso pode gerar repetição e confusão entre previsão de visita e necessidade de fazer pedido.
+
+#### Relatórios
+- A área concentra filtros de período e fornecedor, indicadores de visitas, pontualidade, duração, frequência, negociações, condições, mudanças, pedidos, entregas, pendências, tabela por fornecedor e exportações.
+- É uma área de consulta e análise, não precisa competir com as ações operacionais diárias.
+- A quantidade de indicadores pode ser organizada em grupos e detalhes sob demanda, sem eliminar dados.
+
+#### Formulários e ações
+- Há formulários separados para contato, visita/agenda, condições, ocorrências, entrega, pendência, pedido e frequência.
+- Diversos campos são opcionais; em algumas ações, os campos de detalhe podem ser secundários e aparecer apenas quando necessários.
+- O perfil oferece ações distintas para WhatsApp e ligação, embora compartilhem boa parte do formulário.
+- Existem diferentes estados de contato e pedido. A auditoria funcional precisa consolidar nomenclatura e transições antes de propor simplificação visual.
+
+### Oportunidades prioritárias identificadas (ainda não aprovadas como solução)
+
+1. Rever os seis destinos de navegação e separar navegação principal de tarefas/ações contextuais.
+2. Evitar que Início, Agenda e Pedidos repitam listas de fornecedores previstos sem deixar claro o propósito de cada uma.
+3. Simplificar o perfil do fornecedor, priorizando ações comuns e agrupando registros menos frequentes sem escondê-los de forma difícil de descobrir.
+4. Tornar o Início mais orientado ao que requer ação agora, sem replicar telas inteiras.
+5. Avaliar se Pendências e Agenda precisam de destinos próprios ou se parte do conteúdo pode ser apresentada por contexto.
+6. Enxugar formulários por padrão e revelar campos avançados apenas quando forem necessários.
+7. Organizar Relatórios por temas e profundidade, mantendo exportação e histórico.
+8. Harmonizar rótulos, estados, botões e feedback de sucesso/erro em todos os fluxos.
+
+### Limites e próximos passos da auditoria
+
+- Não foi feita análise de analytics de uso, gravação de sessão ou telemetria; não sabemos quais ações o usuário mais utiliza.
+- Não foi feita observação de uso real com o usuário; frequência e prioridade das ações precisam ser confirmadas.
+- Não foram modificados código, banco de dados, dados de usuário ou deployment.
+- Próxima etapa: mapear os fluxos ponta a ponta e as relações de dados (contato/visita, pedido, entrega, pendência e lembrete de compra sem fornecedor); identificar redundâncias reais versus repetições úteis; então apresentar uma arquitetura de informação simplificada com justificativa e exemplos de uso para aprovação.
