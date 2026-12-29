@@ -439,58 +439,28 @@
 
   // ---------- Início ----------
   function renderInicio(view) {
-    const t = hoje(), lim = addDias(3);
-    const abertas = pendencias.filter(p => p.estado === 'pendente');
-    const vencidas = abertas.filter(p => p.data_limite && p.data_limite < t).length;
-    const proximas = abertas.filter(p => p.data_limite && p.data_limite >= t && p.data_limite <= lim).length;
+    const t = hoje();
     const hojeAg = agenda.filter(a => diaDe(a.programada_para) === t);
-    const alertas = [];
-    if (vencidas) alertas.push(`${vencidas} pendência(s) vencida(s)`);
-    if (proximas) alertas.push(`${proximas} pendência(s) vencendo nos próximos 3 dias`);
-    const atr = atrasados();
-    if (atr.length) alertas.push(`${atr.length} fornecedor(es) fora do intervalo habitual de visita`);
-    const mud = mudancas();
-    if (mud.length) alertas.push(`${mud.length} fornecedor(es) com sinal de mudança de dia`);
-    const termo = buscaInicio.trim().toLowerCase();
-    const achados = termo ? fornecedores.filter(f => f.nome.toLowerCase().includes(termo) || (f.razao_social || '').toLowerCase().includes(termo)).slice(0, 6) : [];
+    const pedidosFornecedor = pedidosHoje.filter(p => Boolean(p.fornecedor_id) && p.status !== 'concluido');
+    const lembretesPessoais = pedidosHoje.filter(p => !p.fornecedor_id && p.status !== 'concluido');
+    const pendenciasAbertas = pendencias.filter(p => p.estado === 'pendente');
+    const respostas = contatosAbertos.filter(x => x.estado === 'aguardando_resposta');
+    const proximos = blocoProximos();
     view.innerHTML = `
       <div class="card">
         <strong>Resumo de hoje</strong>
         <div class="rel-grid" style="margin-top:10px">
-          <div><div class="muted">Agenda</div><strong>${hojeAg.length}</strong></div>
-          <div><div class="muted">Respostas aguardadas</div><strong>${contatosAbertos.filter(x => x.estado === 'aguardando_resposta').length}</strong></div>
-          <div><div class="muted">Pedidos a concluir</div><strong>${pedidosHoje.filter(x => x.status !== 'concluido').length}</strong></div>
-          <div><div class="muted">Pendências abertas</div><strong>${abertas.length}</strong></div>
+          <div><div class="muted">Visitas aguardando chegada</div><strong>${hojeAg.length}</strong></div>
+          <div><div class="muted">Pedidos de fornecedor em aberto</div><strong>${pedidosFornecedor.length}</strong></div>
+          <div><div class="muted">Lembretes pessoais em aberto</div><strong>${lembretesPessoais.length}</strong></div>
+          <div><div class="muted">Pendências abertas</div><strong>${pendenciasAbertas.length}</strong></div>
+          <div><div class="muted">Respostas aguardadas</div><strong>${respostas.length}</strong></div>
         </div>
-        ${alertas.length ? alertas.map(a => `<div class="row-sub warn">${esc(a)}</div>`).join('') : '<div class="row-sub">Nenhum alerta.</div>'}
       </div>
-      <div class="section-title">Próximos passos</div>
-      <div class="card">${blocoProximos()}</div>
-      <div class="section-title">Ações rápidas</div>
-      <div class="quick-grid">
-        <button class="pill-btn" data-act="qa-visita">Registrar visita</button>
-        <button class="pill-btn" data-act="qa-contato">Novo contato</button>
-        <button class="pill-btn" data-act="qa-entrega">Chegou mercadoria</button>
-        <button class="pill-btn" data-act="qa-pendencia">Nova pendência</button>
-        <button class="pill-btn" data-act="qa-pedidos-dia">Pedidos</button>
-      </div>
-      <div class="section-title">Visitas de hoje</div>
-      <div class="card">${hojeAg.map(rowAgenda).join('') || '<div class="empty">Nenhuma visita programada para hoje.</div>'}</div>
-      <div class="section-title">Costumam vir hoje</div>
-      <div class="card">${blocoSugestoes()}</div>
-      ${atr.length ? `<div class="section-title">Fora do intervalo habitual</div>
-        <div class="card">${atr.map(x => `<div class="row" data-act="open-forn" data-id="${x.f.id}" style="cursor:pointer">
-          <div class="row-main"><div class="row-title">${esc(x.f.nome)}</div>
-          <div class="row-sub warn">Última visita há ${x.dias} dias · costuma voltar a cada ~${x.intervalo}</div></div></div>`).join('')}</div>` : ''}
-      ${mud.length ? `<div class="section-title">Possível mudança de dia</div>
-        <div class="card">${mud.map(x => `<div class="row" data-act="open-forn" data-id="${x.f.id}" style="cursor:pointer">
-          <div class="row-main"><div class="row-title">${esc(x.f.nome)}</div>
-          <div class="row-sub">As últimas 3 visitas foram às ${esc(DIAS_SEMANA[x.p.mudouPara])}s. Abra o perfil para confirmar.</div></div></div>`).join('')}</div>` : ''}
-      <div class="section-title">Busca rápida</div>
-      <input class="search" data-input="busca-inicio" placeholder="Nome ou razão social" value="${esc(buscaInicio)}">
-      ${termo ? `<div class="card">${achados.map(f => `<div class="forn-item" data-act="open-forn" data-id="${f.id}">
-        <div><div class="forn-name">${esc(f.nome)}</div><div class="forn-sub">${esc(f.razao_social || '')}</div></div></div>`).join('') || '<div class="empty">Nenhum fornecedor encontrado.</div>'}</div>` : ''}
-      <div style="margin-top:18px; text-align:center"><button class="link-btn" data-act="sair">Sair da conta</button></div>`;
+      <div class="section-title">Precisa de atenção</div>
+      <div class="card">${proximos || '<div class="empty">Nenhum item exige atenção agora.</div>'}</div>
+      <p class="muted" style="margin:8px 4px">As previsões por frequência são estimativas; visitas agendadas são compromissos registrados. Abra Agenda, Pedidos ou Pendências em Operação para consultar as listas completas.</p>
+      <div style="margin-top:18px;text-align:center"><button class="link-btn" data-act="sair">Sair da conta</button></div>`;
   }
 
   // ---------- Fornecedores ----------
