@@ -110,7 +110,7 @@
   @media print {
     :root { --bg: #fff; --surface: #fff; --text: #000; --muted: #555; --border: #ccc; --accent: #8a7358; }
     body { background: #fff; }
-    .theme-btn, .bottomnav, .fab, .status-bar, .no-print, .sheet, .sheet-backdrop { display: none !important; }
+    .theme-btn, .bottomnav, .fab, .status-bar, .operation-tabs, .no-print, .sheet, .sheet-backdrop { display: none !important; }
     main { max-width: none; padding: 0; overflow: visible; }
     .card { break-inside: avoid; }
   }
@@ -346,7 +346,7 @@
       <div class="topbar">
         <div class="topbar-left">
           <button class="back-btn" data-act="back" style="display:none" aria-label="Voltar">←</button>
-          <h1 id="page-title">Início</h1>
+          <h1 id="page-title">Hoje</h1>
         </div>
         <button class="theme-btn" data-act="theme">Tema</button>
       </div>
@@ -899,6 +899,16 @@
     const cabF = ['Fornecedor', 'Visitas', 'Com compra', 'Pontualidade', 'Entregas', 'Entregas atrasadas', 'Contatos', 'Negociações abertas', 'Pedidos concluídos', 'Pedidos abertos', 'Pendências abertas'];
     const linhasF = r.porForn.map(x => [x.nome, x.visitas, x.comCompra, x.pontual, x.entregas, x.atrasadas, x.contatos, x.abertos, x.pedidosConcluidos, x.pedidosAbertos, x.pendAbertas]);
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabF, ...linhasF]), 'Por fornecedor');
+    const cabPedido = ['Data', 'Fornecedor', 'Descrição', 'Status', 'Canal', 'Observação'];
+    const pedidosFornecedor = (rel.dados.pedidos_dia || []).filter(p => p.fornecedor_id && doForn(p.fornecedor_id) && noPeriodo(p.data_pedido));
+    const lembretesPessoais = !rel.forn ? (rel.dados.pedidos_dia || []).filter(p => !p.fornecedor_id && noPeriodo(p.data_pedido)) : [];
+    const pedidosLegados = (rel.dados.pedidos_site || []).filter(p => doForn(p.fornecedor_id) && noPeriodo(p.finalizado_em || p.iniciado_em));
+    const linhaPedido = p => [p.data_pedido || '', p.fornecedor_id ? nomeForn(p.fornecedor_id) : '', p.descricao || '', p.status || '', canalPedidoLabel(p.canal_pedido), p.observacao || ''];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabPedido, ...pedidosFornecedor.map(linhaPedido)]), 'Pedidos fornecedor');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabPedido, ...lembretesPessoais.map(linhaPedido)]), 'Lembretes pessoais');
+    const cabLegado = ['Iniciado em', 'Finalizado em', 'Fornecedor', 'Status'];
+    const linhasLegado = pedidosLegados.map(p => [p.iniciado_em || '', p.finalizado_em || '', nomeForn(p.fornecedor_id), p.status || '']);
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabLegado, ...linhasLegado]), 'Pedidos site legado');
     const cabV = ['Fornecedor', 'Chegada', 'Saída', 'Duração (min)', 'Houve compra', 'Observação'];
     const linhasV = r.visitasLista.map(v => [
       nomeForn(v.fornecedor_id), fmtDataHora(v.chegada), v.saida ? fmtDataHora(v.saida) : '',
@@ -989,7 +999,7 @@
           observacao: body.querySelector('#c-obs').value.trim() || null
         };
         const fn = existing
-          ? () => sb.from('interacoes').update(row).eq('id', existing.id)
+          ? () => sb.from('interacoes').update(row).eq('id', existing.id).eq('user_id', session.user.id)
           : () => sb.from('interacoes').insert({ ...row, fornecedor_id: fid, user_id: session.user.id });
         salvar(body, fn);
       };
@@ -1007,7 +1017,7 @@
         const compra = body.querySelector('#v-compra').value;
         if (!compra) return showErr(body, 'Escolha se houve compra.');
         const observacao = body.querySelector('#v-obs').value.trim() || null;
-        salvar(body, () => sb.from('interacoes').update({ saida: new Date().toISOString(), houve_compra: compra === 'sim', observacao }).eq('id', v.id));
+        salvar(body, () => sb.from('interacoes').update({ saida: new Date().toISOString(), houve_compra: compra === 'sim', observacao }).eq('id', v.id).eq('user_id', session.user.id));
       };
     });
   }
@@ -1189,7 +1199,7 @@
       ${actionsHtml('Marcar como resolvida')}`, body => {
       body.querySelector('#s2-save').onclick = () => {
         const observacao_resolucao = body.querySelector('#r-obs').value.trim() || null;
-        salvar(body, () => sb.from('pendencias').update({ estado: 'resolvida', resolvida_em: new Date().toISOString(), observacao_resolucao }).eq('id', p.id));
+        salvar(body, () => sb.from('pendencias').update({ estado: 'resolvida', resolvida_em: new Date().toISOString(), observacao_resolucao }).eq('id', p.id).eq('user_id', session.user.id));
       };
     });
   }
@@ -1235,17 +1245,17 @@
   }
   async function agendaRemover(id) {
     if (!confirm('Remover esta visita da agenda?')) return;
-    const { error } = await sb.from('interacoes').delete().eq('id', id).is('chegada', null);
+    const { error } = await sb.from('interacoes').delete().eq('id', id).eq('user_id', session.user.id).is('chegada', null);
     if (error) return alert('Não consegui remover. Tente de novo.');
     refresh();
   }
   async function pendReabrir(id) {
-    const { error } = await sb.from('pendencias').update({ estado: 'pendente', resolvida_em: null }).eq('id', id);
+    const { error } = await sb.from('pendencias').update({ estado: 'pendente', resolvida_em: null }).eq('id', id).eq('user_id', session.user.id);
     if (error) return alert('Não consegui reabrir. Tente de novo.');
     refresh();
   }
   async function toggleAtivo(id, ativo) {
-    const { error } = await sb.from('fornecedores').update({ ativo: !ativo }).eq('id', id);
+    const { error } = await sb.from('fornecedores').update({ ativo: !ativo }).eq('id', id).eq('user_id', session.user.id);
     if (error) return alert('Não consegui salvar agora. Tente de novo.');
     refresh();
   }
