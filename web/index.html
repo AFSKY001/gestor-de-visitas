@@ -908,6 +908,8 @@
     ];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(resumo), 'Resumo');
     const cabF = ['Fornecedor', 'Visitas', 'Com compra', 'Pontualidade', 'Entregas', 'Entregas atrasadas', 'Contatos', 'Negociações abertas', 'Pedidos concluídos', 'Pedidos abertos', 'Pendências abertas'];
+    const cadastroF = fornecedores.map(f => [f.nome, f.razao_social || '', cnpjExibicao(f.cnpj), f.ativo ? 'Ativo' : 'Desativado']);
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Fornecedor', 'Razão social', 'CNPJ', 'Situação'], ...cadastroF]), 'Cadastro fornecedores');
     const linhasF = r.porForn.map(x => [x.nome, x.visitas, x.comCompra, x.pontual, x.entregas, x.atrasadas, x.contatos, x.abertos, x.pedidosConcluidos, x.pedidosAbertos, x.pendAbertas]);
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabF, ...linhasF]), 'Por fornecedor');
     const cabPedido = ['Data', 'Fornecedor', 'Descrição', 'Status', 'Canal', 'Visita de origem', 'Observação'];
@@ -973,6 +975,8 @@
     try { ({ error } = await fn()); } catch (e) { error = e; }
     if (error) {
       btn.disabled = false; btn.textContent = txt;
+      if (error.code === '23505' && String(error.message || '').includes('fornecedores_user_cnpj_unique'))
+        return showErr(body, 'Este CNPJ já está cadastrado em outro fornecedor. Abra o cadastro existente para atualizar os dados.');
       return showErr(body, 'Não consegui salvar. Tente de novo. (' + (error.message || error) + ')');
     }
     closeSheet2(true);
