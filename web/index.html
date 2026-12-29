@@ -159,6 +159,12 @@
     return m < 60 ? m + 'min' : Math.floor(m / 60) + 'h ' + (m % 60) + 'min';
   }
   function classificaEntrega(e) { return logica.classificaEntrega(e); }
+  function cnpjExibicao(valor) { return valor ? logica.formatarCnpj(valor) : ''; }
+  function normalizarTextoCadastro(valor) { return String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function possiveisDuplicadosFornecedor(nome, razao, ignorarId) {
+    const alvos = [normalizarTextoCadastro(nome), normalizarTextoCadastro(razao)].filter(Boolean);
+    return fornecedores.filter(f => f.id !== ignorarId && [f.nome, f.razao_social].some(v => alvos.includes(normalizarTextoCadastro(v))));
+  }
 
   const ESTADOS = [
     { v: 'aberta', l: 'Aberta' }, { v: 'aguardando_resposta', l: 'Aguardando resposta' },
@@ -466,12 +472,12 @@
   // ---------- Fornecedores ----------
   function renderFornecedores(view) {
     const term = search.trim().toLowerCase();
-    const lista = fornecedores.filter(f => !term || f.nome.toLowerCase().includes(term) || (f.razao_social || '').toLowerCase().includes(term));
+    const lista = fornecedores.filter(f => !term || f.nome.toLowerCase().includes(term) || (f.razao_social || '').toLowerCase().includes(term) || (f.cnpj || '').toLowerCase().includes(term) || cnpjExibicao(f.cnpj).toLowerCase().includes(term));
     view.innerHTML = `
-      <input class="search" data-input="busca" placeholder="Buscar por nome ou razão social" value="${esc(search)}">
+      <input class="search" data-input="busca" placeholder="Buscar por nome, razão social ou CNPJ" value="${esc(search)}">
       <div class="card">${lista.map(f => `
         <div class="forn-item ${f.ativo ? '' : 'inactive'}" data-act="open-forn" data-id="${f.id}">
-          <div><div class="forn-name">${esc(f.nome)}</div><div class="forn-sub">${esc(f.razao_social || '')}</div></div>
+          <div><div class="forn-name">${esc(f.nome)}</div><div class="forn-sub">${esc(f.razao_social || '')}${f.cnpj ? ' · ' + esc(cnpjExibicao(f.cnpj)) : ''}</div></div>
           <button class="pill-btn" data-act="toggle-forn" data-id="${f.id}" data-ativo="${f.ativo}">${f.ativo ? 'Desativar' : 'Reativar'}</button>
         </div>`).join('') || '<div class="empty">Nenhum fornecedor encontrado. Toque em + para cadastrar.</div>'}</div>`;
   }
@@ -591,10 +597,10 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px">
           <div><div class="forn-name" style="font-size:1rem">${esc(f.nome)}</div>
-          <div class="forn-sub">${esc(f.razao_social || 'Sem razão social cadastrada')}</div></div>
+          <div class="forn-sub">${esc(f.razao_social || 'Sem razão social cadastrada')}</div>${f.cnpj ? '<div class="forn-sub">CNPJ: ' + esc(cnpjExibicao(f.cnpj)) + '</div>' : '<div class="forn-sub">CNPJ não informado</div>'}</div>
           <span class="badge">${f.ativo ? 'Ativo' : 'Desativado'}</span>
         </div>
-        <button class="pill-btn" style="margin-top:12px" data-act="toggle-forn" data-id="${f.id}" data-ativo="${f.ativo}">${f.ativo ? 'Desativar fornecedor' : 'Reativar fornecedor'}</button>
+        <div class="quick-grid" style="margin-top:12px"><button class="pill-btn" data-act="fornecedor-edit" data-id="${f.id}">Editar cadastro</button><button class="pill-btn" data-act="toggle-forn" data-id="${f.id}" data-ativo="${f.ativo}">${f.ativo ? 'Desativar fornecedor' : 'Reativar fornecedor'}</button></div>
       </div>
       ${cardFrequencia(f.id)}
       ${cardPadrao(f.id)}
@@ -984,16 +990,41 @@
       ${ativos.map(f => `<button class="pick-item" data-act="pick" data-id="${f.id}">${esc(f.nome)}</button>`).join('')}</div>`);
   }
 
-  function openNovoFornecedor() {
-    openSheet2(`<strong>Novo fornecedor</strong><div class="err" id="s2-err" style="display:none"></div>
-      <label for="f-nome">Nome da empresa</label><input id="f-nome" placeholder="Ex.: Distribuidora Boa Vista">
-      <label for="f-razao">Razão social (opcional)</label><input id="f-razao" placeholder="Ex.: Boa Vista Comércio Ltda">
-      ${actionsHtml()}`, body => {
-      body.querySelector('#s2-save').onclick = () => {
-        const nome = body.querySelector('#f-nome').value.trim();
-        const razao = body.querySelector('#f-razao').value.trim() || null;
-        if (!nome) return showErr(body, 'Informe o nome da empresa.');
-        salvar(body, () => sb.from('fornecedores').insert({ nome, razao_social: razao, user_id: session.user.id }));
+  function openNovoFornecedor() { abrirFormularioFornecedor(null); }
+  function openEditarFornecedor(fid) { const f = fornById(fid); if (f) abrirFormularioFornecedor(f); }
+  function abrirFormularioFornecedor(existing) {
+    const titulo = existing ? 'Editar cadastro' : 'Novo fornecedor';
+    const nome = existing ? esc(existing.nome) : '';
+    const razao = existing ? esc(existing.razao_social || '') : '';
+    const cnpj = existing ? esc(cnpjExibicao(existing.cnpj)) : '';
+    const ajuda = existing ? 'Informe o CNPJ para impedir que a mesma empresa seja cadastrada novamente.' : 'O CNPJ é usado para bloquear cadastros repetidos. Aceita números e letras no novo padrão.';
+    openSheet2('<strong>' + titulo + '</strong><div class="err" id="s2-err" style="display:none"></div>' +
+      '<label for="f-nome">Nome da empresa</label><input id="f-nome" value="' + nome + '" placeholder="Ex.: Distribuidora Boa Vista">' +
+      '<label for="f-razao">Razão social (opcional)</label><input id="f-razao" value="' + razao + '" placeholder="Ex.: Boa Vista Comércio Ltda">' +
+      '<label for="f-cnpj">CNPJ (opcional)</label><input id="f-cnpj" maxlength="18" autocomplete="off" autocapitalize="characters" value="' + cnpj + '" placeholder="00.000.000/0000-00">' +
+      '<div class="muted" style="margin:-4px 0 10px">' + ajuda + '</div>' + actionsHtml(existing ? 'Salvar alterações' : 'Salvar'), body => {
+      body.querySelector('#s2-save').onclick = async () => {
+        const nomeNovo = body.querySelector('#f-nome').value.trim();
+        const razaoNova = body.querySelector('#f-razao').value.trim() || null;
+        const digitado = body.querySelector('#f-cnpj').value.trim();
+        const cnpjNovo = digitado ? logica.normalizarCnpj(digitado) : null;
+        if (!nomeNovo) return showErr(body, 'Informe o nome da empresa.');
+        if (cnpjNovo && !logica.validarCnpj(cnpjNovo)) return showErr(body, 'CNPJ inválido. Confira os 14 caracteres e os dígitos verificadores.');
+        if (cnpjNovo) {
+          let q = sb.from('fornecedores').select('id,nome').eq('user_id', session.user.id).eq('cnpj', cnpjNovo);
+          if (existing) q = q.neq('id', existing.id);
+          const { data: repetido, error } = await q.limit(1).maybeSingle();
+          if (error) return showErr(body, 'Não consegui verificar esse CNPJ. Tente novamente. (' + (error.message || error) + ')');
+          if (repetido) return showErr(body, 'Este CNPJ já está cadastrado em "' + repetido.nome + '". Abra o cadastro existente em vez de criar outro.');
+        }
+        const similares = possiveisDuplicadosFornecedor(nomeNovo, razaoNova, existing && existing.id);
+        if (similares.length) {
+          const nomes = similares.map(f => f.nome).join(', ');
+          if (!confirm('Atenção: já existe cadastro com nome ou razão social semelhante: ' + nomes + '.\\n\\nSe for a mesma empresa, cancele e atualize o cadastro existente. Se forem empresas diferentes, confirme para continuar.')) return;
+        }
+        const dados = { nome: nomeNovo, razao_social: razaoNova, cnpj: cnpjNovo };
+        if (existing) salvar(body, () => sb.from('fornecedores').update(dados).eq('id', existing.id).eq('user_id', session.user.id));
+        else salvar(body, () => sb.from('fornecedores').insert({ ...dados, user_id: session.user.id }));
       };
     });
   }
@@ -1395,6 +1426,7 @@
       case 'fab': return fabAction();
       case 'sheet-close': return closeSheet2(false);
       case 'open-forn': profile = emptyProfile(); openFornecedorId = id; current = 'fornecedores'; return refresh();
+      case 'fornecedor-edit': return openEditarFornecedor(id);
       case 'toggle-forn': return toggleAtivo(id, el.dataset.ativo === 'true');
       case 'qa-visita': return pick('Registrar visita em qual fornecedor?', f => registrarChegada(f));
       case 'qa-contato': return pick('Contato com qual fornecedor?', f => {
