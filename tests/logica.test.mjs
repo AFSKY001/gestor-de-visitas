@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import * as logica from '../web/logica.mjs';
 import assert from 'node:assert/strict';
 import {
   classificaEntrega, padroesVisitas, padroesEntregas,
@@ -143,4 +144,20 @@ test('relatório não soma lembrete pessoal nas métricas de fornecedor', () => 
   assert.equal(r.lembretesPessoaisAbertos, 0);
   assert.equal(r.pedidosLegadosSite, 1);
   assert.equal(r.porForn[0].pedidosConcluidos, 1);
+});
+
+
+test('valida CNPJ numérico tradicional e normaliza máscara', () => {
+  assert.equal(logica.validarCnpj('11.222.333/0001-81'), true);
+  assert.equal(logica.normalizarCnpj('11.222.333/0001-81'), '11222333000181');
+  assert.equal(logica.formatarCnpj('11222333000181'), '11.222.333/0001-81');
+});
+test('valida CNPJ alfanumérico conforme o novo padrão', () => {
+  assert.equal(logica.validarCnpj('12.ABC.345/01DE-35'), true);
+  assert.equal(logica.normalizarCnpj('12.abc.345/01de-35'), '12ABC34501DE35');
+});
+test('rejeita CNPJ com dígito verificador inválido ou formato incompleto', () => {
+  assert.equal(logica.validarCnpj('11.222.333/0001-80'), false);
+  assert.equal(logica.validarCnpj('11.222.333/0001'), false);
+  assert.equal(logica.validarCnpj('11.111.111/1111-11'), false);
 });
