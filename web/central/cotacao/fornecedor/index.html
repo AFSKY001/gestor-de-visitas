@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F1EA">
+<title>Cotação — Fornecedor</title>
+<style>
+  :root { --bg:#F4F1EA; --text:#282828; --muted:#89877F; --bronze:#A28B70; --surface:#FFFFFF; --line:#E4DFD3; --bad:#A33; --ok:#4F6B3A; }
+  [data-theme="dark"] { --bg:#222320; --text:#F4F1EA; --muted:#9C9A92; --surface:#34352F; --line:#44453E; --bad:#E08A7A; --ok:#A5C48A; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+  header { padding:16px 18px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:1rem; margin:0; font-weight:600; }
+  header .sub { color:var(--muted); font-size:.85rem; margin-top:2px; }
+  main { max-width:600px; margin:0 auto; padding:18px 16px 80px; }
+  h2 { font-size:.8rem; font-weight:600; color:var(--bronze); text-transform:uppercase; letter-spacing:.06em; margin:20px 0 8px; }
+  input { font:inherit; width:100%; padding:12px 13px; border-radius:12px; border:1px solid var(--line); background:var(--surface); color:var(--text); }
+  label { font-size:.8rem; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
+  button { font:inherit; cursor:pointer; border-radius:12px; border:1px solid var(--line); background:var(--surface); color:var(--text); padding:12px 16px; }
+  button.primary { background:var(--text); color:var(--bg); border-color:var(--text); width:100%; font-weight:600; }
+  button:disabled { opacity:.5; cursor:default; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:14px; margin:10px 0; }
+  .cotacao { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; text-align:left; margin:8px 0; }
+  .cotacao small { display:block; color:var(--muted); font-weight:400; }
+  .msg { min-height:1.2em; font-size:.9rem; color:var(--muted); margin:10px 0; }
+  .msg.erro { color:var(--bad); }
+  .mut { color:var(--muted); font-size:.85rem; }
+  .item { padding:14px 0; border-bottom:1px solid var(--line); }
+  .item:last-child { border-bottom:0; }
+  .item .nome { font-weight:600; margin-bottom:8px; }
+  .grade { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .grade .full { grid-column:1/-1; }
+  .check { display:flex; align-items:center; gap:8px; font-size:.9rem; color:var(--muted); }
+  .check input { width:18px; height:18px; }
+  .item.nao { opacity:.5; }
+  .fixo { position:fixed; left:0; right:0; bottom:0; padding:12px 16px calc(12px + env(safe-area-inset-bottom)); background:var(--bg); border-top:1px solid var(--line); }
+  .fixo .inner { max-width:600px; margin:0 auto; display:flex; gap:10px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo">Cotação de preços</h1>
+  <div class="sub" id="subtitulo">Entre com o código e a senha da sua empresa</div>
+</header>
+
+<main>
+  <!-- LOGIN -->
+  <section id="telaLogin">
+    <div class="card">
+      <label>Código da empresa<input id="codigo" autocomplete="username" autocapitalize="characters"></label>
+      <label style="margin-top:10px">Senha<input id="senha" type="password" autocomplete="current-password"></label>
+      <div style="margin-top:14px"><button class="primary" id="btnEntrar">Entrar</button></div>
+      <p class="msg" id="msgLogin"></p>
+    </div>
+  </section>
+
+  <!-- LISTA DE COTAÇÕES -->
+  <section id="telaLista" hidden>
+    <h2>Cotações para a sua empresa</h2>
+    <div id="lista"></div>
+    <p class="msg" id="msgLista"></p>
+    <button id="btnSair" style="margin-top:10px">Sair</button>
+  </section>
+
+  <!-- PREENCHIMENTO -->
+  <section id="telaCotacao" hidden>
+    <button id="btnVoltar" style="margin-bottom:6px">← Outras cotações</button>
+    <h2 id="nomeCotacao"></h2>
+    <p class="mut">Preencha o preço e a marca do que você tem. O que não tiver, marque “Não tem”.</p>
+    <div class="card" id="itens"></div>
+    <p class="mut" id="contagem"></p>
+  </section>
+</main>
+
+<div class="fixo" id="barraSalvar" hidden>
+  <div class="inner">
+    <button class="primary" id="btnSalvar">Salvar preços</button>
+  </div>
+</div>
+<div style="max-width:600px;margin:0 auto;padding:0 16px"><p class="msg" id="msgSalvar"></p></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0/dist/umd/supabase.min.js"></script>
+<script>
+  const sb = supabase.createClient('https://xfkyxssykcbduwdcceuj.supabase.co', 'sb_publishable_eheIlyQJkB692tUzEYIqow_t1nw9sWv');
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmtPreco = v => v == null ? '' : Number(v).toFixed(2).replace('.', ',');
+  const lerPreco = t => { t = String(t ?? '').trim(); if (!t) return null; t = t.includes(',') ? t.replace(/\./g,'').replace(',', '.') : t; const n = parseFloat(t); return isNaN(n) ? NaN : n; };
+  const dataBr = s => s ? s.split('-').reverse().join('/') : '';
+
+  // Código e senha ficam só na memória desta aba: ao recarregar, o fornecedor entra de novo
+  let LOGIN = null, EMPRESA = '', COTACOES = [], ATUAL = null;
+
+  function msg(id, t, erro) { const el = $(id); el.textContent = t || ''; el.classList.toggle('erro', !!erro); }
+
+  function explicaErro(e) {
+    const m = (e && e.message) || '';
+    if (m.includes('login_invalido')) return 'Código ou senha incorretos.';
+    if (m.includes('cotacao_nao_encontrada')) return 'Essa cotação não está disponível para a sua empresa.';
+    if (m.includes('preco_invalido')) return 'Há um preço inválido. Use números, como 12,90.';
+    if (m.includes('dados_invalidos')) return 'Não consegui organizar os dados. Recarregue a página e tente de novo.';
+    return 'Não foi possível concluir agora. Verifique a internet e tente de novo.';
+  }
+
+  async function entrar() {
+    const codigo = $('codigo').value.trim(), senha = $('senha').value;
+    if (!codigo || !senha) { msg('msgLogin', 'Digite o código e a senha.', true); return; }
+    $('btnEntrar').disabled = true; msg('msgLogin', 'Entrando...');
+    const r = await sb.rpc('fornecedor_cotacoes', { p_codigo: codigo, p_senha: senha });
+    $('btnEntrar').disabled = false;
+    if (r.error) { msg('msgLogin', explicaErro(r.error), true); return; }
+    LOGIN = { codigo, senha };
+    EMPRESA = r.data.empresa;
+    COTACOES = r.data.cotacoes || [];
+    $('senha').value = '';
+    $('titulo').textContent = EMPRESA;
+    $('subtitulo').textContent = 'Cotações da sua empresa';
+    mostrarLista();
+  }
+
+  function mostrarLista() {
+    $('telaLogin').hidden = true; $('telaCotacao').hidden = true; $('barraSalvar').hidden = true;
+    $('telaLista').hidden = false;
+    $('lista').innerHTML = COTACOES.length
+      ? COTACOES.map((c, i) => `<button class="cotacao card" data-i="${i}"><span><b>${esc(c.nome)}</b><small>${c.produtos.length} produto(s) · ${dataBr(c.data)}</small></span><span>›</span></button>`).join('')
+      : '<p class="mut">Nenhuma cotação para a sua empresa no momento.</p>';
+    msg('msgLista', '');
+  }
+
+  $('lista').onclick = e => {
+    const b = e.target.closest('button[data-i]'); if (!b) return;
+    abrirCotacao(COTACOES[Number(b.dataset.i)]);
+  };
+
+  function abrirCotacao(c) {
+    ATUAL = c;
+    $('telaLista').hidden = true; $('telaCotacao').hidden = false; $('barraSalvar').hidden = false;
+    $('nomeCotacao').textContent = c.nome;
+    let html = '', ultimaCat = null;
+    c.produtos.forEach(p => {
+      if (p.categoria !== ultimaCat) { html += p.categoria ? `<h2>${esc(p.categoria)}</h2>` : ''; ultimaCat = p.categoria; }
+      const o = p.oferta || {}, nao = !!o.nao_tem, dis = nao ? ' disabled' : '';
+      html += `<div class="item ${nao ? 'nao' : ''}" data-p="${p.id}">
+        <div class="nome">${esc(p.nome)}${p.codigo ? ` <span class="mut">${esc(p.codigo)}</span>` : ''}</div>
+        <div class="grade">
+          <label class="full">Marca<input data-f="marca" value="${esc(o.marca || '')}"${dis}></label>
+          <label>Preço (R$)<input data-f="preco" inputmode="decimal" placeholder="0,00" value="${fmtPreco(o.preco)}"${dis}></label>
+          <label>Quantidade<input data-f="quantidade" value="${esc(o.quantidade || '')}"${dis}></label>
+          <label>Embalagem<input data-f="embalagem" value="${esc(o.embalagem || '')}"${dis}></label>
+          <label class="full">Observação<input data-f="obs" value="${esc(o.obs || '')}"${dis}></label>
+          <label class="check"><input type="checkbox" data-f="venc" ${o.venc ? 'checked' : ''}${dis}> Validade próxima</label>
+          <label>Data de validade<input type="date" data-f="vdata" value="${esc(o.vdata || '')}"${dis}></label>
+          <label class="check full"><input type="checkbox" data-f="nao_tem" ${nao ? 'checked' : ''}> Não tenho este produto</label>
+        </div>
+      </div>`;
+    });
+    $('itens').innerHTML = html || '<p class="mut">Esta cotação não tem produtos.</p>';
+    msg('msgSalvar', '');
+    atualizarContagem();
+    window.scrollTo(0, 0);
+  }
+
+  function atualizarContagem() {
+    const n = [...$('itens').querySelectorAll('.item')].filter(el => {
+      const p = el.querySelector('[data-f="preco"]');
+      return p && !isNaN(lerPreco(p.value)) && lerPreco(p.value) !== null;
+    }).length;
+    $('contagem').textContent = `${n} de ${ATUAL.produtos.length} produtos com preço`;
+  }
+
+  // ao marcar "Não tenho", bloqueia os campos do produto
+  $('itens').addEventListener('change', e => {
+    const t = e.target;
+    if (t.dataset.f === 'nao_tem') {
+      const item = t.closest('.item');
+      item.classList.toggle('nao', t.checked);
+      item.querySelectorAll('[data-f]:not([data-f="nao_tem"])').forEach(el => el.disabled = t.checked);
+    }
+    atualizarContagem();
+  });
+  $('itens').addEventListener('input', atualizarContagem);
+
+  $('btnSalvar').onclick = async () => {
+    const itens = [];
+    for (const el of $('itens').querySelectorAll('.item')) {
+      const get = f => el.querySelector(`[data-f="${f}"]`);
+      const nao = get('nao_tem').checked;
+      const precoTxt = get('preco').value;
+      const preco = nao ? null : lerPreco(precoTxt);
+      if (!nao && precoTxt.trim() && isNaN(preco)) {
+        msg('msgSalvar', `Preço inválido em "${el.querySelector('.nome').textContent.trim()}". Use números, como 12,90.`, true);
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      itens.push({
+        produto_id: el.dataset.p,
+        marca: nao ? null : get('marca').value.trim() || null,
+        preco,
+        quantidade: nao ? null : get('quantidade').value.trim() || null,
+        embalagem: nao ? null : get('embalagem').value.trim() || null,
+        obs: nao ? null : get('obs').value.trim() || null,
+        venc: nao ? false : get('venc').checked,
+        vdata: nao || !get('venc').checked ? null : get('vdata').value || null,
+        nao_tem: nao
+      });
+    }
+    $('btnSalvar').disabled = true; msg('msgSalvar', 'Salvando...');
+    const r = await sb.rpc('fornecedor_enviar', { p_codigo: LOGIN.codigo, p_senha: LOGIN.senha, p_cotacao: ATUAL.id, p_itens: itens });
+    $('btnSalvar').disabled = false;
+    if (r.error) { msg('msgSalvar', explicaErro(r.error) + ' Seus preços ainda não foram salvos.', true); return; }
+    msg('msgSalvar', `Salvo ✓ (${r.data} produto(s) gravados). Você pode voltar e alterar quando quiser.`);
+    // atualiza a memória local com o que foi gravado
+    itens.forEach(it => { const p = ATUAL.produtos.find(x => x.id === it.produto_id); if (p) p.oferta = { ...it }; });
+  };
+
+  $('btnVoltar').onclick = () => mostrarLista();
+  $('btnSair').onclick = () => { LOGIN = null; COTACOES = []; $('titulo').textContent = 'Cotação de preços'; $('subtitulo').textContent = 'Entre com o código e a senha da sua empresa'; $('telaLista').hidden = true; $('telaLogin').hidden = false; };
+  $('btnEntrar').onclick = entrar;
+  $('senha').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
+</script>
+</body>
+</html>
