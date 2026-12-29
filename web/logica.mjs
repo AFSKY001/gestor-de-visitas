@@ -144,7 +144,7 @@ export function calcular({ dados, modo, mes, ano, fornecedorId, fornecedores, ab
   const pedidosAbertosLista = pedidosFornecedor.filter(p => p.status !== 'concluido');
   const lembretesConcluidosLista = lembretesPessoais.filter(p => p.status === 'concluido' && noPeriodo(p.concluido_em || p.data_pedido));
   const lembretesAbertosLista = lembretesPessoais.filter(p => p.status !== 'concluido');
-  const pedidosLegados = (d.pedidos_site || []).filter(p => !fornecedorId || p.fornecedor_id === fornecedorId);
+  const pedidosLegados = (d.pedidos_site || []).filter(p => (!fornecedorId || p.fornecedor_id === fornecedorId) && noPeriodo(p.finalizado_em || p.iniciado_em));
   const pedidosPorCanal = { whatsapp: 0, ligacao: 0, presencial: 0, site: 0, outro: 0, sem_canal: 0 };
   pedidosConcluidosLista.forEach(p => {
     if (p.canal_pedido && Object.prototype.hasOwnProperty.call(pedidosPorCanal, p.canal_pedido)) pedidosPorCanal[p.canal_pedido]++;
@@ -228,10 +228,6 @@ export function proximaOcorrencia(frequencia, referencia, aPartirDe) {
 export function fornecedoresPrevistos({ fornecedores, data }) {
   return fornecedores.filter(f => f.ativo && f.frequencia_atendimento && f.proxima_visita_em)
     .filter(f => proximaOcorrencia(f.frequencia_atendimento, f.proxima_visita_em, data) === data);
-}
-export function tarefaUnicaParaBaixa(tarefas) {
-  const abertas = (tarefas || []).filter(t => t.status !== 'concluido');
-  return abertas.length === 1 ? abertas[0].id : null;
 }
 
 
