@@ -950,3 +950,24 @@ O usuário aprovou expressamente a proposta de reorganização da navegação em
 - Decisão de navegação: **APROVADA pelo usuário em 29/12/2026**.
 - Implementação: ainda não iniciada.
 - Próximo trabalho de preparação: fechar as decisões funcionais remanescentes da seção anterior, especialmente agrupamento de ações do perfil, conciliação dos pedidos legados do site e tratamento de múltiplos pedidos originados de uma mesma visita.
+
+
+## Aprovação do agrupamento de ações no perfil do fornecedor — 29/12/2026
+
+O usuário aprovou agrupar as ações do perfil em uma ação principal **“Registrar atividade”**, para reduzir a quantidade de botões simultâneos sem retirar funcionalidades.
+
+### Comportamento aprovado
+
+- “Registrar atividade” abre uma lista clara de atividades disponíveis: visita, WhatsApp, ligação, pedido, entrega, pendência, condição comercial e ocorrência.
+- A lista deve usar nomes diretos e descrições curtas quando necessárias; não criar categorias artificiais nem esconder funcionalidades importantes.
+- Quando houver visita em andamento, **“Registrar saída”** permanece em destaque e acessível diretamente no perfil, sem obrigar o usuário a abrir “Registrar atividade”.
+- O agrupamento é uma mudança de organização visual e fluxo; não deve alterar os tipos de registro nem misturar seus ciclos de vida.
+- Cada atividade deve continuar gravando/atualizando sua entidade original, preservando histórico, fornecedor, usuário e timestamps.
+- Ações contextuais podem aparecer diretamente quando forem relevantes ao estado atual; não duplicar a mesma ação em vários lugares sem necessidade.
+
+### Estado e limites
+
+- Agrupamento de ações no perfil: **APROVADO pelo usuário em 29/12/2026**.
+- Implementação no código: não iniciada.
+- Nenhuma migration, alteração de dados, publicação ou merge foi autorizada por esta aprovação.
+- Próxima especificação: decidir a conciliação dos pedidos antigos registrados pelo site e formalizar a regra de múltiplos pedidos associados a uma mesma visita. A recomendação técnica é manter os registros antigos preservados e sem associação automática; permitir que vários pedidos apontem para a mesma visita quando cada vínculo for escolhido explicitamente.
