@@ -523,5 +523,5 @@ Assim, os dados atuais não apresentam divergência de proprietário/fornecedor 
 - Exportação Excel ganhou a aba `Cadastro fornecedores`, com nome, razão social, CNPJ e situação.
 - Migration aplicada em produção: `20261229140032_cnpj_fornecedores_bloqueio_duplicidade`; coluna, formato e índice único foram confirmados no schema.
 - Os fornecedores antigos permaneceram com CNPJ nulo; não foram inventados nem preenchidos automaticamente. Cada cadastro antigo pode ser completado pelo botão **Editar cadastro** no perfil.
-- Verificação atual: quantidade não retornada fornecedores ainda sem CNPJ; quantidade não retornada CNPJs duplicados no banco.
+- Verificação atual: 24 fornecedores antigos ainda sem CNPJ; 0 CNPJs duplicados no banco. Os 24 registros existentes serão completados manualmente, sem atribuir números por suposição.
 - Teste isolado Node da validação de CNPJ: 5 verificações aprovadas (CNPJ numérico válido, CNPJ alfanumérico válido, inválido, repetido e formatação). A suíte completa do projeto ainda não foi executada nesta rodada.
