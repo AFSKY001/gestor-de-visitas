@@ -498,3 +498,13 @@ Consulta somente de leitura comparou `user_id` de cada registro com o `user_id` 
 - `entregas`: 0 inconsistências.
 
 Assim, os dados atuais não apresentam divergência de proprietário/fornecedor nas três tabelas. A migration mantém a validação adicional de mesma identidade entre registros relacionados. Nenhum dado foi alterado.
+
+
+
+### Publicação na versão principal — 29/12/2026
+
+- Por decisão do usuário, a entrega será feita diretamente na branch principal, sem fluxo de versão de teste.
+- A migration `20261229130000_vinculos_explicitos_pedidos_visitas_entregas.sql` foi aplicada com sucesso ao projeto Supabase de produção.
+- A migration adicionou os vínculos opcionais explícitos entre pedidos e visitas e entre entregas e pedidos. Nenhum registro antigo foi associado automaticamente ou alterado por backfill.
+- A branch de código ainda precisa ser integrada à `main`; a publicação Cloudflare depende dessa integração e da configuração automática do projeto.
+- Não afirmar que a publicação está concluída até confirmar o merge e o deployment ativo.
