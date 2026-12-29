@@ -484,3 +484,79 @@ Arquivo analisado: `web/index.html` (HTML/CSS/JS com Supabase), mais estrutura e
 - Não foi feita observação de uso real com o usuário; frequência e prioridade das ações precisam ser confirmadas.
 - Não foram modificados código, banco de dados, dados de usuário ou deployment.
 - Próxima etapa: mapear os fluxos ponta a ponta e as relações de dados (contato/visita, pedido, entrega, pendência e lembrete de compra sem fornecedor); identificar redundâncias reais versus repetições úteis; então apresentar uma arquitetura de informação simplificada com justificativa e exemplos de uso para aprovação.
+
+
+
+## Mapeamento dos fluxos e redundâncias — etapa seguinte (29/12/2026)
+
+### Fluxos atuais observados no código
+
+1. **Visita presencial**
+   - Pode nascer como agendamento em `interacoes` (canal presencial e `programada_para`) ou como chegada imediata (`chegada`).
+   - A chegada pela agenda atualiza o registro existente; a chegada imediata cria novo registro.
+   - A saída exige informar se houve compra e grava `saida`, `houve_compra` e observação.
+   - A conclusão da visita não está automaticamente vinculada a um pedido específico. Portanto, não se deve inferir que qualquer pedido concluído representa compra daquela visita.
+2. **Contato remoto**
+   - WhatsApp e ligação criam registros em `interacoes`, com estado da negociação e observação.
+   - Contatos abertos há pelo menos três dias geram sugestão no bloco Próximos passos.
+   - Contato e pedido são registros diferentes; a conclusão de um pedido não altera automaticamente o estado de uma negociação.
+3. **Pedido do dia**
+   - `pedidos_dia` permite data, fornecedor opcional, descrição e observação.
+   - Status: pendente, em andamento e concluído; ao iniciar/concluir, escolhe-se canal.
+   - O fornecedor é opcional no formulário, preservando o lembrete de compra pessoal sem fornecedor.
+   - A tela de Pedidos é filtrada por um único dia; o Início mostra contagem dos pedidos de hoje.
+4. **Pedido pelo site (legado)**
+   - `pedidos_site` continua sendo exibido no histórico antigo do fornecedor.
+   - Ao finalizar, o código tenta localizar uma única tarefa aberta em `pedidos_dia` para o mesmo fornecedor e data atual e concluir essa tarefa. É uma associação por heurística, não um vínculo explícito. Pode deixar de sincronizar se houver zero ou mais de uma tarefa; não deve ser tratado como associação segura.
+5. **Agenda e sugestões**
+   - A Agenda mostra atrasadas sem chegada, hoje e futuras, além de fornecedores que costumam vir naquele dia.
+   - O Início também mostra visitas de hoje e fornecedores habituais do dia.
+   - Em Pedidos, a lista de fornecedores previstos aparece novamente, com ação para adicionar pedido.
+   - A sugestão de frequência e o compromisso de visita são conceitos diferentes; a interface precisa explicar essa diferença e evitar três listas parecidas.
+6. **Pendências**
+   - São registros independentes em `pendencias`, podem ter fornecedor opcional, prazo, lembrete e responsável.
+   - O Início exibe alertas/contagens e Próximos passos; a área Pendências lista vencidas, próximas, demais abertas e resolvidas recentes; o histórico do fornecedor também inclui as vinculadas.
+   - A resolução pode incluir observação. A repetição de consulta é útil; duplicar a criação/edição não é.
+7. **Entrega**
+   - Registro de entrega é separado do pedido e é exibido no histórico do fornecedor e nos relatórios.
+   - O modelo atual não garante vínculo direto com o pedido que originou a entrega. Não associar automaticamente por fornecedor/data sem confirmação.
+8. **Condições comerciais e ocorrências**
+   - São registros independentes no perfil do fornecedor e no histórico.
+   - Condição comercial tem tipo, valor e observação; ocorrência tem categoria e observação.
+   - São eventos ocasionais e não precisam necessariamente ocupar espaço de navegação principal.
+
+### Problemas de coerência e oportunidades confirmadas pelo código
+
+- Seis destinos fixos na barra inferior e um botão flutuante cujo significado muda de acordo com a tela. Isso aumenta a carga de descoberta e torna a ação primária variável.
+- O Início mistura resumo, alertas, tarefas acionáveis, visitas, sugestões de frequência, busca e cinco ações rápidas; parte dos mesmos conteúdos existe em Agenda, Pedidos e Pendências.
+- A Agenda e o Início repetem compromissos e sugestões de fornecedores habituais; Pedidos também repete fornecedores previstos, mas com a intenção de criar tarefa/pedido. O mesmo fornecedor pode aparecer em contextos distintos sem que a diferença de intenção esteja evidente.
+- O perfil do fornecedor mostra nove ações de registro ao mesmo tempo. Há uma oportunidade forte para uma ação principal contextual e uma lista secundária de ações, mantendo descoberta e acesso às funções menos frequentes.
+- O histórico unificado mistura eventos operacionais e registros de origens diferentes, incluindo o legado de pedidos pelo site. A pessoa precisa de filtros para navegar por um histórico muito heterogêneo.
+- O campo de observação e estados semelhantes existem em vários formulários, mas a experiência de criar/editar/concluir varia por entidade. Precisamos padronizar o padrão de interação, não necessariamente fundir os dados.
+- A tela de Relatórios apresenta muitos indicadores de uma vez; pode usar resumo inicial e aprofundamento por tema.
+- A interface limita o conteúdo a 480px; precisa de uma avaliação própria para tablet/desktop, sem simplesmente esticar a tela de celular.
+
+### Regras de integridade que a simplificação deve preservar
+
+- Não confundir visita, contato, pedido, lembrete pessoal, pendência, entrega, condição comercial e ocorrência. Podem ser relacionados, mas têm significados e ciclos de vida diferentes.
+- Não atualizar `houve_compra` de uma visita com base em pedido remoto ou em pedido que não tenha vínculo explícito com aquela visita.
+- Não vincular entrega a pedido apenas por coincidência de fornecedor/data.
+- Não concluir automaticamente pedido do dia com base em pedido legado do site por correspondência ambígua.
+- Lembrete sem fornecedor nunca deve aparecer em métricas ou histórico de fornecedor; deve continuar nos indicadores gerais.
+- Repetir a visualização em mais de uma área pode ser útil, desde que a origem do dado seja única e as ações atualizem o mesmo registro.
+- Não apagar nem reescrever o histórico legado durante a simplificação.
+
+### Direção de arquitetura de informação para avaliação (hipótese, ainda não aprovada)
+
+A próxima proposta deverá comparar pelo menos duas opções de navegação e avaliar os trade-offs:
+- **Opção A:** manter áreas de operação separadas, mas reduzir destinos principais e integrar visualizações contextuais.
+- **Opção B:** concentrar a operação em Início + Fornecedores + uma área de trabalho para Pedidos/Pendências/Agenda, mantendo Relatórios como área secundária.
+Nenhuma opção está aprovada. Não converter esta hipótese em alteração de interface sem validação.
+
+### Pendências antes de implementar
+
+- Revisar todas as ações delegadas, transições de estado, carregamentos e consultas de dados para detectar fluxos duplicados ou inconsistentes.
+- Conferir o esquema real das tabelas e restrições existentes apenas em modo de leitura, sem alterar Supabase.
+- Definir como o pedido do site legado será tratado no futuro sem perder histórico e sem associação heurística ambígua.
+- Preparar fluxos simplificados para as tarefas mais comuns e testar a quantidade de toques, erros potenciais e clareza dos rótulos.
+- A proposta consolidada será apresentada para aprovação antes de alterar código.
