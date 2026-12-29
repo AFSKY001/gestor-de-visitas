@@ -257,7 +257,7 @@ export function formatarCnpj(valor) {
 export function validarCnpj(valor) {
   const cnpj = normalizarCnpj(valor);
   if (!/^[A-Z0-9]{12}[0-9]{2}$/.test(cnpj)) return false;
-  if (/^(.)\\1{13}$/.test(cnpj)) return false;
+  if (/^(.)\1{13}$/.test(cnpj)) return false;
   const valorCaractere = c => c.charCodeAt(0) - 48;
   const calcular = (base, pesos) => {
     const soma = [...base].reduce((total, caractere, i) => total + valorCaractere(caractere) * pesos[i], 0);
