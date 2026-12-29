@@ -114,3 +114,40 @@ test('baixa automática só identifica uma única tarefa ainda aberta', () => {
   assert.equal(tarefaUnicaParaBaixa([{ id: 'p1', status: 'concluido' }, { id: 'p2', status: 'pendente' }]), 'p2');
   assert.equal(tarefaUnicaParaBaixa([]), null);
 });
+
+
+test('separa pedidos de fornecedor de lembretes pessoais sem inferir fornecedor', async () => {
+  const { classificarPedidoDia, separarPedidosDia } = await import('../web/logica.mjs');
+  const itens = [
+    { id: 'a', fornecedor_id: 'f1', status: 'pendente' },
+    { id: 'b', fornecedor_id: null, status: 'pendente' },
+    { id: 'c', fornecedor_id: '', status: 'concluido' }
+  ];
+  assert.equal(classificarPedidoDia(itens[0]), 'fornecedor');
+  assert.equal(classificarPedidoDia(itens[1]), 'pessoal');
+  const grupos = separarPedidosDia(itens);
+  assert.deepEqual(grupos.fornecedor.map(p => p.id), ['a']);
+  assert.deepEqual(grupos.pessoal.map(p => p.id), ['b', 'c']);
+});
+
+test('relatório não soma lembrete pessoal nas métricas de fornecedor', () => {
+  const dados = {
+    interacoes: [], condicoes: [], ocorrencias: [], entregas: [], pendencias: [],
+    pedidos_dia: [
+      { id: 'pf', fornecedor_id: 'f1', status: 'concluido', data_pedido: '2026-01-10', concluido_em: '2026-01-10T12:00:00-03:00' },
+      { id: 'pp', fornecedor_id: null, status: 'concluido', data_pedido: '2026-01-10', concluido_em: '2026-01-10T12:00:00-03:00' },
+      { id: 'pa', fornecedor_id: 'f1', status: 'pendente', data_pedido: '2026-01-10' }
+    ],
+    pedidos_site: [{ id: 'legacy', fornecedor_id: 'f1', status: 'finalizado' }]
+  };
+  const r = calcular({ dados, modo: 'mes', mes: '2026-01', ano: '2026', fornecedorId: '',
+    fornecedores: [fornecedor('f1')], abertos: ['aberta'],
+    noPeriodo: x => String(x || '').startsWith('2026-01'),
+    agora: new Date(2026, 0, 21, 12), hoje: () => '2026-01-21' });
+  assert.equal(r.pedidosConcluidos, 1);
+  assert.equal(r.pedidosAbertos, 1);
+  assert.equal(r.lembretesPessoaisConcluidos, 1);
+  assert.equal(r.lembretesPessoaisAbertos, 0);
+  assert.equal(r.pedidosLegadosSite, 1);
+  assert.equal(r.porForn[0].pedidosConcluidos, 1);
+});
