@@ -326,3 +326,45 @@ Os padrões que mais combinam com o app, para quando chegarmos lá:
 - **Verificação do banco:** a tabela `pedidos_dia` continua com 9 registros (1 concluído e 8 em aberto); a migração adicionou apenas colunas/restrição/índice e não alterou os dados. RLS e políticas existentes permanecem ativas.
 - **Validação pendente do usuário no celular:** abrir Início e conferir os quatro indicadores; criar um pedido, iniciar escolhendo WhatsApp, ligação, visita presencial e site/portal; concluir, reabrir e confirmar a contabilização nos relatórios e na exportação Excel. Testar também o histórico legado de pedido pelo site.
 - **Limitação da validação técnica:** o deployment do Pages concluiu build e publicação com sucesso, mas como o projeto é estático sem comando de build/teste configurado, isso não substitui o teste funcional real no navegador.
+
+
+## Implementação inicial da consolidação — 29/12/2026
+
+O usuário autorizou iniciar a implementação em 29/12/2026. O trabalho está sendo feito em branch separada, sem merge, sem deploy e sem alteração do banco de produção.
+
+### Branch e commits
+
+- Branch de implementação: `feat/consolidacao-fluxos-2026-12-29`, criada a partir de `main`.
+- Commits desta etapa:
+  - `5b74be6f7147a5192f778858fb4a1c7bedffb95d` — separação lógica entre pedidos vinculados e lembretes pessoais.
+  - `1964c356474974ea836cf6158f53a260abced741` — testes para classificação e métricas separadas.
+  - `01766d3b2f5ccbde22b412ce938d8371cbee9ee0` — finalização de pedido legado sem baixa heurística; agrupamento de ações do perfil.
+  - `5e6d89cb9fb14763c0ba6940a262a8c8f9637d21` — navegação com quatro destinos e subáreas de Operação.
+  - `5c09a5b03785efe3f13305db5b7a06401ce3a3d6` — separação visual de pedidos de fornecedor e lembretes pessoais.
+  - `d40df4fc89f8745d801de720a82df0286cc5ab4c` — simplificação de Hoje como painel de atenção.
+  - `4f8cc24217edc818e143c4569b87555fadd53699` e `18ff3a0974d50ce33ed6d299d3ac4b6f9a1d27b4` — remoção da função/teste de baixa automática por tarefa única.
+  - `ba282fec5eba7e590b397ce1027bed91b4ee5fdc` — correção da fixture de teste de pedido legado com data no período.
+
+### Mudanças já preparadas no código
+
+- `web/logica.mjs`: pedidos com fornecedor são contabilizados separadamente de lembretes pessoais sem fornecedor; registros antigos de `pedidos_site` ficam em indicador próprio e respeitam o período do relatório. Criadas funções puras de classificação/separação.
+- `tests/logica.test.mjs`: adicionados cenários de classificação e relatório sem misturar lembretes pessoais nas métricas por fornecedor; removido teste da antiga heurística de tarefa única.
+- `web/index.html`:
+  - navegação principal reduzida a Hoje, Fornecedores, Operação e Relatórios;
+  - Agenda, Pedidos e Pendências aparecem como subáreas de Operação;
+  - Hoje foi reduzido a resumo e itens que exigem atenção, sem repetir listas completas;
+  - Pedidos separa visualmente pedidos de fornecedor e lembretes pessoais;
+  - perfil do fornecedor agrupa atividades em “Registrar atividade”, mantendo “Registrar saída” em destaque quando há visita aberta;
+  - finalizar pedido legado pelo site atualiza somente `pedidos_site`; não procura nem conclui pedidos do dia por coincidência;
+  - chegada registrada a partir da Agenda atualiza o ID escolhido, valida usuário/canal e trata registro já atualizado como indisponível, sem criar outra visita;
+  - Relatórios carregam e exibem separadamente registros legados do site, lembretes pessoais e pedidos de fornecedor; resumo Excel também distingue as categorias;
+  - layout adaptado a telas maiores, com navegação lateral e largura de conteúdo ampliada.
+
+### Verificações e limitações atuais
+
+- Os arquivos foram relidos no GitHub após as alterações e os marcadores funcionais esperados foram confirmados.
+- **Os testes automatizados ainda não foram executados** nesta sessão; não declarar aprovação até execução real de `TZ=America/Recife node --test tests/`.
+- Ainda falta revisão de sintaxe e fluxo completo no navegador, especialmente navegação, perfil, pedidos, relatórios e exportações.
+- Nenhuma migration, SQL, tabela, política RLS ou dado do Supabase foi alterado.
+- Nenhum merge na `main`, PR integrada ou deployment foi feito.
+- A próxima etapa é revisão estática completa e execução dos testes; depois corrigir falhas encontradas antes de iniciar vínculos opcionais no banco.
