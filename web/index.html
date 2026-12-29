@@ -1001,11 +1001,11 @@
     const nome = existing ? esc(existing.nome) : '';
     const razao = existing ? esc(existing.razao_social || '') : '';
     const cnpj = existing ? esc(cnpjExibicao(existing.cnpj)) : '';
-    const ajuda = existing ? 'Informe o CNPJ para impedir que a mesma empresa seja cadastrada novamente.' : 'O CNPJ é usado para bloquear cadastros repetidos. Aceita números e letras no novo padrão.';
+    const ajuda = 'Obrigatório para novos cadastros e para completar os antigos. O CNPJ é a chave que bloqueia duplicidades e aceita números e letras no novo padrão.';
     openSheet2('<strong>' + titulo + '</strong><div class="err" id="s2-err" style="display:none"></div>' +
       '<label for="f-nome">Nome da empresa</label><input id="f-nome" value="' + nome + '" placeholder="Ex.: Distribuidora Boa Vista">' +
       '<label for="f-razao">Razão social (opcional)</label><input id="f-razao" value="' + razao + '" placeholder="Ex.: Boa Vista Comércio Ltda">' +
-      '<label for="f-cnpj">CNPJ (opcional)</label><input id="f-cnpj" maxlength="18" autocomplete="off" autocapitalize="characters" value="' + cnpj + '" placeholder="00.000.000/0000-00">' +
+      '<label for="f-cnpj">CNPJ</label><input id="f-cnpj" required maxlength="18" autocomplete="off" autocapitalize="characters" value="' + cnpj + '" placeholder="00.000.000/0000-00">' +
       '<div class="muted" style="margin:-4px 0 10px">' + ajuda + '</div>' + actionsHtml(existing ? 'Salvar alterações' : 'Salvar'), body => {
       body.querySelector('#s2-save').onclick = async () => {
         const nomeNovo = body.querySelector('#f-nome').value.trim();
@@ -1013,7 +1013,8 @@
         const digitado = body.querySelector('#f-cnpj').value.trim();
         const cnpjNovo = digitado ? logica.normalizarCnpj(digitado) : null;
         if (!nomeNovo) return showErr(body, 'Informe o nome da empresa.');
-        if (cnpjNovo && !logica.validarCnpj(cnpjNovo)) return showErr(body, 'CNPJ inválido. Confira os 14 caracteres e os dígitos verificadores.');
+        if (!cnpjNovo) return showErr(body, 'Informe o CNPJ da empresa.');
+        if (!logica.validarCnpj(cnpjNovo)) return showErr(body, 'CNPJ inválido. Confira os 14 caracteres e os dígitos verificadores.');
         if (cnpjNovo) {
           let q = sb.from('fornecedores').select('id,nome').eq('user_id', session.user.id).eq('cnpj', cnpjNovo);
           if (existing) q = q.neq('id', existing.id);
