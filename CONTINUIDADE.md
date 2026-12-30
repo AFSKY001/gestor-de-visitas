@@ -74,7 +74,7 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 
 ### Estado atual
 
-- **Branches:** `main` = produção. A branch `ajuste-botao-inicio` foi integrada à `main` pelo PR #7. `padrao-visual` também está integrado.
+- **Branches:** `main` = produção. `ajuste-botao-inicio` foi integrada pelo PR #7. `corrige-cabecalho-rolagem` foi integrada à `main` após aprovação do usuário; correção do cabeçalho publicada na produção.
 - **Central de aplicativos:** `/` (raiz). Login único. Lista os apps liberados para o usuário. Botões Backup, Administração (só admin), Tema e Sair.
 - **Gestor de Visitas:** `/gestor/`. Sem login próprio; usa a sessão da Central.
 - **Cotação de preços:** `/central/cotacao/`. Página do fornecedor: `/central/cotacao/fornecedor/`.
@@ -92,11 +92,13 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 6. **Ícones PNG 192 e 512** da Central: feitos (`web/assets/icon-192.png`, `icon-512.png`). Falta gerar os do Gestor, se a instalação dele for necessária.
 7. **Decisão do usuário:** o que fazer com o projeto `novo-supertudo` (migrar, apagar ou manter).
 8. **Botão de início — concluído em produção:** implementado no Gestor e na Cotação, testado e aprovado pelo usuário no preview/celular, integrado à `main` pelo PR #7 e publicado com sucesso na Central principal (deployment `e19e6af8-fb26-460a-b13f-c6a2f2ebfd8a`).
-9. Manter `web/sw.js` na raiz: ele é necessário para a instalação. Remover só se a instalação deixar de depender dele.
+9. **Cabeçalho compacto ao rolar — concluído em produção:** correção aprovada pelo usuário no preview/celular, integrada à `main` pelo PR #8 e publicada com sucesso na Central principal. Deployment registrado na seção 4.
+10. Manter `web/sw.js` na raiz: ele é necessário para a instalação.
 
 ### Decisões de interface aprovadas
 
 - Botão compacto com ícone de casa/início, próximo ao botão de tema, levando à Central: implementado no Gestor e na Cotação, testado no preview pelo usuário e aprovado.
+- Cabeçalho reduz a altura e o tamanho do título ao rolar mais de 40 px; retorna ao tamanho normal ao voltar ao topo. O estado compacto usa as classes CSS existentes `.topbar.compact`; a lógica comum fica em `gvAtivarCabecalhoCompacto(alvo)` no `gv.js`, com o elemento de rolagem correto em cada app.
 
 ### Concluído nesta atualização
 
@@ -106,6 +108,8 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 
 ## 4. Concluído recentemente
 
+- **30/12/2026:** corrigida a ativação do cabeçalho compacto. Diagnóstico: o CSS `.topbar.compact` continuava presente, mas a Cotação não registrava evento de rolagem; no Gestor havia um listener local separado. A lógica foi centralizada em `gvAtivarCabecalhoCompacto(alvo)` no arquivo compartilhado `web/assets/gv.js`. O Gestor aponta para seu contêiner real (`#view`); a Cotação aponta para a rolagem da página (`window`). O listener local antigo foi removido, sem duplicar CSS nem acrescentar regras visuais. O usuário confirmou que funcionou no preview/celular. Integrado à `main` pelo PR #8, commit de merge registrado abaixo, e publicado na Central principal: deployment de produção registrado abaixo, status `success`.
+  - Referências consultadas: [Google Material Design — Top App Bars](https://github.com/material-components/material-components-android/blob/master/docs/components/TopAppBar.md) (app bars flexíveis podem colapsar em barras compactas); [MDN — Element: scroll event](https://developer.mozilla.org/en-US/docs/Web/API/Element/scroll_event) (o evento deve ser ligado ao elemento que efetivamente rola); [Apple HIG — Scroll views](https://developer.apple.com/design/human-interface-guidelines/scroll-views) (separação visual entre barras e conteúdo rolável).
 - **30/12/2026:** implementado o botão de início com ícone de casa no topo do Gestor e da Cotação, próximo ao botão de tema. Substitui o retorno textual/seta e leva à Central (`/`). Estilo compartilhado em `web/assets/gv.css`, área de toque de 48×48 px, rótulo acessível `aria-label="Ir para a Central"`, título e SVG decorativo. Preview publicado e testado pelo usuário no celular; aprovado visualmente nos dois aplicativos. Integrado à `main` pelo PR [#7](https://github.com/AFSKY001/gestor-de-visitas/pull/7), commit `5d7ac0561d7213319af7d2f044d356841c6592ee`. Publicado na produção Cloudflare Pages: deployment `e19e6af8-fb26-460a-b13f-c6a2f2ebfd8a`, status `success`, commit `5d7ac0561d7213319af7d2f044d356841c6592ee`, endereço principal `https://central-de-aplicativos-5c2.pages.dev`.
   - Referências consultadas antes da edição: [Android Developers — IconButton](https://developer.android.com/reference/kotlin/androidx/compose/material3/IconButton.composable), [Apple HIG — Icons](https://developer.apple.com/design/human-interface-guidelines/icons), [Apple HIG — Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons). Decisão: metáfora familiar de casa, ícone vetorial simples e consistente, rótulo acessível, alvo de toque de 48 px.
 
