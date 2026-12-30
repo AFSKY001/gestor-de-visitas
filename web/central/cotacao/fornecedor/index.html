@@ -21,8 +21,13 @@
   .grupo-categoria { margin:18px 0 8px; font-size:1rem; }
   .item .nome { font-weight:600; margin:0; min-width:0; flex:1; font-size:.9rem; }
   .item.nao { opacity: .5; }
-  .grade { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:4px 0 10px; }\n  .grade label { min-width:0; margin:0; }\n  .grade input { min-width:0; margin:4px 0 0; padding:9px 10px; }\n  .grade .check { min-height:40px; }\n  .grade .full { grid-column:1/-1; }\n  .detalhes-extra { grid-column:1/-1; border-top:1px solid var(--border); padding-top:8px; }\n  .detalhes-extra summary { min-height:36px; color:var(--muted); font-size:.8rem; }
-  .grade .full { grid-column: 1 / -1; }
+  .grade { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:4px 0 10px; }
+  .grade label { min-width:0; margin:0; }
+  .grade input { min-width:0; margin:4px 0 0; padding:9px 10px; }
+  .grade .check { min-height:40px; }
+  .grade .full { grid-column:1/-1; }
+  .detalhes-extra { grid-column:1/-1; border-top:1px solid var(--border); padding-top:8px; }
+  .detalhes-extra summary { min-height:36px; color:var(--muted); font-size:.8rem; }
   .fixo { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--border); z-index: 9; }
   .fixo .inner { max-width: 600px; margin: 0 auto; display: flex; gap: 10px; }
   .topbar .sub { color: var(--muted); font-size: .85rem; margin-top: 2px; }
