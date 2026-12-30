@@ -5,94 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#282828">
 <title>Cotação de preços</title>
-<script>
-  try { const s = localStorage.getItem('gv-theme'); if (s) document.documentElement.setAttribute('data-theme', s); } catch (e) {}
-</script>
+<script src="/assets/gv.js"></script>
+<link rel="stylesheet" href="/assets/gv.css">
 <style>
-  :root {
-    --bg: #F4F1EA; --surface: #ffffff; --text: #282828; --muted: #89877F;
-    --accent: #A28B70; --border: #e4e0d6; --warn: #b3472b; color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #222320; --surface: #34352F; --text: #F4F1EA; --muted: #A6A49C; --border: #40413a; --warn: #e08a6c; color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] { --bg: #222320; --surface: #34352F; --text: #F4F1EA; --muted: #A6A49C; --border: #40413a; --warn: #e08a6c; color-scheme: dark; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; min-height: 100%; }
-  body { background: var(--bg); color: var(--text); font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; }
-
-  /* barra superior */
-  .topbar { position: sticky; top: 0; z-index: 10; padding: 14px 18px; background: var(--bg);
-    display: flex; align-items: center; gap: 10px; justify-content: space-between; border-bottom: 1px solid var(--border); }
-  .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .topbar h1 { font-size: 1.05rem; font-weight: 600; margin: 0; }
-  .back-btn { border: none; background: none; color: var(--text); font-size: 1.1rem; cursor: pointer; padding: 2px 4px; }
-  .theme-btn { border: 1px solid var(--border); background: none; color: var(--muted); border-radius: 8px; padding: 6px 10px; font-size: .75rem; cursor: pointer; }
-
-  main { max-width: 480px; margin: 0 auto; padding: 16px 18px 130px; width: 100%; }
-  [hidden] { display: none !important; }
-
-  .bottomnav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 9;
-    width: calc(100% - 28px); max-width: 440px; display: flex; gap: 4px; padding: 6px; background: var(--surface);
-    border: 1px solid var(--border); border-radius: 999px; box-shadow: 0 6px 20px rgba(0,0,0,.14); }
-  .bottomnav button { flex: 1; min-width: 0; border: none; background: none; padding: 9px 4px; border-radius: 999px; color: var(--muted); font-size: .66rem; cursor: pointer; }
-  .bottomnav button.active { background: var(--border); color: var(--text); font-weight: 600; }
-
-  .fab { position: fixed; right: 18px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); background: #282828; color: #F4F1EA; border: none; border-radius: 999px; width: 52px; height: 52px; font-size: 1.4rem; cursor: pointer; z-index: 9; }
-
-  /* blocos */
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
-  .section-title { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 18px 4px 8px; }
-  .muted { color: var(--muted); font-size: .85rem; }
-  .empty { text-align: center; color: var(--muted); padding: 24px 10px; font-size: .88rem; }
-  .msg { min-height: 1.2em; font-size: .85rem; color: var(--muted); margin: 8px 0; }
-  .msg.erro { color: var(--warn); }
-  .linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
-  .linha > * { flex: 1 1 140px; }
-  .linha > button { flex: 0 0 auto; }
-
-  /* botões: mesmas medidas e cores do Gestor */
-  button, .btn { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--border); background: none; color: var(--muted); padding: 9px 12px; font-size: .85rem; }
-  button.primary { background: #282828; color: #F4F1EA; border-color: #282828; padding: 11px 14px; font-size: .92rem; }
-  button.perigo { color: var(--warn); }
-  button:disabled { opacity: .6; cursor: default; }
-
-  /* campos */
-  input, select, textarea { font-family: inherit; font-size: .92rem; width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); margin: 0; }
-  input[type="checkbox"] { width: auto; padding: 0; }
-  label { font-size: .8rem; color: var(--muted); }
-  .check { display: flex; flex-direction: row; align-items: center; gap: 6px; margin: 4px 0; color: var(--muted); }
-  .check input { width: auto; margin: 0; }
-
-  /* empresas como pílulas (mesmo estilo das abas do Gestor) */
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; padding: 8px 12px; font-size: .8rem; color: var(--muted); cursor: pointer; }
-  .chip input { width: auto; margin: 0; }
-  .chip:has(input:checked) { border-color: var(--accent); color: var(--text); font-weight: 600; }
-
-  /* linhas de lista (mesmo padrão do Gestor) */
-  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
-  .row:last-child { border-bottom: none; }
-  .row-main { min-width: 0; flex: 1; }
-  .row-title { font-weight: 600; font-size: .92rem; }
-  .row-sub { color: var(--muted); font-size: .78rem; margin-top: 2px; }
-  .row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-
-  /* preenchimento de preços */
+  /* só o que é específico da cotação; o padrão visual está em /assets/gv.css */
   .item { display: grid; grid-template-columns: minmax(0, 1fr) 110px 110px 90px; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--border); align-items: center; }
   .item:last-child { border-bottom: none; }
   .item .nome { font-weight: 600; font-size: .92rem; }
   .item.nao { opacity: .5; }
   @media (max-width: 640px) { .item { grid-template-columns: 1fr 1fr; } .item .nome { grid-column: 1 / -1; } }
-
-  /* tabela de comparação: rolagem horizontal e primeira coluna fixa */
   .tabela-wrap { overflow-x: auto; }
-  .rel-table { width: 100%; border-collapse: collapse; font-size: .78rem; }
-  .rel-table th, .rel-table td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; vertical-align: top; }
-  .rel-table th { color: var(--muted); font-weight: 500; }
-  .rel-table th:first-child, .rel-table td:first-child { text-align: left; white-space: normal; position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 120px; }
+  .rel-table th:first-child, .rel-table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 120px; }
   .rel-table td.melhor { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); font-weight: 600; }
 </style>
 </head>
@@ -102,7 +25,7 @@
     <button class="back-btn" id="btnVoltar" aria-label="Voltar à central">←</button>
     <h1 id="page-title">Cotações</h1>
   </div>
-  <button class="theme-btn" id="btnTema">Tema</button>
+  <button class="theme-btn" onclick="gvAlternarTema()">Tema</button>
 </div>
 
 <main>
@@ -114,12 +37,12 @@
     <section id="aba-cot">
       <div class="linha">
         <select id="selCotacao"></select>
-        <button class="perigo" id="btnExcluirCot">Excluir</button>
+        <button class="btn-danger" id="btnExcluirCot">Excluir</button>
       </div>
       <div class="card" id="painelNova" hidden>
         <div class="linha">
           <select id="selModeloNova"></select>
-          <button class="primary" id="btnCriarCot">Criar cotação</button>
+          <button class="btn-primary" id="btnCriarCot">Criar cotação</button>
         </div>
       </div>
 
@@ -141,7 +64,7 @@
             <input id="prodNome" placeholder="Produto">
             <input id="prodCat" placeholder="Categoria (opcional)">
             <input id="prodCod" placeholder="Código (opcional)">
-            <button class="primary" id="btnAddProd">Adicionar</button>
+            <button class="btn-primary" id="btnAddProd">Adicionar</button>
           </div>
           <div id="listaProdutos"></div>
         </div>
@@ -153,7 +76,7 @@
         </div>
         <div class="card" id="painelPreco"></div>
         <div class="linha">
-          <button class="primary" id="btnSalvarPrecos">Salvar preços</button>
+          <button class="btn-primary" id="btnSalvarPrecos">Salvar preços</button>
           <span class="msg" id="msgPrecos"></span>
         </div>
 
@@ -171,7 +94,7 @@
     <section id="aba-mod" hidden>
       <div class="linha">
         <select id="selModelo"></select>
-        <button class="perigo" id="btnExcluirModelo">Excluir</button>
+        <button class="btn-danger" id="btnExcluirModelo">Excluir</button>
       </div>
       <div class="card" id="modeloEdit" hidden>
         <div class="linha"><input id="modNome" placeholder="Nome do modelo"></div>
@@ -183,7 +106,7 @@
         </div>
         <div id="modItens"></div>
         <div class="linha">
-          <button class="primary" id="btnSalvarModelo">Salvar modelo</button>
+          <button class="btn-primary" id="btnSalvarModelo">Salvar modelo</button>
           <span class="msg" id="msgModelo"></span>
         </div>
       </div>
@@ -197,7 +120,7 @@
           <input id="empNome" placeholder="Nome da empresa / fornecedor">
           <input id="empCodigo" placeholder="Código de acesso">
           <input id="empSenha" type="password" placeholder="Senha (mín. 6)" autocomplete="new-password">
-          <button class="primary" id="btnAddEmp">Cadastrar</button>
+          <button class="btn-primary" id="btnAddEmp">Cadastrar</button>
         </div>
         <p class="muted">O fornecedor entra com o código e a senha. Você pode trocar a senha depois, digitando uma nova aqui.</p>
         <p class="msg" id="msgEmp"></p>
@@ -263,7 +186,7 @@
     $('selModeloNova').innerHTML = '<option value="">Cotação em branco</option>' + S.modelos.map(m => `<option value="${m.id}">${esc(m.nome)}</option>`).join('');
     $('selModelo').innerHTML = S.modelos.map(m => `<option value="${m.id}">${esc(m.nome)}</option>`).join('') || '<option value="">Nenhum modelo</option>';
     $('listaEmp').innerHTML = S.empresas.length
-      ? S.empresas.map(e => `<div class="row" data-id="${e.id}"><div class="row-main"><div class="row-title">${esc(e.nome)}</div><div class="row-sub">Código: ${esc(e.codigo || '—')}</div></div><div class="row-actions"><button data-a="senha">Trocar senha</button><button class="perigo" data-a="excluir">Excluir</button></div></div>`).join('')
+      ? S.empresas.map(e => `<div class="row" data-id="${e.id}"><div class="row-main"><div class="row-title">${esc(e.nome)}</div><div class="row-sub">Código: ${esc(e.codigo || '—')}</div></div><div class="row-actions"><button data-a="senha">Trocar senha</button><button class="btn-danger" data-a="excluir">Excluir</button></div></div>`).join('')
       : '<p class="empty">Nenhuma empresa cadastrada ainda.</p>';
   }
 
@@ -299,7 +222,7 @@
     $('empAviso').textContent = S.empresas.length ? '' : 'Cadastre as empresas na aba Empresas.';
 
     $('listaProdutos').innerHTML = S.produtos.length
-      ? S.produtos.map(p => `<div class="row" data-p="${p.id}"><div class="row-main"><div class="row-title">${esc(p.nome)}</div><div class="row-sub">${esc(p.categoria || '')} ${esc(p.codigo || '')}</div></div><div class="row-actions"><button class="perigo" data-a="rmprod">Remover</button></div></div>`).join('')
+      ? S.produtos.map(p => `<div class="row" data-p="${p.id}"><div class="row-main"><div class="row-title">${esc(p.nome)}</div><div class="row-sub">${esc(p.categoria || '')} ${esc(p.codigo || '')}</div></div><div class="row-actions"><button class="btn-danger" data-a="rmprod">Remover</button></div></div>`).join('')
       : '<p class="muted">Nenhum produto nesta cotação.</p>';
 
     const sel = $('selEmpPreco');
@@ -481,7 +404,7 @@
   /* ---------- modelos ---------- */
   let modEdit = null; // { id|null, itens: [] }
   function desenharModItens() {
-    $('modItens').innerHTML = modEdit.itens.map((it, i) => `<div class="row" data-i="${i}"><div class="row-main"><div class="row-title">${esc(it.produto)}</div><div class="row-sub">${esc(it.categoria || '')} ${esc(it.codigo || '')}</div></div><div class="row-actions"><button class="perigo" data-a="rmitem">Remover</button></div></div>`).join('') || '<p class="muted">Nenhum item.</p>';
+    $('modItens').innerHTML = modEdit.itens.map((it, i) => `<div class="row" data-i="${i}"><div class="row-main"><div class="row-title">${esc(it.produto)}</div><div class="row-sub">${esc(it.categoria || '')} ${esc(it.codigo || '')}</div></div><div class="row-actions"><button class="btn-danger" data-a="rmitem">Remover</button></div></div>`).join('') || '<p class="muted">Nenhum item.</p>';
   }
   function abrirModelo(m) {
     modEdit = { id: m ? m.id : null, itens: [] };
@@ -579,11 +502,6 @@
   };
 
   $('btnVoltar').onclick = () => { location.href = '/'; };
-  $('btnTema').onclick = () => {
-    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    try { localStorage.setItem('gv-theme', next); } catch (_) {}
-  };
 
   iniciar();
 </script>

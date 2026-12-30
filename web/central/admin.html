@@ -4,48 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Administração — Central</title>
+<script src="/assets/gv.js"></script>
+<link rel="stylesheet" href="/assets/gv.css">
 <style>
-  :root { --bg:#F4F1EA; --text:#282828; --muted:#89877F; --bronze:#A28B70; --surface:#FFFFFF; --line:#E4DFD3; }
-  [data-theme="dark"] { --bg:#222320; --text:#F4F1EA; --muted:#9C9A92; --surface:#34352F; --line:#44453E; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
-  header { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--line); }
-  header h1 { font-size:1rem; margin:0; font-weight:600; }
-  header a { color:var(--muted); font-size:.9rem; text-decoration:none; }
-  main { max-width:960px; margin:0 auto; padding:22px 18px 40px; }
-  h2 { font-size:1rem; font-weight:600; margin:24px 0 10px; color:var(--bronze); }
-  .msg { font-size:.9rem; color:var(--muted); margin:10px 0; min-height:1.2em; }
-  .msg.erro { color:#A33; }
-  table { width:100%; border-collapse:collapse; background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
-  th, td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--line); font-size:.9rem; }
-  th { font-weight:600; color:var(--muted); font-size:.8rem; }
-  td.centro, th.centro { text-align:center; }
-  input[type=checkbox] { width:18px; height:18px; cursor:pointer; }
-  input[type=checkbox]:disabled { cursor:wait; }
-  .vazio { color:var(--muted); padding:24px 0; text-align:center; }
-  .situacao { font-size:.75rem; color:var(--bronze); }
-  [hidden] { display:none !important; }
+  /* só o que é específico desta tela; o padrão visual está em /assets/gv.css */
+  .topbar-acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .situacao { font-size: .75rem; color: var(--accent); }
 </style>
 </head>
-<body data-theme="light">
-<header>
-  <h1>Administração de acessos</h1>
-  <a href="/">← Central</a>
-</header>
+<body>
+<div class="topbar">
+  <div class="topbar-left"><h1>Administração de acessos</h1></div>
+  <div class="topbar-acoes"><a class="pill-btn" href="/">← Central</a><button class="theme-btn" onclick="gvAlternarTema()">Tema</button></div>
+</div>
 
 <main>
-  <p class="vazio" id="semAcesso" hidden>Esta área é só para administradores.</p>
-  <p class="vazio" id="carregando">Carregando...</p>
+  <p class="empty" id="semAcesso" hidden>Esta área é só para administradores.</p>
+  <p class="empty" id="carregando">Carregando...</p>
 
   <section id="conteudo" hidden>
-    <h2>Apps</h2>
-    <table>
+    <h2 class="section-title">Apps</h2>
+    <table class="lista">
       <thead><tr><th>Nome</th><th>Identificador</th><th>Situação</th></tr></thead>
       <tbody id="tbApps"></tbody>
     </table>
 
-    <h2>Pessoas e acessos</h2>
-    <table>
+    <h2 class="section-title">Pessoas e acessos</h2>
+    <table class="lista">
       <thead id="cabPessoas"></thead>
       <tbody id="tbPessoas"></tbody>
     </table>
@@ -84,7 +69,7 @@
     document.getElementById('conteudo').hidden = false;
     document.getElementById('tbApps').innerHTML = apps.data.map(a =>
       '<tr><td>' + escapar(a.nome) + '</td><td>' + escapar(a.id) + '</td><td class="situacao">' +
-      escapar(a.situacao.replace(/_/g, ' ')) + '</td></tr>').join('') || '<tr><td colspan="3" class="vazio">Nenhum app.</td></tr>';
+      escapar(a.situacao.replace(/_/g, ' ')) + '</td></tr>').join('') || '<tr><td colspan="3" class="empty">Nenhum app.</td></tr>';
 
     document.getElementById('cabPessoas').innerHTML = '<tr><th>Pessoa</th>' +
       apps.data.map(a => '<th class="centro">' + escapar(a.nome) + '</th>').join('') + '</tr>';
@@ -97,7 +82,7 @@
           '" data-app="' + escapar(a.id) + '" ' + marcado + '></td>';
       }).join('');
       return '<tr><td>' + escapar(p.nome || p.email) + '<div class="situacao">' + escapar(p.email || '') + '</div></td>' + celulas + '</tr>';
-    }).join('') || '<tr><td class="vazio" colspan="99">Nenhuma pessoa cadastrada.</td></tr>';
+    }).join('') || '<tr><td class="empty" colspan="99">Nenhuma pessoa cadastrada.</td></tr>';
   }
 
   document.getElementById('tbPessoas').addEventListener('change', async (e) => {

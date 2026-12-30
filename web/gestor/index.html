@@ -10,77 +10,21 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0/dist/umd/supabase.js"></script>
+<script src="/assets/gv.js"></script>
+<link rel="stylesheet" href="/assets/gv.css">
 <style>
-  :root {
-    --bg: #F4F1EA; --surface: #ffffff; --text: #282828; --muted: #89877F;
-    --accent: #A28B70; --border: #e4e0d6; --warn: #b3472b; color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #222320; --surface: #34352F; --text: #F4F1EA; --muted: #A6A49C; --border: #40413a; --warn: #e08a6c; color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] { --bg: #222320; --surface: #34352F; --text: #F4F1EA; --muted: #A6A49C; --border: #40413a; --warn: #e08a6c; color-scheme: dark; }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body { background: var(--bg); color: var(--text); font-family: -apple-system,'Segoe UI',Roboto,sans-serif; }
-  #app { display: flex; flex-direction: column; height: 100%; position: relative; z-index: 1; background: var(--bg); transition: transform .25s ease; }
-  .topbar { position: sticky; top: 0; z-index: 10; padding: 14px 18px; background: var(--bg);
-    display: flex; align-items: center; gap: 10px; justify-content: space-between; border-bottom: 1px solid var(--border); transition: padding .2s ease; }
-  .topbar.compact { padding: 8px 18px; }
-  .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .topbar h1 { font-size: 1.6rem; font-weight: 700; margin: 0; transition: font-size .2s ease; }
-  .topbar.compact h1 { font-size: 1.05rem; font-weight: 600; }
-  .back-btn { border: none; background: none; color: var(--text); font-size: 1.1rem; cursor: pointer; padding: 2px 4px; }
-  .pulse { animation: pulse .3s ease; }
-  @keyframes pulse { 50% { transform: scale(1.3); } }
-  .status-bar { display: none; padding: 8px 18px; font-size: .82rem; color: var(--muted); background: var(--surface); border-bottom: 1px solid var(--border); gap: 8px; justify-content: space-between; align-items: center; }
-  .status-bar.show { display: flex; }
-  .status-bar.err { color: var(--warn); }
-  main { flex: 1; overflow-y: auto; padding: 16px 18px 130px; max-width: 480px; margin: 0 auto; width: 100%; }
-  .operation-tabs { display:flex; gap:8px; padding:10px 16px 0; width:100%; max-width:480px; margin:0 auto; }
-  .operation-tabs[hidden] { display:none; }
-  .operation-tabs button { flex:1; border:1px solid var(--border); border-radius:999px; padding:8px 10px; background:var(--surface); color:var(--muted); font-size:.8rem; }
-  .operation-tabs button.active { color:var(--text); border-color:var(--accent); font-weight:600; }
-  [hidden] { display:none !important; }
-  @media (min-width: 840px) {
-    main { max-width: 960px; padding: 24px 28px 130px; }
-    .operation-tabs { max-width: 960px; padding: 14px 28px 0; }
-  }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
-  .section-title { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 18px 4px 8px; }
-  .muted { color: var(--muted); font-size: .85rem; }
-  .search { width: 100%; padding: 11px 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: .9rem; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
-  input, textarea, select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: .92rem; margin-bottom: 10px; font-family: inherit; }
-  textarea { resize: vertical; min-height: 64px; }
-  label { display: block; font-size: .8rem; color: var(--muted); margin: 6px 0 4px; }
-  .btn-primary { width: 100%; padding: 11px; border-radius: 8px; border: none; background: #282828; color: #F4F1EA; font-size: .92rem; cursor: pointer; }
-  .btn-primary:disabled { opacity: .6; cursor: default; }
-  .btn-secondary { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid var(--border); background: none; color: var(--muted); font-size: .9rem; cursor: pointer; }
-  .link-btn { background: none; border: none; color: var(--accent); font-size: .8rem; cursor: pointer; padding: 6px 0; }
-  .pill-btn { border: 1px solid var(--border); background: none; color: var(--muted); border-radius: 8px; padding: 7px 10px; font-size: .75rem; cursor: pointer; white-space: nowrap; }
-  .central-btn { border: 1px solid var(--border); background: none; color: var(--text); border-radius: 8px; padding: 6px 10px; font-size: .75rem; text-decoration: none; }
-  .theme-btn { border: 1px solid var(--border); background: none; color: var(--muted); border-radius: 8px; padding: 6px 10px; font-size: .75rem; cursor: pointer; }
-  .forn-item, .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  /* só o que é específico do Gestor; o padrão visual está em /assets/gv.css */
+  .operation-tabs { display: flex; gap: 8px; padding: 10px 16px 0; width: 100%; max-width: 480px; margin: 0 auto; }
+  .operation-tabs button { flex: 1; border-radius: 999px; padding: 8px 10px; background: var(--surface); color: var(--muted); font-size: .8rem; }
+  .operation-tabs button.active { color: var(--text); border-color: var(--accent); font-weight: 600; }
+  @media (min-width: 840px) { .operation-tabs { max-width: 960px; padding: 14px 28px 0; } }
   .forn-item { cursor: pointer; }
-  .forn-item:last-child, .row:last-child { border-bottom: none; }
-  .row-main { min-width: 0; flex: 1; }
-  .row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-  .forn-name, .row-title { font-weight: 600; font-size: .92rem; }
-  .forn-sub, .row-sub { color: var(--muted); font-size: .78rem; margin-top: 2px; }
-  .row-sub.warn { color: var(--warn); }
+  .forn-name { font-weight: 600; font-size: .92rem; }
+  .forn-sub { color: var(--muted); font-size: .78rem; margin-top: 2px; }
   .inactive .forn-name { color: var(--muted); text-decoration: line-through; }
-  .empty { text-align: center; color: var(--muted); padding: 24px 10px; font-size: .88rem; }
-  .err { color: var(--warn); font-size: .82rem; margin: -4px 0 8px; }
-  .badge { display: inline-block; font-size: .72rem; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
-  .badge.live { color: var(--warn); border-color: var(--warn); }
   .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .quick-grid .pill-btn { padding: 11px 8px; font-size: .8rem; text-align: center; }
   .rel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .rel-table { width: 100%; border-collapse: collapse; font-size: .78rem; }
-  .rel-table th, .rel-table td { padding: 7px 5px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
-  .rel-table th { color: var(--muted); font-weight: 500; }
-  .rel-table th:first-child, .rel-table td:first-child { text-align: left; white-space: normal; }
   .hist-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
   .hist-item:last-child { border-bottom: none; }
   .hist-item[data-act] { cursor: pointer; }
@@ -90,29 +34,8 @@
   .hist-obs { font-size: .82rem; margin-top: 6px; }
   .filters { display: flex; gap: 8px; margin-bottom: 4px; }
   .filters select, .filters input { margin: 0; flex: 1; font-size: .85rem; padding: 8px 10px; }
-  .bottomnav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 9;
-    width: calc(100% - 28px); max-width: 440px; display: flex; gap: 4px; padding: 6px; background: var(--surface);
-    border: 1px solid var(--border); border-radius: 999px; box-shadow: 0 6px 20px rgba(0,0,0,.14); }
-  .bottomnav button { flex: 1; min-width: 0; border: none; background: none; padding: 9px 4px; border-radius: 999px; color: var(--muted); font-size: .66rem; cursor: pointer; }
-  .bottomnav button.active { background: var(--border); color: var(--text); font-weight: 600; }
   .search-dock { position: fixed; left: 14px; right: 84px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 8; }
-  .fab { position: fixed; right: 18px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 9; width: 52px; height: 52px; border-radius: 999px; background: #282828; color: #F4F1EA; border: none; font-size: 1.4rem; cursor: pointer; }
-  .sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; display: none; }
-  .sheet-backdrop.open { display: block; }
-  .sheet { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); max-width: 480px; margin: 0 auto; border-radius: 16px 16px 0 0; padding: 10px 18px calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateY(100%); transition: transform .2s ease; z-index: 21; max-height: 85vh; overflow-y: auto; }
-  .sheet.open { transform: translateY(0); }
-  .sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 6px auto 14px; }
-  .sheet-actions { display: flex; gap: 10px; margin-top: 18px; }
-  .sheet-actions > * { flex: 1; }
-  .pick-list { margin-top: 10px; }
-  .pick-item { display: block; width: 100%; text-align: left; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: none; color: var(--text); margin-bottom: 8px; font-size: .92rem; cursor: pointer; }
-  @media print {
-    :root { --bg: #fff; --surface: #fff; --text: #000; --muted: #555; --border: #ccc; --accent: #8a7358; }
-    body { background: #fff; }
-    .theme-btn, .central-btn, .bottomnav, .fab, .search-dock, .status-bar, .operation-tabs, .no-print, .sheet, .sheet-backdrop { display: none !important; }
-    main { max-width: none; padding: 0; overflow: visible; }
-    .card { break-inside: avoid; }
-  }
+  .pick-item { font-size: .92rem; }
 </style>
 </head>
 <body>
@@ -131,7 +54,6 @@
   const $ = id => document.getElementById(id);
   const app = $('app');
 
-  try { const s = localStorage.getItem('gv-theme'); if (s) document.documentElement.setAttribute('data-theme', s); } catch (e) {}
 
   // ---------- utilidades ----------
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -464,7 +386,7 @@
     const lista = fornecedores.filter(f => !term || f.nome.toLowerCase().includes(term) || (f.razao_social || '').toLowerCase().includes(term) || (f.cnpj || '').toLowerCase().includes(term) || cnpjExibicao(f.cnpj).toLowerCase().includes(term));
     view.innerHTML = `
       <div class="card">${lista.map(f => `
-        <div class="forn-item ${f.ativo ? '' : 'inactive'}" data-act="open-forn" data-id="${f.id}">
+        <div class="row forn-item ${f.ativo ? '' : 'inactive'}" data-act="open-forn" data-id="${f.id}">
           <div><div class="forn-name">${esc(f.nome)}</div><div class="forn-sub">${esc(f.razao_social || '')}${f.cnpj ? ' · ' + esc(cnpjExibicao(f.cnpj)) : ''}</div></div>
           <button class="pill-btn" data-act="toggle-forn" data-id="${f.id}" data-ativo="${f.ativo}">${f.ativo ? 'Desativar' : 'Reativar'}</button>
         </div>`).join('') || '<div class="empty">Nenhum fornecedor encontrado. Toque em + para cadastrar.</div>'}</div>`;
@@ -1436,12 +1358,7 @@
     if (!el) return;
     const a = el.dataset.act, id = el.dataset.id, fid = el.dataset.fid;
     switch (a) {
-      case 'theme': {
-        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        try { localStorage.setItem('gv-theme', next); } catch (_) {}
-        return;
-      }
+      case 'theme': return gvAlternarTema();
       case 'back': openFornecedorId = null; return refresh();
       case 'profile-activities': { const menu = $('profile-activities'); if (menu) menu.hidden = !menu.hidden; return; }
       case 'retry': return refresh();

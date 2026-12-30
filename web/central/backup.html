@@ -4,42 +4,30 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Backup — Central</title>
+<script src="/assets/gv.js"></script>
+<link rel="stylesheet" href="/assets/gv.css">
 <style>
-  :root { --bg:#F4F1EA; --text:#282828; --muted:#89877F; --bronze:#A28B70; --surface:#FFFFFF; --line:#E4DFD3; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
-  header { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--line); }
-  header h1 { font-size:1rem; margin:0; font-weight:600; }
-  header a { color:var(--muted); font-size:.9rem; text-decoration:none; }
-  main { max-width:620px; margin:0 auto; padding:22px 18px 40px; }
-  .bloco { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:16px; }
-  .bloco h2 { font-size:1rem; margin:0 0 6px; font-weight:600; }
-  .bloco p { font-size:.9rem; color:var(--muted); margin:0 0 14px; }
-  button { font:inherit; cursor:pointer; border-radius:10px; border:1px solid var(--text); background:var(--text); color:var(--bg); padding:10px 16px; }
-  button.secundario { background:var(--surface); color:var(--text); border-color:var(--line); }
-  button:disabled { opacity:.5; cursor:wait; }
-  input[type=file] { margin-bottom:12px; }
-  .msg { font-size:.9rem; color:var(--muted); min-height:1.2em; margin-top:10px; }
-  .msg.erro { color:#A33; }
-  [hidden] { display:none !important; }
+  /* só o que é específico desta tela; o padrão visual está em /assets/gv.css */
+  .topbar-acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .situacao { font-size: .75rem; color: var(--accent); }
 </style>
 </head>
-<body data-theme="light">
-<header>
-  <h1>Backup e restauração</h1>
-  <a href="/">← Central</a>
-</header>
+<body>
+<div class="topbar">
+  <div class="topbar-left"><h1>Backup e restauração</h1></div>
+  <div class="topbar-acoes"><a class="pill-btn" href="/">← Central</a><button class="theme-btn" onclick="gvAlternarTema()">Tema</button></div>
+</div>
 
 <main>
   <div class="bloco">
-    <h2>Exportar</h2>
+    <h2 class="section-title">Exportar</h2>
     <p>Baixa um arquivo com todos os seus registros do Gestor de Visitas. Guarde esse arquivo em um lugar seguro.</p>
     <button id="btnExportar">Exportar dados</button>
     <p class="msg" id="msgExportar"></p>
   </div>
 
   <div class="bloco">
-    <h2>Restaurar</h2>
+    <h2 class="section-title">Restaurar</h2>
     <p>Lê um arquivo exportado antes e grava os registros de volta. Registros que já existem com o mesmo código são atualizados. Nada é apagado.</p>
     <input type="file" id="arquivo" accept="application/json,.json">
     <button class="secundario" id="btnRestaurar">Restaurar do arquivo</button>
