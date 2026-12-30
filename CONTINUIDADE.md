@@ -70,18 +70,18 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 
 ### Estado atual
 
-- **Branches:** `main` = `a0668a6` (produção). `padrao-visual` = branch de trabalho atual, com o padrão visual comum (commit `af96d5f`), ainda **não** integrado à `main`.
+- **Branches:** `main` = `8d21c50` (produção, com o padrão visual comum). `padrao-visual` foi integrado à `main`.
 - **Central de aplicativos:** `/` (raiz). Login único. Lista os apps liberados para o usuário. Botões Backup, Administração (só admin), Tema e Sair.
 - **Gestor de Visitas:** `/gestor/`. Sem login próprio; usa a sessão da Central.
 - **Cotação de preços:** `/central/cotacao/`. Página do fornecedor: `/central/cotacao/fornecedor/`.
 - **Administração de acessos:** `/central/admin.html`. **Backup e restauração:** `/central/backup.html`.
-- **Banco (`gestor-de-visitas`):** tabelas do Gestor (`fornecedores`, `interacoes`, `condicoes_comerciais`, `ocorrencias`, `entregas`, `pendencias`, `decisoes_agenda`, `pedidos_dia`, `pedidos_site`), da Central (`apps`, `perfis`, `acessos_apps`) e da cotação (prefixo `cot_`). Todas com RLS.
+- **Banco:** projeto Supabase `Alisson App` (antes `gestor-de-visitas`; o id `xfkyxssykcbduwdcceuj` não mudou). Tabelas: tabelas do Gestor (`fornecedores`, `interacoes`, `condicoes_comerciais`, `ocorrencias`, `entregas`, `pendencias`, `decisoes_agenda`, `pedidos_dia`, `pedidos_site`), da Central (`apps`, `perfis`, `acessos_apps`) e da cotação (prefixo `cot_`). Todas com RLS.
 - **Projeto `novo-supertudo`** (id `hdrdtmpivgiodsxkqhxq`): inativo e separado. Não foi migrado.
 
 ### Pendências (em ordem)
 
-1. **Testar no preview `padrao-visual`** (`https://central-preview-dgz.pages.dev`), no celular: Central na raiz (login, cartões, Backup, Administração, Tema, Sair); Gestor em `/gestor/` (abre sem pedir login; menu inferior; "← Central"; dados em "Hoje"; tema); cotação (menu inferior igual ao Gestor); administração; backup; página do fornecedor.
-2. **Próximo passo:** se o teste do item 1 estiver bom, integrar `padrao-visual` na `main` e publicar a produção (seção 2.5). Depois conferir no site de produção.
+1. **Testar em produção** (`https://gestor-de-visitas-bor.pages.dev`), no celular. O usuário já confirmou o menu inferior do Gestor. Conferir também: Central na raiz (login, cartões, Backup, Administração, Tema, Sair); Gestor em `/gestor/` (abre sem pedir login; menu inferior; "← Central"; dados em "Hoje"; tema); cotação (menu inferior igual ao Gestor); administração; backup; página do fornecedor.
+2. **Próximo passo:** conferir a produção (item 1). Se algo quebrar, corrigir em branch e publicar de novo.
 3. Testar no celular o Gestor após a junção: conta sem acesso (mensagem "Sem acesso liberado"), saída só pela Central.
 4. Validar no celular os recursos do Gestor que ficaram sem teste manual: pedidos do dia (incluir, iniciar, concluir, reabrir), pedidos pelo site, painel Hoje, vínculos entre pedidos, visitas e entregas, relatórios e exportações Excel.
 5. Completar o CNPJ dos 24 fornecedores antigos sem CNPJ (manual, pelo botão Editar cadastro). Não preencher números por suposição.
@@ -95,6 +95,7 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 
 ## 4. Concluído recentemente
 
+- **30/12/2026 (tarde):** padrão visual comum integrado à `main` e publicado (deployment `23e1d622-fa29-4d27-992a-e4c925787923`, commit `8d21c50`). Menu inferior do Gestor igual à cotação (pulso removido). Projeto Supabase renomeado para `Alisson App`; cards no banco conferidos.
 - **30/12/2026:** Gestor e Central na mesma aplicação: Central na raiz, Gestor em `/gestor/` sem login próprio, verificação de acesso por `acessos_apps`. Publicado na produção.
 - **30/12/2026:** links dos cards atualizados no banco (`gestor-visitas` → `/gestor/`, `cotacao` → `/central/cotacao/`).
 - **30/12/2026:** Gestor sem menu lateral e sem botão Sair; botão `← Central`; cotação com o mesmo menu inferior.
