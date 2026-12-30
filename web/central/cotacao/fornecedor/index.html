@@ -155,11 +155,16 @@
   }
 
   function atualizarContagem() {
-    const n = [...$('itens').querySelectorAll('.item')].filter(el => {
-      const p = el.querySelector('[data-f="preco"]');
-      return p && !isNaN(lerPreco(p.value)) && lerPreco(p.value) !== null;
+    const itens = [...$('itens').querySelectorAll('.item')];
+    const n = itens.filter(el => {
+      const nao = el.querySelector('[data-f="nao_tem"]')?.checked;
+      const preco = lerPreco(el.querySelector('[data-f="preco"]')?.value);
+      const resumo = el.querySelector('.resumo');
+      if (resumo) resumo.textContent = nao ? 'Não tenho' : preco !== null && !isNaN(preco) ? 'R$ ' + fmtPreco(preco) : 'Pendente';
+      return nao || (preco !== null && !isNaN(preco));
     }).length;
-    $('contagem').textContent = `${n} de ${ATUAL.produtos.length} produtos preenchidos`;
+    $('contagem').textContent = `${n} de ${ATUAL.produtos.length} produtos respondidos`;
+    $('contagem').setAttribute('aria-live', 'polite');
   }
 
   // ao marcar "Não tenho", bloqueia os campos do produto
