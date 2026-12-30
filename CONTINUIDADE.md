@@ -546,3 +546,29 @@ Trabalho separado do Gestor, feito na branch `central` (não integrado à `main`
   4. Decidir se a página de login do fornecedor terá limite de tentativas, porque código curto pode ser adivinhado.
   5. Mover o Gestor para dentro da central e unificar o login (adiado).
 - **Limitação:** a conferência técnica foi feita por consultas no banco e pelo status do deployment de prévia; não houve teste de navegador.
+
+## Junção Gestor + Central — 30/12/2026 (branch `gestor-merge`)
+
+Decisões do usuário:
+- A Central de aplicativos fica na raiz do site (`web/index.html`).
+- O Gestor fica em `web/gestor/` e não tem login próprio: usa a sessão da Central e só abre se houver liberação em `acessos_apps` (app `gestor-visitas`).
+- Publicação direta na produção, mas só depois de teste em preview.
+
+Feito neste branch:
+- `web/index.html` é a Central. Links de Backup e Administração apontam para `./central/`.
+- `web/central/` tem admin, backup e cotação. `web/central/index.html` virou redirecionamento para a raiz.
+- Gestor movido para `web/gestor/` (index, logica.mjs, sw.js, manifest.json, icon.svg). Login removido; sem acesso, mostra a tela "Sem acesso liberado".
+- Navegação nova do Gestor (menu lateral, pílula, atalhos, gestos) incluída.
+- Preview: projeto `central-preview`, branch `gestor-merge`: https://central-preview-dgz.pages.dev (raiz = Central; Gestor em /gestor/).
+
+Antes de ir para a produção (main):
+- Atualizar no banco, tabela `apps`: `gestor-visitas.url` de `https://gestor-de-visitas-bor.pages.dev` para `/gestor/`; `cotacao.url` de `./cotacao/` para `/central/cotacao/`.
+- Testar no navegador: login, acesso liberado e bloqueado, menu, cotação, admin, backup e o link para o Gestor.
+
+Regras (valem para o Gestor e para os próximos apps):
+- Não sobrepor arquivos de CSS nem empilhar código. Quando algo deixa de ser usado, apagar em vez de deixar código morto.
+- Referências visuais e de navegação: Material Design (Google) e Apple HIG.
+
+Lições desta sessão:
+- A implantação via API em `gestor-de-visitas` com `{branch}` compila o branch de produção (`main`), não o branch pedido. Para preview de outro branch, usar um projeto separado (como `central-preview`).
+- Conector do GitHub aceita no máximo 64 KB por gravação; para arquivos grandes, usar `git` no clone.
