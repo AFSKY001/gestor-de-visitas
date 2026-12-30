@@ -257,11 +257,15 @@
     app.innerHTML = `
       <div class="topbar" id="topbar">
         <div class="topbar-left">
-          <a class="central-btn" href="/" aria-label="Voltar para a Central">← Central</a>
           <button class="back-btn" data-act="back" style="display:none" aria-label="Voltar">←</button>
           <h1 id="page-title">Hoje</h1>
         </div>
-        <button class="theme-btn" data-act="theme">Tema</button>
+        <div class="topbar-actions">
+          <a class="home-btn" href="/" aria-label="Ir para a Central" title="Ir para a Central">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-7h6v7"/></svg>
+          </a>
+          <button class="theme-btn" data-act="theme">Tema</button>
+        </div>
       </div>
       <div class="status-bar" id="status-bar"></div>
       <div class="operation-tabs" id="operation-tabs" hidden>
