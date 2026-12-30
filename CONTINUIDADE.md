@@ -70,7 +70,7 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 
 ### Estado atual
 
-- **Branches:** `main` = `8d21c50` (produção, com o padrão visual comum). `padrao-visual` foi integrado à `main`.
+- **Branches:** `main` = `22d3872` (produção). Inclui o padrão visual comum e a instalação da Central (manifesto, ícones PNG 192/512, Service Worker de rede na raiz). `padrao-visual` foi integrado à `main`.
 - **Central de aplicativos:** `/` (raiz). Login único. Lista os apps liberados para o usuário. Botões Backup, Administração (só admin), Tema e Sair.
 - **Gestor de Visitas:** `/gestor/`. Sem login próprio; usa a sessão da Central.
 - **Cotação de preços:** `/central/cotacao/`. Página do fornecedor: `/central/cotacao/fornecedor/`.
@@ -81,7 +81,7 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 ### Pendências (em ordem)
 
 1. **Testar em produção** (`https://gestor-de-visitas-bor.pages.dev`), no celular. O usuário já confirmou o menu inferior do Gestor. Conferir também: Central na raiz (login, cartões, Backup, Administração, Tema, Sair); Gestor em `/gestor/` (abre sem pedir login; menu inferior; "← Central"; dados em "Hoje"; tema); cotação (menu inferior igual ao Gestor); administração; backup; página do fornecedor.
-2. **Próximo passo:** conferir a produção (item 1). Se algo quebrar, corrigir em branch e publicar de novo.
+2. **Próximo passo:** testar a instalação da Central no Android (Chrome: menu → "Instalar aplicativo" ou "Adicionar à tela inicial") e conferir a produção (item 1). Se algo quebrar, corrigir em branch e publicar de novo. Um PWA já instalado do Gestor pode ainda apontar para a raiz antiga: desinstalar e instalar de novo.
 3. Testar no celular o Gestor após a junção: conta sem acesso (mensagem "Sem acesso liberado"), saída só pela Central.
 4. Validar no celular os recursos do Gestor que ficaram sem teste manual: pedidos do dia (incluir, iniciar, concluir, reabrir), pedidos pelo site, painel Hoje, vínculos entre pedidos, visitas e entregas, relatórios e exportações Excel.
 5. Completar o CNPJ dos 24 fornecedores antigos sem CNPJ (manual, pelo botão Editar cadastro). Não preencher números por suposição.
@@ -89,12 +89,13 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 7. **Cotação:** portar a importação de modelos por Excel e os produtos próprios de cada empresa (`eprods`) do app antigo.
 8. **Cotação:** decidir se a página de login do fornecedor terá limite de tentativas (código curto pode ser adivinhado).
 9. **Backup:** validar a restauração de ponta a ponta (exportar, apagar em conta de teste, restaurar).
-10. **Ícones PNG 192 e 512** para o Gestor (só o SVG existe). Baixa prioridade; a instalação no Android pode não oferecer o botão sem eles.
+10. **Ícones PNG 192 e 512** da Central: feitos (`web/assets/icon-192.png`, `icon-512.png`). Falta gerar os do Gestor, se a instalação dele for necessária.
 11. **Decisão do usuário:** o que fazer com o projeto `novo-supertudo` (migrar, apagar ou manter).
-12. Remover `web/sw.js` da raiz quando não houver mais aparelho com o Service Worker antigo.
+12. Manter `web/sw.js` na raiz: ele é necessário para a instalação. Remover só se a instalação deixar de depender dele.
 
 ## 4. Concluído recentemente
 
+- **30/12/2026 (noite):** Central instalável: manifesto na raiz, ícones PNG 192/512, Service Worker de rede (sem cache) em `web/sw.js`. Commit `22d3872` publicado na produção (deployment `591d000b-b423-4a80-acbc-328e112f8c00`, status success).
 - **30/12/2026 (tarde):** padrão visual comum integrado à `main` e publicado (deployment `23e1d622-fa29-4d27-992a-e4c925787923`, commit `8d21c50`). Menu inferior do Gestor igual à cotação (pulso removido). Projeto Supabase renomeado para `Alisson App`; cards no banco conferidos.
 - **30/12/2026:** Gestor e Central na mesma aplicação: Central na raiz, Gestor em `/gestor/` sem login próprio, verificação de acesso por `acessos_apps`. Publicado na produção.
 - **30/12/2026:** links dos cards atualizados no banco (`gestor-visitas` → `/gestor/`, `cotacao` → `/central/cotacao/`).
