@@ -9,8 +9,23 @@
 <link rel="stylesheet" href="/assets/gv.css">
 <style>
   /* só o que é específico da cotação; o padrão visual está em /assets/gv.css */
-  .item { display: grid; grid-template-columns: minmax(0, 1fr) 110px 110px 90px; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--border); align-items: center; }
-  .item:last-child { border-bottom: none; }
+  .item { border-bottom:1px solid var(--border); }
+  .item:last-child { border-bottom:0; }
+  .cot-produto > summary { display:flex; align-items:center; gap:10px; min-height:48px; padding:10px 2px; cursor:pointer; list-style:none; }
+  .cot-produto > summary::-webkit-details-marker { display:none; }
+  .cot-produto > summary::after { content:'＋'; color:var(--muted); margin-left:auto; font-size:1rem; }
+  .cot-produto[open] > summary::after { content:'−'; }
+  .cot-produto .nome { min-width:0; flex:1; font-weight:600; font-size:.9rem; }
+  .cot-produto-meta { color:var(--muted); font-size:.72rem; }
+  .cot-produto-status { color:var(--muted); font-size:.75rem; white-space:nowrap; }
+  .cot-produto[open] .cot-produto-campos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:0 0 12px; }
+  .cot-produto-campos label { margin:0; min-width:0; }
+  .cot-produto-campos input { margin:4px 0 0; min-width:0; padding:9px 10px; }
+  .cot-produto-campos .campo-full { grid-column:1/-1; }
+  .cot-produto-indisponivel { grid-column:1/-1; }
+  .cot-produto-extra { grid-column:1/-1; border-top:1px solid var(--border); padding-top:8px; }
+  .cot-produto-extra summary { color:var(--muted); font-size:.8rem; cursor:pointer; }
+  .cot-produto-extra input { margin-top:8px; }
   .section-head,.cotacao-cabecalho { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
   .section-title-main { margin:0; font-size:1.15rem; }
   .lista-cotacoes { display:grid; gap:10px; }
@@ -27,9 +42,8 @@
   .cotacao-cabecalho { flex-direction:column; margin:8px 0 12px; }
   .cotacao-cabecalho h2 { margin:0; }
   @media(min-width:700px) { .etapas-cotacao { max-width:720px; } .etapas-cotacao button { flex-direction:row; font-size:.86rem; } }
-  .item .nome { font-weight: 600; font-size: .92rem; }
-  .item.nao { opacity: .5; }
-  @media (max-width: 640px) { .item { grid-template-columns: 1fr 1fr; } .item .nome { grid-column: 1 / -1; } }
+  .item.nao { opacity:.62; }
+  @media (max-width: 420px) { .cot-produto-meta { display:none; } .cot-produto-status { font-size:.7rem; } }
   .tabela-wrap { overflow-x: auto; }
   .rel-table th:first-child, .rel-table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 120px; }
   .rel-table td.melhor { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); font-weight: 600; }
@@ -73,7 +87,7 @@
 
       <div id="cotDetalhe" hidden>
         <div class="cotacao-cabecalho">
-          <div class="linha"><button class="link-btn" id="btnVoltarCotacoes" type="button">← Todas as cotações</button><button class="btn-danger" id="btnExcluirCot" type="button">Excluir cotação</button></div>
+          <div class="linha"><button class="back-btn" id="btnVoltarCotacoes" type="button"><span aria-hidden="true">←</span> Todas as cotações</button><button class="btn-danger" id="btnExcluirCot" type="button">Excluir cotação</button></div>
           <div>
             <h2 id="tituloCotacaoAtual"></h2>
             <p class="muted" id="resumoCotacaoAtual"></p>
@@ -319,19 +333,31 @@
   function desenharPreco() {
     const box = $('painelPreco');
     if (!S.empPreco || !S.produtos.length) { box.innerHTML = '<p class="muted">Escolha uma empresa e cadastre produtos para preencher preços.</p>'; return; }
-    box.innerHTML = S.produtos.map(p => {
+    let html = '', categoriaAtual = null;
+    S.produtos.forEach(p => {
+      if (p.categoria !== categoriaAtual) {
+        categoriaAtual = p.categoria || '';
+        if (categoriaAtual) html += `<h3 class="section-title">${esc(categoriaAtual)}</h3>`;
+      }
       const o = (S.ofertas[p.id] || {})[S.empPreco] || {};
       const nao = !!o.nao_tem;
-      return `<div class="item ${nao ? 'nao' : ''}" data-p="${p.id}">
-        <div><div class="nome">${esc(p.nome)}</div><div class="muted">${esc(p.categoria || '')}</div>
-          <label class="check"><input type="checkbox" data-f="nao_tem" ${nao ? 'checked' : ''}> Não tem</label></div>
-        <input data-f="marca" placeholder="Marca" value="${esc(o.marca || '')}" ${nao ? 'disabled' : ''}>
-        <input data-f="preco" inputmode="decimal" placeholder="R$ 0,00" value="${fmtPreco(o.preco)}" ${nao ? 'disabled' : ''}>
-        <input data-f="quantidade" placeholder="Qtd" value="${esc(o.quantidade || '')}" ${nao ? 'disabled' : ''}>
-        <input data-f="embalagem" placeholder="Emb." value="${esc(o.embalagem || '')}" ${nao ? 'disabled' : ''}>
-        <input data-f="obs" placeholder="Observação" value="${esc(o.obs || '')}" style="grid-column:1/-1" ${nao ? 'disabled' : ''}>
-      </div>`;
-    }).join('');
+      const resumo = nao ? 'Não tem' : o.preco != null ? 'R$ ' + fmtPreco(o.preco) : 'Pendente';
+      html += `<details class="item cot-produto ${nao ? 'nao' : ''}" data-p="${p.id}">
+        <summary><span class="nome">${esc(p.nome)}</span><span class="cot-produto-status">${resumo}</span></summary>
+        <div class="cot-produto-campos">
+          <label class="check cot-produto-indisponivel"><input type="checkbox" data-f="nao_tem" ${nao ? 'checked' : ''}> Não tem este produto</label>
+          <label>Preço (R$)<input data-f="preco" inputmode="decimal" placeholder="0,00" value="${fmtPreco(o.preco)}" ${nao ? 'disabled' : ''}></label>
+          <label>Quantidade<input data-f="quantidade" placeholder="Ex.: 10" value="${esc(o.quantidade || '')}" ${nao ? 'disabled' : ''}></label>
+          <label>Marca<input data-f="marca" placeholder="Marca" value="${esc(o.marca || '')}" ${nao ? 'disabled' : ''}></label>
+          <label>Embalagem<input data-f="embalagem" placeholder="Ex.: caixa 12 un." value="${esc(o.embalagem || '')}" ${nao ? 'disabled' : ''}></label>
+          <details class="cot-produto-extra">
+            <summary>Observação</summary>
+            <input data-f="obs" placeholder="Observação opcional" value="${esc(o.obs || '')}" ${nao ? 'disabled' : ''}>
+          </details>
+        </div>
+      </details>`;
+    });
+    box.innerHTML = html || '<p class="muted">Nenhum produto cadastrado.</p>';
   }
 
   /* menor preço por produto entre as empresas da cotação */
@@ -465,6 +491,20 @@
     await carregarCotacao();
   };
 
+  $('painelPreco').addEventListener('input', e => {
+    const item = e.target.closest('.cot-produto');
+    if (!item) return;
+    const preco = lerPreco(item.querySelector('[data-f="preco"]')?.value);
+    const indisponivel = item.querySelector('[data-f="nao_tem"]')?.checked;
+    item.querySelector('.cot-produto-status').textContent = indisponivel ? 'Não tem' : preco !== null && !isNaN(preco) ? 'R$ ' + fmtPreco(preco) : 'Pendente';
+  });
+  $('painelPreco').addEventListener('change', e => {
+    if (e.target.dataset.f !== 'nao_tem') return;
+    const item = e.target.closest('.cot-produto');
+    item.classList.toggle('nao', e.target.checked);
+    item.querySelectorAll('[data-f]:not([data-f="nao_tem"])').forEach(el => el.disabled = e.target.checked);
+    item.querySelector('.cot-produto-status').textContent = e.target.checked ? 'Não tem' : 'Pendente';
+  });
   $('selEmpPreco').onchange = e => { S.empPreco = e.target.value || null; desenharPreco(); };
 
   $('btnSalvarPrecos').onclick = async () => {
