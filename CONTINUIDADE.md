@@ -91,7 +91,7 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 5. **Backup:** validar a restauração de ponta a ponta (exportar, apagar em conta de teste, restaurar).
 6. **Ícones PNG 192 e 512** da Central: feitos (`web/assets/icon-192.png`, `icon-512.png`). Falta gerar os do Gestor, se a instalação dele for necessária.
 7. **Decisão do usuário:** o que fazer com o projeto `novo-supertudo` (migrar, apagar ou manter).
-8. **Botão de início — concluído e aprovado no preview:** o usuário confirmou que ficou bom nos dois aplicativos (Gestor e Cotação). Alteração pronta para integração na `main` e publicação na Central de produção.
+8. **Botão de início — concluído em produção:** implementado no Gestor e na Cotação, testado e aprovado pelo usuário no preview/celular, integrado à `main` pelo PR #7 e publicado com sucesso na Central principal (deployment `e19e6af8-fb26-460a-b13f-c6a2f2ebfd8a`).
 9. Manter `web/sw.js` na raiz: ele é necessário para a instalação. Remover só se a instalação deixar de depender dele.
 
 ### Decisões de interface aprovadas
