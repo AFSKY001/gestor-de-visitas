@@ -66,6 +66,8 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 - **Relatórios sem biblioteca de PDF.** PDF pela impressão do navegador.
 - **Service Worker:** o Gestor não usa mais Service Worker próprio (causava recarga em loop). O `web/sw.js` da raiz só desliga o Service Worker antigo. Pode ser removido quando não houver mais aparelho com o antigo registrado.
 
+- **Pendências persistentes (pedidos e lembretes):** qualquer pedido de fornecedor ou lembrete pessoal que permaneça aberto deve continuar aparecendo nos dias seguintes, até ser concluído ou cancelado. A mudança de data não pode apagar, arquivar nem encerrar automaticamente um item. Quando a data prevista passar, o item continua visível em **Hoje**, identificado como atrasado, e também acessível em **Pendências**. Concluir ou cancelar um item afeta somente aquele item. Pedidos continuam vinculados ao fornecedor quando houver vínculo explícito; lembretes pessoais não pertencem a fornecedor e não alteram indicadores, histórico ou contagens de fornecedores. Essa é uma regra funcional aprovada para orientar a implementação e os testes; não significa que o comportamento já esteja implementado ou validado no aplicativo.
+
 ## 3. Estado atual e pendências
 
 ### Estado atual
