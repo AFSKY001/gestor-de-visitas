@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Gestor de Visitas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Gestor de Visitas: app pessoal para acompanhar fornecedores do supermercado.">
+<meta name="theme-color" content="#282828">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0/dist/umd/supabase.js"></script>
+<style>
+  :root {
+    --bg: #F4F1EA; --surface: #ffffff; --text: #282828; --muted: #89877F;
+    --accent: #A28B70; --border: #e4e0d6; --warn: #b3472b; color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #222320; --surface: #34352F; --text: #F4F1EA; --muted: #A6A49C; --border: #40413a; --warn: #e08a6c; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] { --bg: #222320; --surface: #34352F; --text: #F4F1EA; --muted: #A6A49C; --border: #40413a; --warn: #e08a6c; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system,'Segoe UI',Roboto,sans-serif; }
+  #app { display: flex; flex-direction: column; height: 100%; position: relative; z-index: 1; background: var(--bg); transition: transform .25s ease; }
+  .topbar { position: sticky; top: 0; z-index: 10; padding: 14px 18px; background: var(--bg);
+    display: flex; align-items: center; gap: 10px; justify-content: space-between; border-bottom: 1px solid var(--border); transition: padding .2s ease; }
+  .topbar.compact { padding: 8px 18px; }
+  .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .topbar h1 { font-size: 1.6rem; font-weight: 700; margin: 0; transition: font-size .2s ease; }
+  .topbar.compact h1 { font-size: 1.05rem; font-weight: 600; }
+  .back-btn, .menu-btn { border: none; background: none; color: var(--text); font-size: 1.1rem; cursor: pointer; padding: 2px 4px; }
+  .pulse { animation: pulse .3s ease; }
+  @keyframes pulse { 50% { transform: scale(1.3); } }
+  .status-bar { display: none; padding: 8px 18px; font-size: .82rem; color: var(--muted); background: var(--surface); border-bottom: 1px solid var(--border); gap: 8px; justify-content: space-between; align-items: center; }
+  .status-bar.show { display: flex; }
+  .status-bar.err { color: var(--warn); }
+  main { flex: 1; overflow-y: auto; padding: 16px 18px 130px; max-width: 480px; margin: 0 auto; width: 100%; }
+  .operation-tabs { display:flex; gap:8px; padding:10px 16px 0; width:100%; max-width:480px; margin:0 auto; }
+  .operation-tabs[hidden] { display:none; }
+  .operation-tabs button { flex:1; border:1px solid var(--border); border-radius:999px; padding:8px 10px; background:var(--surface); color:var(--muted); font-size:.8rem; }
+  .operation-tabs button.active { color:var(--text); border-color:var(--accent); font-weight:600; }
+  [hidden] { display:none !important; }
+  @media (min-width: 840px) {
+    main { max-width: 960px; padding: 24px 28px 130px; }
+    .operation-tabs { max-width: 960px; padding: 14px 28px 0; }
+    #app.menu-open { transform: translateX(240px); }
+    .scrim { display: none !important; }
+  }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+  .section-title { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 18px 4px 8px; }
+  .muted { color: var(--muted); font-size: .85rem; }
+  .search { width: 100%; padding: 11px 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: .9rem; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  input, textarea, select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: .92rem; margin-bottom: 10px; font-family: inherit; }
+  textarea { resize: vertical; min-height: 64px; }
+  label { display: block; font-size: .8rem; color: var(--muted); margin: 6px 0 4px; }
+  .btn-primary { width: 100%; padding: 11px; border-radius: 8px; border: none; background: #282828; color: #F4F1EA; font-size: .92rem; cursor: pointer; }
+  .btn-primary:disabled { opacity: .6; cursor: default; }
+  .btn-secondary { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid var(--border); background: none; color: var(--muted); font-size: .9rem; cursor: pointer; }
+  .link-btn { background: none; border: none; color: var(--accent); font-size: .8rem; cursor: pointer; padding: 6px 0; }
+  .pill-btn { border: 1px solid var(--border); background: none; color: var(--muted); border-radius: 8px; padding: 7px 10px; font-size: .75rem; cursor: pointer; white-space: nowrap; }
+  .theme-btn { border: 1px solid var(--border); background: none; color: var(--muted); border-radius: 8px; padding: 6px 10px; font-size: .75rem; cursor: pointer; }
+  .forn-item, .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .forn-item { cursor: pointer; }
+  .forn-item:last-child, .row:last-child { border-bottom: none; }
+  .row-main { min-width: 0; flex: 1; }
+  .row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .forn-name, .row-title { font-weight: 600; font-size: .92rem; }
+  .forn-sub, .row-sub { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .row-sub.warn { color: var(--warn); }
+  .inactive .forn-name { color: var(--muted); text-decoration: line-through; }
+  .empty { text-align: center; color: var(--muted); padding: 24px 10px; font-size: .88rem; }
+  .err { color: var(--warn); font-size: .82rem; margin: -4px 0 8px; }
+  .badge { display: inline-block; font-size: .72rem; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+  .badge.live { color: var(--warn); border-color: var(--warn); }
+  .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .quick-grid .pill-btn { padding: 11px 8px; font-size: .8rem; text-align: center; }
+  .rel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rel-table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+  .rel-table th, .rel-table td { padding: 7px 5px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+  .rel-table th { color: var(--muted); font-weight: 500; }
+  .rel-table th:first-child, .rel-table td:first-child { text-align: left; white-space: normal; }
+  .hist-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .hist-item:last-child { border-bottom: none; }
+  .hist-item[data-act] { cursor: pointer; }
+  .hist-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .hist-canal { font-weight: 600; font-size: .88rem; }
+  .hist-when { color: var(--muted); font-size: .76rem; margin-top: 1px; }
+  .hist-obs { font-size: .82rem; margin-top: 6px; }
+  .filters { display: flex; gap: 8px; margin-bottom: 4px; }
+  .filters select, .filters input { margin: 0; flex: 1; font-size: .85rem; padding: 8px 10px; }
+  .bottomnav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 9;
+    width: calc(100% - 28px); max-width: 440px; display: flex; gap: 4px; padding: 6px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 999px; box-shadow: 0 6px 20px rgba(0,0,0,.14); }
+  .bottomnav button { flex: 1; min-width: 0; border: none; background: none; padding: 9px 4px; border-radius: 999px; color: var(--muted); font-size: .66rem; cursor: pointer; }
+  .bottomnav button.active { background: var(--border); color: var(--text); font-weight: 600; }
+  .sidemenu { position: fixed; top: 0; bottom: 0; left: 0; width: 240px; z-index: 12; display: flex; flex-direction: column; gap: 4px;
+    padding: 84px 14px 20px; background: var(--surface); border-right: 1px solid var(--border); transform: translateX(-100%); transition: transform .25s ease; }
+  .sidemenu.open { transform: translateX(0); }
+  .sidemenu button { flex: none; text-align: left; border: none; background: none; color: var(--muted); padding: 12px; border-radius: 12px; font-size: .95rem; cursor: pointer; }
+  .sidemenu button.active { background: var(--border); color: var(--text); font-weight: 600; }
+  .scrim { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,.35); display: none; }
+  .scrim.open { display: block; }
+  .search-dock { position: fixed; left: 14px; right: 84px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 8; }
+  .fab { position: fixed; right: 18px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 9; width: 52px; height: 52px; border-radius: 999px; background: #282828; color: #F4F1EA; border: none; font-size: 1.4rem; cursor: pointer; }
+  .sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; display: none; }
+  .sheet-backdrop.open { display: block; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); max-width: 480px; margin: 0 auto; border-radius: 16px 16px 0 0; padding: 10px 18px calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateY(100%); transition: transform .2s ease; z-index: 21; max-height: 85vh; overflow-y: auto; }
+  .sheet.open { transform: translateY(0); }
+  .sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 6px auto 14px; }
+  .sheet-actions { display: flex; gap: 10px; margin-top: 18px; }
+  .sheet-actions > * { flex: 1; }
+  .pick-list { margin-top: 10px; }
+  .pick-item { display: block; width: 100%; text-align: left; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: none; color: var(--text); margin-bottom: 8px; font-size: .92rem; cursor: pointer; }
+  @media print {
+    :root { --bg: #fff; --surface: #fff; --text: #000; --muted: #555; --border: #ccc; --accent: #8a7358; }
+    body { background: #fff; }
+    .theme-btn, .menu-btn, .bottomnav, .fab, .search-dock, .sidemenu, .scrim, .status-bar, .operation-tabs, .no-print, .sheet, .sheet-backdrop { display: none !important; }
+    main { max-width: none; padding: 0; overflow: visible; }
+    .card { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="sidemenu" id="sidemenu" aria-label="Menu">
+  <button data-nav="inicio">Hoje</button>
+  <button data-nav="fornecedores">Fornecedores</button>
+  <button data-nav="operacao">Operação</button>
+  <button data-nav="relatorios">Relatórios</button>
+</nav>
+<div class="scrim" id="scrim" data-act="menu-close"></div>
+<div class="sheet-backdrop" id="sheet2-backdrop" data-act="sheet-close"></div>
+<div class="sheet" id="sheet2" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <div id="sheet2-body"></div>
+</div>
+
+<script type="module">
+  import * as logica from './logica.mjs';
+  const SUPABASE_URL = 'https://xfkyxssykcbduwdcceuj.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_eheIlyQJkB692tUzEYIqow_t1nw9sWv';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const $ = id => document.getElementById(id);
+  const app = $('app');
+
+  try { const s = localStorage.getItem('gv-theme'); if (s) document.documentElement.setAttribute('data-theme', s); } catch (e) {}
+
+  // ---------- utilidades ----------
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  const pad = n => String(n).padStart(2, '0');
+  function ymd(d) { d = new Date(d); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  const hoje = () => ymd(new Date());
+  function addDias(n) { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); }
+  const diaDe = x => ymd(new Date(x));
+  const DIAS_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+  function fmtData(x) {
+    if (!x) return '';
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(x) ? new Date(x + 'T12:00:00') : new Date(x);
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  }
+  function fmtDataHora(x) {
+    if (!x) return '';
+    const d = new Date(x);
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+  function toInputDT(d) { d = new Date(d); return ymd(d) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function fromInputDT(v) { return v ? new Date(v).toISOString() : null; }
+  function duracao(a, b) {
+    const m = Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000));
+    return m < 60 ? m + 'min' : Math.floor(m / 60) + 'h ' + (m % 60) + 'min';
+  }
+  function classificaEntrega(e) { return logica.classificaEntrega(e); }
+  function cnpjExibicao(valor) { return valor ? logica.formatarCnpj(valor) : ''; }
+  function normalizarTextoCadastro(valor) { return String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function possiveisDuplicadosFornecedor(nome, razao, ignorarId) {
+    const alvos = [normalizarTextoCadastro(nome), normalizarTextoCadastro(razao)].filter(Boolean);
+    return fornecedores.filter(f => f.id !== ignorarId && [f.nome, f.razao_social].some(v => alvos.includes(normalizarTextoCadastro(v))));
+  }
+
+  const ESTADOS = [
+    { v: 'aberta', l: 'Aberta' }, { v: 'aguardando_resposta', l: 'Aguardando resposta' },
+    { v: 'encerrada_com_compra', l: 'Encerrada com compra' }, { v: 'encerrada_sem_compra', l: 'Encerrada sem compra' },
+    { v: 'adiada', l: 'Adiada' }
+  ];
+  const TIPOS_COND = [
+    { v: 'preco_negociado', l: 'Preço negociado' }, { v: 'desconto', l: 'Desconto' }, { v: 'bonificacao', l: 'Bonificação' },
+    { v: 'prazo_pagamento', l: 'Prazo de pagamento' }, { v: 'condicao_especial', l: 'Condição especial' }
+  ];
+  const CAT_OCORR = [
+    { v: 'mudou_dia_habitual', l: 'Mudou o dia habitual' }, { v: 'ofereceu_condicao_especial', l: 'Ofereceu condição especial' }
+  ];
+  const RESPONSAVEIS = [ { v: 'eu', l: 'Eu' }, { v: 'vendedor', l: 'Vendedor' }, { v: 'ambos', l: 'Ambos' } ];
+  const CANAIS_PEDIDO = [ { v: 'whatsapp', l: 'WhatsApp' }, { v: 'ligacao', l: 'Ligação' }, { v: 'presencial', l: 'Visita presencial' }, { v: 'site', l: 'Site / portal' }, { v: 'outro', l: 'Outro' } ];
+  const canalPedidoLabel = v => label(CANAIS_PEDIDO, v || '');
+  const TITLES = { inicio: 'Hoje', fornecedores: 'Fornecedores', operacao: 'Operação', relatorios: 'Relatórios' };
+  const label = (lista, v) => (lista.find(x => x.v === v) || {}).l || v;
+  const opts = (lista, sel) => lista.map(x => `<option value="${x.v}" ${x.v === sel ? 'selected' : ''}>${esc(x.l)}</option>`).join('');
+
+  // ---------- estado ----------
+  let session = null, appMounted = false, current = 'inicio', operacaoView = 'agenda';
+  let search = '', buscaInicio = '', openFornecedorId = null, loadError = null;
+  let histFiltro = { tipo: 'todos', dias: 0 };
+  let fornecedores = [], agenda = [], pendencias = [], pedidosDia = [], pedidosHoje = [];
+  let diaPedidos = hoje();
+  let historico = { visitas: [], entregas: [] };
+  let contatosAbertos = [];
+  let decisoesHoje = [];
+  let profile = emptyProfile();
+  let pickerCb = null, dirty = false;
+  let rel = { dados: null, modo: 'mes', mes: ymd(new Date()).slice(0, 7), ano: String(new Date().getFullYear()), forn: '' };
+
+  function emptyProfile() { return { interacoes: [], condicoes: [], ocorrencias: [], entregas: [], pedidos_site: [], pedidos_dia: [] }; }
+  const fornById = id => fornecedores.find(f => f.id === id);
+  const nomeForn = id => (fornById(id) || {}).nome || 'Fornecedor removido';
+
+  // ---------- carregamento (erros são lançados e mostrados na barra de status) ----------
+  async function loadFornecedores() {
+    const { data, error } = await sb.from('fornecedores').select('*').order('nome');
+    if (error) throw error; fornecedores = data;
+  }
+  async function loadAgenda() {
+    const { data, error } = await sb.from('interacoes').select('*')
+      .eq('canal', 'presencial').is('chegada', null).not('programada_para', 'is', null).order('programada_para');
+    if (error) throw error; agenda = data;
+  }
+  async function loadPendencias() {
+    const { data, error } = await sb.from('pendencias').select('*').order('criado_em', { ascending: false });
+    if (error) throw error; pendencias = data;
+  }
+  async function loadPedidosDia() {
+    const { data, error } = await sb.from('pedidos_dia').select('*').eq('data_pedido', diaPedidos).order('criado_em');
+    if (error) throw error; pedidosDia = data || [];
+  }
+  async function loadPedidosHoje() {
+    const { data, error } = await sb.from('pedidos_dia').select('id,status,fornecedor_id').eq('data_pedido', hoje());
+    if (error) throw error; pedidosHoje = data || [];
+  }
+  async function loadHistorico() {
+    const [v, e, d, c] = await Promise.all([
+      sb.from('interacoes').select('id,fornecedor_id,chegada,saida,houve_compra,programada_para').eq('canal', 'presencial').not('chegada', 'is', null).order('chegada'),
+      sb.from('entregas').select('fornecedor_id,chegada,previsao').order('chegada'),
+      sb.from('decisoes_agenda').select('*').eq('data_referencia', hoje()),
+      sb.from('interacoes').select('id,fornecedor_id,canal,estado,criado_em').neq('canal', 'presencial').in('estado', ['aberta', 'aguardando_resposta', 'adiada'])
+    ]);
+    for (const r of [v, e, d, c]) if (r.error) throw r.error;
+    historico = { visitas: v.data, entregas: e.data };
+    decisoesHoje = d.data;
+    contatosAbertos = c.data;
+  }
+  async function loadRelatorioDados() {
+    const [i, c, o, e, p, pd, ps] = await Promise.all([
+      sb.from('interacoes').select('*'),
+      sb.from('condicoes_comerciais').select('*'),
+      sb.from('ocorrencias').select('*'),
+      sb.from('entregas').select('*'),
+      sb.from('pendencias').select('*'),
+      sb.from('pedidos_dia').select('*'),
+      sb.from('pedidos_site').select('*')
+    ]);
+    for (const r of [i, c, o, e, p, pd, ps]) if (r.error) throw r.error;
+    rel.dados = { interacoes: i.data, condicoes: c.data, ocorrencias: o.data, entregas: e.data, pendencias: p.data, pedidos_dia: pd.data || [], pedidos_site: ps.data || [] };
+  }
+  async function loadProfile(fid) {
+    const [a, b, c, d, e, g] = await Promise.all([
+      sb.from('interacoes').select('*').eq('fornecedor_id', fid).order('criado_em', { ascending: false }),
+      sb.from('condicoes_comerciais').select('*').eq('fornecedor_id', fid).order('criado_em', { ascending: false }),
+      sb.from('ocorrencias').select('*').eq('fornecedor_id', fid).order('criado_em', { ascending: false }),
+      sb.from('entregas').select('*').eq('fornecedor_id', fid).order('chegada', { ascending: false }),
+      sb.from('pedidos_site').select('*').eq('fornecedor_id', fid).order('iniciado_em', { ascending: false }),
+      sb.from('pedidos_dia').select('*').eq('fornecedor_id', fid).order('data_pedido', { ascending: false }).limit(50)
+    ]);
+    for (const r of [a, b, c, d, e, g]) if (r.error) throw r.error;
+    profile = { interacoes: a.data, condicoes: b.data, ocorrencias: c.data, entregas: d.data, pedidos_site: e.data, pedidos_dia: g.data || [] };
+  }
+
+  async function refresh() {
+    try {
+      if (current === 'inicio') await Promise.all([loadFornecedores(), loadAgenda(), loadPendencias(), loadHistorico(), loadPedidosHoje()]);
+      else if (current === 'fornecedores') {
+        await loadFornecedores();
+        if (openFornecedorId) await Promise.all([loadProfile(openFornecedorId), loadPendencias(), loadHistorico()]);
+      }
+      else if (current === 'operacao') {
+        await loadFornecedores();
+        if (operacaoView === 'agenda') await Promise.all([loadAgenda(), loadHistorico()]);
+        else if (operacaoView === 'pedidos') await loadPedidosDia();
+        else if (operacaoView === 'pendencias') await loadPendencias();
+      }
+      else if (current === 'relatorios') await Promise.all([loadFornecedores(), loadRelatorioDados()]);
+      loadError = null;
+    } catch (e) { loadError = e; }
+    render();
+  }
+
+  // ---------- aprendizado a partir do histórico (sem IA; só contagens) ----------
+  // Só aparece padrão com 3 ou mais registros. Mudança de dia só é sugerida
+  // quando as 3 últimas visitas caem no mesmo dia diferente do habitual.
+  function padroesVisitas(fid) { return logica.padroesVisitas({ fid, historico }); }
+  function padroesEntregas(fid) { return logica.padroesEntregas({ fid, entregas: historico.entregas }); }
+  // Fornecedores no dia habitual de visita que ainda não têm nada para hoje.
+  function sugeridosHoje() { return logica.sugeridosHoje({ fornecedores, historico, agenda, decisoesHoje }); }
+  function atrasados() { return logica.atrasados({ fornecedores, historico }); }
+  function mudancas() { return logica.mudancas({ fornecedores, historico }); }
+
+  // ---------- Próximos passos: regras sobre o histórico, com prioridade e motivo ----------
+  // Limites padrão (ajustáveis aqui): 3 dias para negociação parada, 1,5x o intervalo para atraso,
+  // 3 dias de antecedência para pendências e contatos previstos, 30 min de tolerância para visita esquecida.
+  function proximosPassos() {
+    return logica.proximosPassos({
+      fornecedores, pendencias, agenda, contatosAbertos, historico, decisoesHoje,
+      nomeForn, fmtData, fmtDataHora, diasSemana: DIAS_SEMANA, hoje, addDias
+    });
+  }
+  function blocoProximos() {
+    const it = proximosPassos();
+    if (!it.length) return '<div class="empty">Nada urgente agora. Sem pendências vencidas, visitas esperando registro ou negociações paradas.</div>';
+    const rotuloAcao = { 'pend-resolver': 'Resolver', 'agenda-chegou': 'Chegou agora', 'open-forn': 'Abrir' };
+    return it.map(x => `<div class="row">
+      <div class="row-main"><div class="row-title">${esc(x.titulo)}</div><div class="row-sub">${esc(x.detalhe)}</div></div>
+      <div class="row-actions"><button class="pill-btn" data-act="${x.act}" data-id="${x.id}">${rotuloAcao[x.act] || 'Abrir'}</button></div></div>`).join('');
+  }
+
+  // ---------- acesso: o login é da Central de aplicativos ----------
+  function telaSemAcesso(msg) {
+    app.innerHTML = `
+      <div class="topbar"><h1>Gestor de Visitas</h1></div>
+      <main>
+        <div class="card">
+          <strong>Sem acesso liberado</strong>
+          <p class="err">${esc(msg || 'Peça ao administrador para liberar o Gestor de Visitas para a sua conta.')}</p>
+          <button class="btn-primary" id="sem-acesso-voltar">Voltar para a Central</button>
+        </div>
+      </main>`;
+    $('sem-acesso-voltar').onclick = () => location.replace('/');
+  }
+  // true = tem acesso, false = não tem, null = não foi possível verificar
+  async function temAcessoGestor(userId) {
+    const { data, error } = await sb.from('acessos_apps').select('app_id').eq('user_id', userId).eq('app_id', 'gestor-visitas');
+    if (error) return null;
+    return data.length > 0;
+  }
+
+  // ---------- estrutura do app ----------
+  function renderApp() {
+    app.innerHTML = `
+      <div class="topbar" id="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" data-act="menu" aria-label="Abrir menu">☰</button>
+          <button class="back-btn" data-act="back" style="display:none" aria-label="Voltar">←</button>
+          <h1 id="page-title">Hoje</h1>
+        </div>
+        <button class="theme-btn" data-act="theme">Tema</button>
+      </div>
+      <div class="status-bar" id="status-bar"></div>
+      <div class="operation-tabs" id="operation-tabs" hidden>
+        <button data-operacao="agenda">Agenda</button>
+        <button data-operacao="pedidos">Pedidos</button>
+        <button data-operacao="pendencias">Pendências</button>
+      </div>
+      <main id="view"></main>
+      <div class="search-dock" id="search-dock" hidden></div>
+      <button class="fab" id="fab" data-act="fab" style="display:none" aria-label="Adicionar">+</button>
+      <nav class="bottomnav" id="bottomnav">
+        <button data-nav="inicio">Hoje</button>
+        <button data-nav="fornecedores">Fornecedores</button>
+        <button data-nav="operacao">Operação</button>
+        <button data-nav="relatorios">Relatórios</button>
+      </nav>`;
+    $('view').addEventListener('scroll', () => $('topbar').classList.toggle('compact', $('view').scrollTop > 40), { passive: true });
+  }
+
+  function renderStatus() {
+    const bar = $('status-bar');
+    if (!bar) return;
+    if (loadError) {
+      bar.className = 'status-bar show err';
+      bar.innerHTML = `<span>Não consegui carregar os dados. Verifique a conexão.</span><button class="pill-btn" data-act="retry">Tentar de novo</button>`;
+    } else if (!navigator.onLine) {
+      bar.className = 'status-bar show err';
+      bar.innerHTML = `<span>Sem internet. Nesta versão os registros não são salvos offline.</span>`;
+    } else {
+      bar.className = 'status-bar';
+      bar.innerHTML = '';
+    }
+  }
+
+  function render() {
+    if (!$('view')) return;
+    renderStatus();
+    document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === current));
+    const tabs = $('operation-tabs');
+    if (tabs) tabs.hidden = current !== 'operacao';
+    document.querySelectorAll('[data-operacao]').forEach(b => b.classList.toggle('active', b.dataset.operacao === operacaoView));
+    const view = $('view');
+    const emPerfil = current === 'fornecedores' && openFornecedorId;
+    const dock = $('search-dock');
+    dock.hidden = emPerfil || current !== 'fornecedores';
+    dock.innerHTML = dock.hidden ? '' : `<input class="search" data-input="busca" placeholder="Buscar por nome, razão social ou CNPJ" value="${esc(search)}">`;
+    document.querySelector('[data-act="menu"]').style.display = emPerfil ? 'none' : '';
+    if (emPerfil) return renderProfile(view);
+    document.querySelector('[data-act="back"]').style.display = 'none';
+    $('bottomnav').style.display = 'flex';
+    $('page-title').textContent = TITLES[current];
+    $('fab').style.display = ['fornecedores', 'operacao'].includes(current) ? 'block' : 'none';
+    if (current === 'inicio') renderInicio(view);
+    else if (current === 'fornecedores') renderFornecedores(view);
+    else if (current === 'operacao' && operacaoView === 'agenda') renderAgenda(view);
+    else if (current === 'operacao' && operacaoView === 'pendencias') renderPendencias(view);
+    else if (current === 'operacao' && operacaoView === 'pedidos') renderPedidosDia(view);
+    else if (current === 'relatorios') renderRelatorios(view);
+  }
+
+  function renderKeepFocus(el) {
+    const pos = el.selectionStart, k = el.dataset.input;
+    render();
+    const n = document.querySelector(`[data-input="${k}"]`);
+    if (n) { n.focus(); n.setSelectionRange(pos, pos); }
+  }
+
+  // ---------- sugestões da agenda ----------
+  function rowAgenda(a) {
+    return `<div class="row">
+      <div class="row-main"><div class="row-title">${esc(nomeForn(a.fornecedor_id))}</div>
+      <div class="row-sub">${fmtDataHora(a.programada_para)}</div></div>
+      <div class="row-actions">
+        <button class="pill-btn" data-act="agenda-chegou" data-id="${a.id}">Chegou agora</button>
+        <button class="pill-btn" data-act="agenda-remover" data-id="${a.id}">Remover</button>
+      </div></div>`;
+  }
+  function blocoSugestoes() {
+    const s = sugeridosHoje();
+    if (!s.length) return `<div class="empty">Nenhum fornecedor costuma vir hoje sem visita já marcada.</div>`;
+    return s.map(f => {
+      const p = padroesVisitas(f.id);
+      return `<div class="row">
+        <div class="row-main">
+          <div class="row-title">${esc(f.nome)}</div>
+          <div class="row-sub">Costuma vir às ${esc(DIAS_SEMANA[p.habitual])}s · ${p.n} visitas registradas · horário habitual ${p.horario}</div>
+        </div>
+        <div class="row-actions">
+          <button class="pill-btn" data-act="dec-comprar" data-id="${f.id}">Comprar</button>
+          <button class="pill-btn" data-act="dec-adiar" data-id="${f.id}">Adiar</button>
+          <button class="pill-btn" data-act="dec-nao" data-id="${f.id}">Não precisa</button>
+        </div></div>`;
+    }).join('') + `<p class="muted" style="margin:8px 4px 0">Sugestão pelo dia habitual. "Não precisa" não altera a frequência de visitas.</p>`;
+  }
+
+  // ---------- Início ----------
+  function renderInicio(view) {
+    const t = hoje();
+    const hojeAg = agenda.filter(a => diaDe(a.programada_para) === t);
+    const pedidosFornecedor = pedidosHoje.filter(p => Boolean(p.fornecedor_id) && p.status !== 'concluido');
+    const lembretesPessoais = pedidosHoje.filter(p => !p.fornecedor_id && p.status !== 'concluido');
+    const pendenciasAbertas = pendencias.filter(p => p.estado === 'pendente');
+    const respostas = contatosAbertos.filter(x => x.estado === 'aguardando_resposta');
+    const proximos = blocoProximos();
+    view.innerHTML = `
+      <div class="card">
+        <strong>Resumo de hoje</strong>
+        <div class="rel-grid" style="margin-top:10px">
+          <div><div class="muted">Visitas aguardando chegada</div><strong>${hojeAg.length}</strong></div>
+          <div><div class="muted">Pedidos de fornecedor em aberto</div><strong>${pedidosFornecedor.length}</strong></div>
+          <div><div class="muted">Lembretes pessoais em aberto</div><strong>${lembretesPessoais.length}</strong></div>
+          <div><div class="muted">Pendências abertas</div><strong>${pendenciasAbertas.length}</strong></div>
+          <div><div class="muted">Respostas aguardadas</div><strong>${respostas.length}</strong></div>
+        </div>
+      </div>
+      <div class="section-title">Precisa de atenção</div>
+      <div class="card">${proximos || '<div class="empty">Nenhum item exige atenção agora.</div>'}</div>
+      <p class="muted" style="margin:8px 4px">As previsões por frequência são estimativas; visitas agendadas são compromissos registrados. Abra Agenda, Pedidos ou Pendências em Operação para consultar as listas completas.</p>
+      <div style="margin-top:18px;text-align:center"><button class="link-btn" data-act="sair">Sair da conta</button></div>`;
+  }
+
+  // ---------- Fornecedores ----------
+  function renderFornecedores(view) {
+    const term = search.trim().toLowerCase();
+    const lista = fornecedores.filter(f => !term || f.nome.toLowerCase().includes(term) || (f.razao_social || '').toLowerCase().includes(term) || (f.cnpj || '').toLowerCase().includes(term) || cnpjExibicao(f.cnpj).toLowerCase().includes(term));
+    view.innerHTML = `
+      <div class="card">${lista.map(f => `
+        <div class="forn-item ${f.ativo ? '' : 'inactive'}" data-act="open-forn" data-id="${f.id}">
+          <div><div class="forn-name">${esc(f.nome)}</div><div class="forn-sub">${esc(f.razao_social || '')}${f.cnpj ? ' · ' + esc(cnpjExibicao(f.cnpj)) : ''}</div></div>
+          <button class="pill-btn" data-act="toggle-forn" data-id="${f.id}" data-ativo="${f.ativo}">${f.ativo ? 'Desativar' : 'Reativar'}</button>
+        </div>`).join('') || '<div class="empty">Nenhum fornecedor encontrado. Toque em + para cadastrar.</div>'}</div>`;
+  }
+
+  // ---------- Perfil e histórico unificado ----------
+  function eventos() {
+    const ev = [];
+    for (const i of profile.interacoes) {
+      if (i.canal === 'presencial') ev.push({ tipo: 'visita', data: i.chegada || i.programada_para || i.criado_em, item: i });
+      else ev.push({ tipo: 'contato', data: i.criado_em, item: i });
+    }
+    profile.condicoes.forEach(c => ev.push({ tipo: 'condicao', data: c.criado_em, item: c }));
+    profile.ocorrencias.forEach(o => ev.push({ tipo: 'ocorrencia', data: o.criado_em, item: o }));
+    profile.entregas.forEach(e => ev.push({ tipo: 'entrega', data: e.chegada, item: e }));
+    (profile.pedidos_site || []).forEach(p => ev.push({ tipo: 'pedido_site', data: p.iniciado_em, item: p }));
+    (profile.pedidos_dia || []).forEach(p => ev.push({ tipo: 'pedido_dia', data: p.data_pedido, item: p }));
+    pendencias.filter(p => p.fornecedor_id === openFornecedorId).forEach(p => ev.push({ tipo: 'pendencia', data: p.criado_em, item: p }));
+    return ev.sort((a, b) => new Date(b.data) - new Date(a.data));
+  }
+  function rowHist(titulo, quando, badge, obs, acoes = '', attrs = '') {
+    return `<div class="hist-item" ${attrs}>
+      <div class="hist-top"><div><div class="hist-canal">${esc(titulo)}</div><div class="hist-when">${esc(quando)}</div></div>${badge}</div>
+      ${obs ? `<div class="hist-obs muted">${esc(obs)}</div>` : ''}
+      ${acoes ? `<div style="margin-top:6px">${acoes}</div>` : ''}</div>`;
+  }
+  function linhaEvento(e) {
+    const i = e.item;
+    switch (e.tipo) {
+      case 'visita':
+        if (!i.chegada) return rowHist('Visita programada', fmtDataHora(i.programada_para), '<span class="badge">Programada</span>', '');
+        if (!i.saida) return rowHist('Visita', fmtDataHora(i.chegada), '<span class="badge live">Em andamento</span>', i.observacao);
+        return rowHist('Visita', fmtDataHora(i.chegada),
+          `<span class="badge">${duracao(i.chegada, i.saida)}${i.houve_compra === null ? '' : (i.houve_compra ? ' · com compra' : ' · sem compra')}</span>`, i.observacao);
+      case 'contato':
+        return rowHist(i.canal === 'whatsapp' ? 'WhatsApp' : 'Ligação', fmtDataHora(i.criado_em),
+          `<span class="badge">${esc(label(ESTADOS, i.estado))}</span>`, i.observacao, '',
+          `data-act="contato-edit" data-id="${i.id}" data-fid="${i.fornecedor_id}"`);
+      case 'condicao':
+        return rowHist(`Condição · ${label(TIPOS_COND, i.tipo)}`, fmtDataHora(i.criado_em),
+          i.valor ? `<span class="badge">${esc(i.valor)}</span>` : '', i.observacao);
+      case 'ocorrencia':
+        return rowHist(`Ocorrência · ${label(CAT_OCORR, i.categoria)}`, fmtDataHora(i.criado_em), '', i.observacao);
+      case 'entrega': {
+        const pedido = i.pedido_dia_id ? (profile.pedidos_dia || []).find(p => p.id === i.pedido_dia_id) : null;
+        const vinculo = pedido ? 'Pedido relacionado: ' + (pedido.descricao || fmtData(pedido.data_pedido)) : '';
+        return rowHist('Entrega', fmtDataHora(i.chegada), `<span class="badge">${classificaEntrega(i)}</span>`,
+          [i.nota_fiscal ? 'NF ' + i.nota_fiscal : '', vinculo, i.observacao].filter(Boolean).join(' · '));
+      }
+      case 'pendencia':
+        return rowHist(`Pendência · ${i.estado === 'resolvida' ? 'resolvida' : 'aberta'}`, fmtDataHora(i.criado_em), '', i.descricao);
+      case 'pedido_site': {
+        const aberto = i.status === 'em_andamento';
+        const info = aberto ? 'Pedido ainda em andamento' : 'Tempo gasto: ' + duracao(i.iniciado_em, i.finalizado_em);
+        const acoes = aberto ? `<button class="pill-btn" data-act="pedido-site-finalizar" data-id="${i.id}">Finalizar pedido</button>` : '';
+        return rowHist('Pedido pelo site', fmtDataHora(i.iniciado_em), `<span class="badge ${aberto ? 'live' : ''}">${aberto ? 'Em andamento' : 'Finalizado'}</span>`, info, acoes);
+      }
+      case 'pedido_dia': {
+        const concluido = i.status === 'concluido';
+        const estado = concluido ? 'Concluído' : i.status === 'em_andamento' ? 'Em andamento' : 'Pendente';
+        const canal = i.canal_pedido ? canalPedidoLabel(i.canal_pedido) : '';
+        const origem = concluido ? 'Concluído' : 'Pedido previsto para ' + fmtData(i.data_pedido);
+        const visita = i.interacao_id ? (profile.interacoes || []).find(v => v.id === i.interacao_id) : null;
+        const vinculo = visita ? 'Originado da visita de ' + fmtDataHora(visita.chegada || visita.programada_para || visita.criado_em) : '';
+        return rowHist('Pedido · ' + (i.descricao || nomeForn(i.fornecedor_id)), fmtData(i.data_pedido), `<span class="badge ${concluido ? '' : 'live'}">${estado}</span>`, [origem, canal, vinculo, i.observacao].filter(Boolean).join(' · '));
+      }
+    }
+    return '';
+  }
+  function cardPadrao(fid) {
+    const p = padroesVisitas(fid), e = padroesEntregas(fid);
+    let linhas = '';
+    if (p.poucos) {
+      linhas += `<div class="muted">Ainda há ${p.n} visita(s) registrada(s). O padrão aparece a partir de 3.</div>`;
+    } else {
+      linhas += `<div class="row-sub">${p.habitual !== null ? `Dia habitual: ${esc(DIAS_SEMANA[p.habitual])} (${Math.round(p.share * 100)}% das visitas)` : 'Ainda sem dia habitual claro'}</div>
+        <div class="row-sub">Horário habitual de chegada: ${p.horario}</div>
+        <div class="row-sub">${p.intervalo ? `Intervalo médio: ~${p.intervalo} dias` : 'Intervalo médio: ainda sem dados'} · visitas nos últimos 90 dias: ${p.freq90}</div>`;
+      if (p.mudouPara !== null) {
+        linhas += `<div class="row-sub warn" style="margin-top:8px">As últimas 3 visitas foram às ${esc(DIAS_SEMANA[p.mudouPara])}s, diferente do dia habitual. Isso parece uma mudança consistente.</div>
+          <button class="pill-btn" style="margin-top:6px" data-act="mudanca-confirmar" data-id="${fid}" data-dia="${esc(DIAS_SEMANA[p.mudouPara])}">Registrar mudança de dia</button>`;
+      }
+    }
+    if (e.n >= 3) {
+      linhas += `<div class="row-sub" style="margin-top:8px">Entregas: ${e.habitual !== null ? 'costumam chegar às ' + esc(DIAS_SEMANA[e.habitual]) + 's' : 'sem dia habitual claro'} · ${e.atrasadas} atrasada(s) de ${e.n}</div>`;
+    }
+    return `<div class="card">
+      <strong>Padrão aprendido</strong>
+      <div class="muted" style="font-size:.76rem; margin:2px 0 6px">Calculado pelo histórico. É uma estimativa, não uma certeza.</div>
+      ${linhas}</div>`;
+  }
+
+  function cardFrequencia(fid) {
+    const f = fornById(fid);
+    const freq = f?.frequencia_atendimento;
+    const proxima = freq ? logica.proximaOcorrencia(freq, f.proxima_visita_em, hoje()) : null;
+    const nomeFreq = { semanal: 'Semanal', quinzenal: 'Quinzenal', mensal: 'Mensal' };
+    return `<div class="card">
+      <strong>Frequência de atendimento</strong>
+      <div class="row-sub" style="margin-top:6px">${freq ? esc(nomeFreq[freq] || freq) + ' · próxima prevista: ' + fmtData(proxima) : 'Nenhuma frequência configurada.'}</div>
+      <div class="muted" style="font-size:.76rem; margin-top:4px">A data configurada serve de referência para calcular as próximas visitas.</div>
+      <button class="pill-btn" style="margin-top:10px" data-act="frequencia-config" data-id="${fid}">Configurar frequência</button>
+    </div>`;
+  }
+
+  function renderProfile(view) {
+    const f = fornById(openFornecedorId);
+    if (!f) { openFornecedorId = null; return render(); }
+    document.querySelector('[data-act="back"]').style.display = 'inline-block';
+    $('bottomnav').style.display = 'none';
+    $('fab').style.display = 'none';
+    $('page-title').textContent = f.nome;
+    const visitaAberta = profile.interacoes.find(i => i.canal === 'presencial' && i.chegada && !i.saida);
+    const t = histFiltro;
+    const lista = eventos().filter(e => (t.tipo === 'todos' || e.tipo === t.tipo) &&
+      (!t.dias || new Date(e.data) >= new Date(Date.now() - t.dias * 864e5)));
+    view.innerHTML = `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px">
+          <div><div class="forn-name" style="font-size:1rem">${esc(f.nome)}</div>
+          <div class="forn-sub">${esc(f.razao_social || 'Sem razão social cadastrada')}</div>${f.cnpj ? '<div class="forn-sub">CNPJ: ' + esc(cnpjExibicao(f.cnpj)) + '</div>' : '<div class="forn-sub">CNPJ não informado</div>'}</div>
+          <span class="badge">${f.ativo ? 'Ativo' : 'Desativado'}</span>
+        </div>
+        <div class="quick-grid" style="margin-top:12px"><button class="pill-btn" data-act="fornecedor-edit" data-id="${f.id}">Editar cadastro</button><button class="pill-btn" data-act="toggle-forn" data-id="${f.id}" data-ativo="${f.ativo}">${f.ativo ? 'Desativar fornecedor' : 'Reativar fornecedor'}</button></div>
+      </div>
+      ${cardFrequencia(f.id)}
+      ${cardPadrao(f.id)}
+      <div class="section-title">Atividades</div>
+      ${visitaAberta ? `<button class="btn-primary" style="width:100%;margin-bottom:8px" data-act="visita-saida" data-id="${visitaAberta.id}">Registrar saída</button>` : ''}
+      <button class="btn-secondary" style="width:100%" data-act="profile-activities">Registrar atividade</button>
+      <div class="quick-grid" id="profile-activities" hidden style="margin-top:8px">
+        ${!visitaAberta ? `<button class="pill-btn" data-act="visita-chegou" data-id="${f.id}">Visita chegou agora</button>` : ''}
+        <button class="pill-btn" data-act="agendar-para" data-id="${f.id}">Agendar visita</button>
+        <button class="pill-btn" data-act="contato" data-canal="whatsapp" data-fid="${f.id}">WhatsApp</button>
+        <button class="pill-btn" data-act="contato" data-canal="ligacao" data-fid="${f.id}">Ligação</button>
+        <button class="pill-btn" data-act="pedido-dia-novo" data-fid="${f.id}">Pedido</button>
+        <button class="pill-btn" data-act="entrega-nova" data-id="${f.id}">Entrega</button>
+        <button class="pill-btn" data-act="pend-nova" data-id="${f.id}">Pendência</button>
+        <button class="pill-btn" data-act="cond-nova" data-id="${f.id}">Condição comercial</button>
+        <button class="pill-btn" data-act="ocorr-nova" data-id="${f.id}">Ocorrência</button>
+      </div>
+      <div class="section-title">Histórico</div>
+      <div class="filters" style="margin-bottom:10px">
+        <select data-input="hist-tipo">
+          <option value="todos" ${t.tipo === 'todos' ? 'selected' : ''}>Todos os eventos</option>
+          <option value="visita" ${t.tipo === 'visita' ? 'selected' : ''}>Visitas</option>
+          <option value="contato" ${t.tipo === 'contato' ? 'selected' : ''}>WhatsApp / ligações</option>
+          <option value="condicao" ${t.tipo === 'condicao' ? 'selected' : ''}>Condições</option>
+          <option value="ocorrencia" ${t.tipo === 'ocorrencia' ? 'selected' : ''}>Ocorrências</option>
+          <option value="entrega" ${t.tipo === 'entrega' ? 'selected' : ''}>Entregas</option>
+          <option value="pendencia" ${t.tipo === 'pendencia' ? 'selected' : ''}>Pendências</option>
+          <option value="pedido_dia" ${t.tipo === 'pedido_dia' ? 'selected' : ''}>Pedidos</option>
+          <option value="pedido_site" ${t.tipo === 'pedido_site' ? 'selected' : ''}>Pedidos antigos pelo site</option>
+        </select>
+        <select data-input="hist-dias">
+          <option value="0" ${!t.dias ? 'selected' : ''}>Todo o período</option>
+          <option value="30" ${t.dias === 30 ? 'selected' : ''}>Últimos 30 dias</option>
+          <option value="90" ${t.dias === 90 ? 'selected' : ''}>Últimos 90 dias</option>
+          <option value="365" ${t.dias === 365 ? 'selected' : ''}>Último ano</option>
+        </select>
+      </div>
+      <div class="card">${lista.map(linhaEvento).join('') || '<div class="empty">Nada registrado com esse filtro.</div>'}</div>`;
+  }
+
+  // ---------- Agenda ----------
+  function renderAgenda(view) {
+    const t = hoje();
+    const atrasadasAg = agenda.filter(a => diaDe(a.programada_para) < t);
+    const hojeL = agenda.filter(a => diaDe(a.programada_para) === t);
+    const futuras = agenda.filter(a => diaDe(a.programada_para) > t);
+    const bloco = (titulo, lista, vazio) => `<div class="section-title">${titulo}</div>
+      <div class="card">${lista.map(rowAgenda).join('') || `<div class="empty">${vazio}</div>`}</div>`;
+    view.innerHTML = `<div class="section-title">Costumam vir hoje</div><div class="card">${blocoSugestoes()}</div>`
+      + bloco('Chegada não registrada', atrasadasAg, 'Nenhuma visita aguardando registro.')
+      + bloco('Hoje', hojeL, 'Nenhuma visita programada para hoje.')
+      + bloco('Próximas', futuras, 'Nenhuma visita futura programada.')
+      + `<p class="muted" style="margin:12px 4px">Toque em + para agendar uma visita.</p>`;
+  }
+
+  // ---------- Pendências ----------
+  function rowPend(p, aberta) {
+    const forn = p.fornecedor_id ? nomeForn(p.fornecedor_id) : 'Sem fornecedor';
+    const prazo = p.data_limite ? 'Prazo ' + fmtData(p.data_limite) : 'Sem prazo';
+    return `<div class="row">
+      <div class="row-main">
+        <div class="row-title">${esc(p.descricao)}</div>
+        <div class="row-sub">${esc(forn)} · ${prazo} · ${esc(label(RESPONSAVEIS, p.responsavel))}${p.lembrete ? ' · lembrete ' + fmtDataHora(p.lembrete) : ''}</div>
+        ${p.observacao_resolucao ? `<div class="row-sub">Resolução: ${esc(p.observacao_resolucao)}</div>` : ''}
+      </div>
+      <div class="row-actions">${aberta
+        ? `<button class="pill-btn" data-act="pend-resolver" data-id="${p.id}">Resolver</button>`
+        : `<button class="pill-btn" data-act="pend-reabrir" data-id="${p.id}">Reabrir</button>`}</div></div>`;
+  }
+  function renderPendencias(view) {
+    const t = hoje(), lim = addDias(3);
+    const abertas = pendencias.filter(p => p.estado === 'pendente');
+    const vencidas = abertas.filter(p => p.data_limite && p.data_limite < t).sort((a, b) => a.data_limite.localeCompare(b.data_limite));
+    const proximas = abertas.filter(p => p.data_limite && p.data_limite >= t && p.data_limite <= lim).sort((a, b) => a.data_limite.localeCompare(b.data_limite));
+    const outras = abertas.filter(p => !p.data_limite || p.data_limite > lim);
+    const resolvidas = pendencias.filter(p => p.estado === 'resolvida').slice(0, 10);
+    const bloco = (titulo, lista, vazio, aberta) => `<div class="section-title">${titulo}</div>
+      <div class="card">${lista.map(p => rowPend(p, aberta)).join('') || `<div class="empty">${vazio}</div>`}</div>`;
+    view.innerHTML = bloco('Vencidas', vencidas, 'Nenhuma pendência vencida.', true)
+      + bloco('Próximas do vencimento', proximas, 'Nenhuma vencendo nos próximos 3 dias.', true)
+      + bloco('Sem prazo ou prazo mais longo', outras, 'Nenhuma outra pendência aberta.', true)
+      + (resolvidas.length ? bloco('Resolvidas recentemente', resolvidas, '', false) : '');
+  }
+
+
+  function rowPedidoDia(p) {
+    const fornecedor = p.fornecedor_id ? nomeForn(p.fornecedor_id) : 'Sem fornecedor';
+    const estado = p.status === 'concluido' ? 'Concluído' : p.status === 'em_andamento' ? 'Em andamento' : 'Pendente';
+    const badge = p.status === 'concluido' ? '' : ' live';
+    const origem = p.status === 'concluido' ? 'Concluído' : (p.status === 'em_andamento' ? 'Pedido iniciado' : 'Aguardando realização');
+    const canal = p.canal_pedido ? ' · ' + canalPedidoLabel(p.canal_pedido) : '';
+    let acoes = '';
+    if (p.status === 'pendente') {
+      acoes = `<button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="em_andamento">Iniciar</button>
+        <button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="concluido">Já concluído</button>`;
+    } else if (p.status === 'em_andamento') {
+      acoes = `<button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="concluido">Concluir</button>
+        <button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="pendente">Reabrir</button>`;
+    } else {
+      acoes = `<button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="pendente">Reabrir</button>`;
+    }
+    const titulo = p.descricao || (p.fornecedor_id ? fornecedor : 'Lembrete pessoal de compra');
+    const complemento = (p.descricao ? `${esc(fornecedor)} · ` : '') + esc(origem + canal);
+    return `<div class="row">
+      <div class="row-main">
+        <div class="row-title">${esc(titulo)}</div>
+        <div class="row-sub">${complemento}</div>
+        ${p.observacao ? `<div class="row-sub">${esc(p.observacao)}</div>` : ''}
+      </div>
+      <div class="row-actions" style="max-width:48%;flex-shrink:0">
+        <span class="badge${badge}">${estado}</span>${acoes}
+        <button class="pill-btn" data-act="pedido-dia-excluir" data-id="${p.id}">Excluir</button>
+      </div>
+    </div>`;
+  }
+
+  function renderPedidosDia(view) {
+    const fornecedoresPedidos = pedidosDia.filter(p => Boolean(p.fornecedor_id));
+    const lembretes = pedidosDia.filter(p => !p.fornecedor_id);
+    const contar = lista => ({
+      abertos: lista.filter(p => p.status !== 'concluido'),
+      concluidos: lista.filter(p => p.status === 'concluido')
+    });
+    const pf = contar(fornecedoresPedidos), lp = contar(lembretes);
+    const previstos = logica.fornecedoresPrevistos({ fornecedores, data: diaPedidos })
+      .filter(f => !fornecedoresPedidos.some(p => p.fornecedor_id === f.id));
+    const blocoPrevistos = previstos.length
+      ? previstos.map(f => `<div class="row">
+          <div class="row-main"><div class="row-title">${esc(f.nome)}</div>
+            <div class="row-sub">Atendimento ${esc(f.frequencia_atendimento)} · previsto para este dia</div></div>
+          <button class="pill-btn" data-act="pedido-dia-novo" data-fid="${f.id}">Adicionar pedido</button>
+        </div>`).join('')
+      : '<div class="empty">Nenhum fornecedor com frequência prevista para esta data.</div>';
+    const lista = (itens, vazio) => itens.map(rowPedidoDia).join('') || `<div class="empty">${vazio}</div>`;
+    view.innerHTML = `
+      <div class="card">
+        <strong>Pedidos</strong>
+        <label for="pedidos-dia-data">Data</label>
+        <input type="date" id="pedidos-dia-data" data-input="pedidos-dia-data" value="${esc(diaPedidos)}">
+        <div class="rel-grid" style="margin-top:6px">
+          <div><div class="muted">Pedidos de fornecedor em aberto</div><strong>${pf.abertos.length}</strong></div>
+          <div><div class="muted">Pedidos de fornecedor concluídos</div><strong>${pf.concluidos.length}</strong></div>
+          <div><div class="muted">Lembretes pessoais em aberto</div><strong>${lp.abertos.length}</strong></div>
+          <div><div class="muted">Lembretes pessoais concluídos</div><strong>${lp.concluidos.length}</strong></div>
+        </div>
+        <button class="btn-primary" style="margin-top:12px" data-act="pedido-dia-novo">Adicionar pedido ou lembrete</button>
+      </div>
+      <div class="section-title">Fornecedores previstos</div>
+      <div class="card">${blocoPrevistos}</div>
+      <div class="section-title">Pedidos de fornecedor em aberto</div>
+      <div class="card">${lista(pf.abertos, 'Nenhum pedido de fornecedor em aberto nesta data.')}</div>
+      ${pf.concluidos.length ? `<div class="section-title">Pedidos de fornecedor concluídos</div><div class="card">${lista(pf.concluidos, '')}</div>` : ''}
+      <div class="section-title">Lembretes pessoais em aberto</div>
+      <div class="card">${lista(lp.abertos, 'Nenhum lembrete pessoal em aberto nesta data.')}</div>
+      ${lp.concluidos.length ? `<div class="section-title">Lembretes pessoais concluídos</div><div class="card">${lista(lp.concluidos, '')}</div>` : ''}`;
+  }
+
+  // ---------- Relatórios ----------
+  const ABERTOS = ['aberta', 'aguardando_resposta', 'adiada'];
+  function noPeriodo(iso) {
+    if (!iso) return false;
+    const d = ymd(iso);
+    return rel.modo === 'mes' ? d.startsWith(rel.mes) : d.startsWith(rel.ano);
+  }
+  const doForn = fid => !rel.forn || fid === rel.forn;
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+
+  function calcular() {
+    return logica.calcular({
+      dados: rel.dados, modo: rel.modo, mes: rel.mes, ano: rel.ano,
+      fornecedorId: rel.forn, fornecedores, abertos: ABERTOS,
+      noPeriodo, agora: new Date(), hoje
+    });
+  }
+
+  function barras(valores, rotulos) {
+    const max = Math.max(1, ...valores), W = 320, H = 130, base = 110, bw = W / valores.length;
+    const itens = valores.map((v, k) => {
+      const h = Math.round(v / max * (base - 10));
+      const x = k * bw + bw * 0.15, w = bw * 0.7;
+      const lbl = (valores.length <= 12 || k % 5 === 0)
+        ? `<text x="${k * bw + bw / 2}" y="${H - 4}" text-anchor="middle" font-size="9" style="fill:var(--muted)">${rotulos[k]}</text>` : '';
+      return `<rect x="${x}" y="${base - h}" width="${w}" height="${h}" rx="2" style="fill:var(--accent)"><title>${rotulos[k]}: ${v}</title></rect>${lbl}`;
+    }).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gráfico de visitas">${itens}</svg>`;
+  }
+  function tabelaForn(rows) {
+    if (!rows.length) return '<div class="empty">Nenhum fornecedor cadastrado.</div>';
+    return `<table class="rel-table"><thead><tr>
+      <th>Fornecedor</th><th>Visitas</th><th>Com compra</th><th>Pontual.</th><th>Entregas</th><th>Atrasadas</th><th>Contatos</th><th>Abertas</th><th>Pedidos concl.</th><th>Pedidos abertos</th><th>Pend. abertas</th>
+      </tr></thead><tbody>${rows.map(x => `<tr>
+        <td>${esc(x.nome)}</td><td>${x.visitas}</td><td>${x.comCompra}</td><td>${x.pontual}</td>
+        <td>${x.entregas}</td><td>${x.atrasadas}</td><td>${x.contatos}</td><td>${x.abertos}</td><td>${x.pedidosConcluidos}</td><td>${x.pedidosAbertos}</td><td>${x.pendAbertas}</td>
+      </tr>`).join('')}</tbody></table>`;
+  }
+  function condSub(lista) {
+    if (!lista.length) return 'nenhuma no período';
+    const cont = {};
+    lista.forEach(c => { cont[c.tipo] = (cont[c.tipo] || 0) + 1; });
+    return Object.entries(cont).map(([t, n]) => `${label(TIPOS_COND, t)}: ${n}`).join(' · ');
+  }
+
+  function renderRelatorios(view) {
+    if (!rel.dados) { view.innerHTML = '<div class="empty">Carregando…</div>'; return; }
+    const r = calcular();
+    const anoAtual = new Date().getFullYear();
+    const anos = [0, 1, 2].map(k => String(anoAtual - k));
+    const seletorPeriodo = rel.modo === 'mes'
+      ? `<input type="month" data-input="rel-mes" value="${rel.mes}">`
+      : `<select data-input="rel-ano">${anos.map(a => `<option value="${a}" ${a === rel.ano ? 'selected' : ''}>${a}</option>`).join('')}</select>`;
+    const fornOpts = `<option value="">Todos os fornecedores</option>` + fornecedores.map(f => `<option value="${f.id}" ${f.id === rel.forn ? 'selected' : ''}>${esc(f.nome)}</option>`).join('');
+    const ind = (t, v, s = '') => `<div class="card" style="margin:0">
+      <div class="muted" style="font-size:.76rem">${t}</div>
+      <div style="font-size:1.25rem; font-weight:600; margin-top:4px">${v}</div>
+      ${s ? `<div class="muted" style="font-size:.76rem; margin-top:2px">${s}</div>` : ''}</div>`;
+    view.innerHTML = `
+      <div class="no-print">
+        <div class="filters" style="margin-bottom:8px">
+          <select data-input="rel-modo">
+            <option value="mes" ${rel.modo === 'mes' ? 'selected' : ''}>Mensal</option>
+            <option value="ano" ${rel.modo === 'ano' ? 'selected' : ''}>Anual</option>
+          </select>
+          ${seletorPeriodo}
+        </div>
+        <select data-input="rel-forn" style="margin-bottom:12px">${fornOpts}</select>
+      </div>
+      <div class="section-title">Visitas e pontualidade</div>
+      <div class="rel-grid">
+        ${ind('Visitas', r.visitas, `${r.comCompra} com compra · ${r.semCompra} sem compra`)}
+        ${ind('Pontualidade', pct(r.noHorario, r.comChegada), `tolerância de 15 min · ${r.comChegada} de ${r.programadas} agendadas`)}
+        ${ind('Duração média', r.duracaoMedia == null ? '—' : r.duracaoMedia + ' min')}
+        ${ind('Agendadas sem chegada', r.semRegistro, 'horário já passou')}
+      </div>
+      <div class="section-title">Frequência</div>
+      <div class="card">${barras(r.serie, r.rotulos)}
+        <div class="muted" style="font-size:.76rem">${rel.modo === 'mes' ? 'Visitas por dia do mês' : 'Visitas por mês do ano'}</div></div>
+      <div class="section-title">Negociações, condições e mudanças</div>
+      <div class="rel-grid">
+        ${ind('Contatos encerrados', r.contatosEnc, `de ${r.contatos} no período`)}
+        ${ind('Negociações abertas agora', r.abertosAgora, 'WhatsApp e ligações')}
+        ${ind('Condições comerciais', r.condicoes.length, condSub(r.condicoes))}
+        ${ind('Mudanças de dia', r.mudancas, 'confirmadas no período')}
+      </div>
+      <div class="section-title">Pedidos</div>
+      <div class="rel-grid">
+        ${ind('Pedidos concluídos', r.pedidosConcluidos, `${r.pedidosPorCanal.whatsapp} WhatsApp · ${r.pedidosPorCanal.presencial} presenciais`)}
+        ${ind('Pedidos em aberto', r.pedidosAbertos, 'somente pedidos vinculados a fornecedor')}
+        ${ind('Lembretes pessoais concluídos', r.lembretesPessoaisConcluidos, 'sem fornecedor; não entram nas métricas dos fornecedores')}
+        ${ind('Lembretes pessoais em aberto', r.lembretesPessoaisAbertos)}
+        ${ind('Registros antigos pelo site', r.pedidosLegadosSite, 'histórico separado; sem conciliação automática')}
+        ${ind('Concluídos por ligação', r.pedidosPorCanal.ligacao)}
+        ${ind('Concluídos por site / portal', r.pedidosPorCanal.site)}
+        ${ind('Concluídos por outro canal', r.pedidosPorCanal.outro)}
+        ${ind('Sem canal registrado', r.pedidosPorCanal.sem_canal)}
+      </div>
+      <div class="section-title">Entregas e pendências</div>
+      <div class="rel-grid">
+        ${ind('Entregas', r.entregas, `${r.ent.atrasada} atrasada(s) · ${r.ent.no_prazo} no prazo · ${r.ent.antecipada} antecipada(s)`)}
+        ${ind('Pendências criadas', r.pendCriadas, `${r.pendResolvidas} resolvida(s) no período`)}
+        ${ind('Pendências abertas agora', r.pendAbertas, `${r.pendVencidas} vencida(s)`)}
+      </div>
+      <div class="section-title">Por fornecedor</div>
+      <div class="card" style="overflow-x:auto">${tabelaForn(r.porForn)}</div>
+      <p class="muted" style="margin:10px 4px">Tempo de resposta do fornecedor ainda não é medido: o app ainda não registra a hora em que a resposta chega.</p>
+      <div class="no-print quick-grid" style="margin-top:12px">
+        <button class="btn-secondary" data-act="rel-excel">Exportar Excel</button>
+        <button class="btn-secondary" data-act="rel-pdf">Exportar PDF</button>
+      </div>`;
+  }
+
+  function carregarXLSX() {
+    if (window.XLSX) return Promise.resolve();
+    return new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+      s.onload = res;
+      s.onerror = () => rej(new Error('Não consegui carregar o componente de Excel. Verifique a conexão.'));
+      document.head.appendChild(s);
+    });
+  }
+  async function exportarExcel() {
+    try { await carregarXLSX(); } catch (e) { return alert(e.message); }
+    const r = calcular(), periodo = rel.modo === 'mes' ? rel.mes : rel.ano;
+    const wb = XLSX.utils.book_new();
+    const resumo = [
+      ['Indicador', 'Valor'],
+      ['Período', periodo],
+      ['Fornecedor', rel.forn ? nomeForn(rel.forn) : 'Todos'],
+      ['Visitas', r.visitas], ['Visitas com compra', r.comCompra], ['Visitas sem compra', r.semCompra],
+      ['Pontualidade (tolerância 15 min)', pct(r.noHorario, r.comChegada)],
+      ['Duração média (min)', r.duracaoMedia == null ? '' : r.duracaoMedia],
+      ['Agendadas sem chegada registrada', r.semRegistro],
+      ['Contatos no período', r.contatos], ['Contatos encerrados', r.contatosEnc],
+      ['Negociações abertas agora', r.abertosAgora],
+      ['Condições comerciais', r.condicoes.length], ['Mudanças de dia', r.mudancas],
+      ['Entregas', r.entregas], ['Entregas atrasadas', r.ent.atrasada],
+      ['Entregas no prazo', r.ent.no_prazo], ['Entregas antecipadas', r.ent.antecipada],
+      ['Pendências criadas', r.pendCriadas], ['Pendências resolvidas', r.pendResolvidas],
+      ['Pendências abertas agora', r.pendAbertas], ['Pendências vencidas', r.pendVencidas],
+      ['Pedidos de fornecedor concluídos', r.pedidosConcluidos], ['Pedidos de fornecedor em aberto', r.pedidosAbertos],
+      ['Lembretes pessoais concluídos', r.lembretesPessoaisConcluidos], ['Lembretes pessoais em aberto', r.lembretesPessoaisAbertos],
+      ['Registros antigos pelo site (separados)', r.pedidosLegadosSite],
+      ['Pedidos por WhatsApp', r.pedidosPorCanal.whatsapp], ['Pedidos por ligação', r.pedidosPorCanal.ligacao],
+      ['Pedidos presenciais', r.pedidosPorCanal.presencial], ['Pedidos por site/portal', r.pedidosPorCanal.site], ['Pedidos por outro canal', r.pedidosPorCanal.outro], ['Pedidos sem canal registrado', r.pedidosPorCanal.sem_canal]
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(resumo), 'Resumo');
+    const cabF = ['Fornecedor', 'Visitas', 'Com compra', 'Pontualidade', 'Entregas', 'Entregas atrasadas', 'Contatos', 'Negociações abertas', 'Pedidos concluídos', 'Pedidos abertos', 'Pendências abertas'];
+    const cadastroF = fornecedores.map(f => [f.nome, f.razao_social || '', cnpjExibicao(f.cnpj), f.ativo ? 'Ativo' : 'Desativado']);
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Fornecedor', 'Razão social', 'CNPJ', 'Situação'], ...cadastroF]), 'Cadastro fornecedores');
+    const linhasF = r.porForn.map(x => [x.nome, x.visitas, x.comCompra, x.pontual, x.entregas, x.atrasadas, x.contatos, x.abertos, x.pedidosConcluidos, x.pedidosAbertos, x.pendAbertas]);
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabF, ...linhasF]), 'Por fornecedor');
+    const cabPedido = ['Data', 'Fornecedor', 'Descrição', 'Status', 'Canal', 'Visita de origem', 'Observação'];
+    const pedidosFornecedor = (rel.dados.pedidos_dia || []).filter(p => p.fornecedor_id && doForn(p.fornecedor_id) && noPeriodo(p.data_pedido));
+    const lembretesPessoais = !rel.forn ? (rel.dados.pedidos_dia || []).filter(p => !p.fornecedor_id && noPeriodo(p.data_pedido)) : [];
+    const pedidosLegados = (rel.dados.pedidos_site || []).filter(p => doForn(p.fornecedor_id) && noPeriodo(p.finalizado_em || p.iniciado_em));
+    const visitaOrigem = p => {
+      const v = p.interacao_id ? (rel.dados.interacoes || []).find(x => x.id === p.interacao_id) : null;
+      return v ? fmtDataHora(v.chegada || v.programada_para || v.criado_em) : '';
+    };
+    const linhaPedido = p => [p.data_pedido || '', p.fornecedor_id ? nomeForn(p.fornecedor_id) : '', p.descricao || '', p.status || '', canalPedidoLabel(p.canal_pedido), visitaOrigem(p), p.observacao || ''];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabPedido, ...pedidosFornecedor.map(linhaPedido)]), 'Pedidos fornecedor');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabPedido, ...lembretesPessoais.map(linhaPedido)]), 'Lembretes pessoais');
+    const cabLegado = ['Iniciado em', 'Finalizado em', 'Fornecedor', 'Status'];
+    const linhasLegado = pedidosLegados.map(p => [p.iniciado_em || '', p.finalizado_em || '', nomeForn(p.fornecedor_id), p.status || '']);
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabLegado, ...linhasLegado]), 'Pedidos site legado');
+    const entregasPeriodo = (rel.dados.entregas || []).filter(e => doForn(e.fornecedor_id) && noPeriodo(e.chegada));
+    const cabEntrega = ['Chegada', 'Fornecedor', 'Nota fiscal', 'Pedido relacionado', 'Observação'];
+    const linhasEntrega = entregasPeriodo.map(e => {
+      const p = e.pedido_dia_id ? (rel.dados.pedidos_dia || []).find(x => x.id === e.pedido_dia_id) : null;
+      return [fmtDataHora(e.chegada), nomeForn(e.fornecedor_id), e.nota_fiscal || '', p ? (p.descricao || fmtData(p.data_pedido)) : '', e.observacao || ''];
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabEntrega, ...linhasEntrega]), 'Entregas');
+    const cabV = ['Fornecedor', 'Chegada', 'Saída', 'Duração (min)', 'Houve compra', 'Pedidos vinculados', 'Observação'];
+    const linhasV = r.visitasLista.map(v => [
+      nomeForn(v.fornecedor_id), fmtDataHora(v.chegada), v.saida ? fmtDataHora(v.saida) : '',
+      v.saida ? Math.round((new Date(v.saida) - new Date(v.chegada)) / 60000) : '',
+      v.houve_compra === true ? 'Sim' : v.houve_compra === false ? 'Não' : '',
+      (rel.dados.pedidos_dia || []).filter(p => p.interacao_id === v.id).length,
+      v.observacao || ''
+    ]);
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cabV, ...linhasV]), 'Visitas');
+    XLSX.writeFile(wb, `gestor-de-visitas-${periodo}.xlsx`);
+  }
+
+  // ---------- sheets (formulários e seleção) ----------
+  function openSheet2(html, mount) {
+    const body = $('sheet2-body');
+    body.innerHTML = html;
+    dirty = false;
+    body.oninput = () => { dirty = true; };
+    body.onchange = () => { dirty = true; };
+    $('sheet2').classList.add('open');
+    $('sheet2-backdrop').classList.add('open');
+    if (mount) mount(body);
+  }
+  function closeSheet2(force) {
+    if (!force && dirty && !confirm('Descartar o que foi digitado?')) return false;
+    $('sheet2').classList.remove('open');
+    $('sheet2-backdrop').classList.remove('open');
+    dirty = false; pickerCb = null;
+    return true;
+  }
+  function showErr(body, msg) {
+    const el = body.querySelector('#s2-err');
+    if (!el) return alert(msg);
+    el.textContent = msg; el.style.display = 'block';
+  }
+  async function salvar(body, fn) {
+    const btn = body.querySelector('#s2-save');
+    btn.disabled = true; const txt = btn.textContent; btn.textContent = 'Salvando…';
+    let error = null;
+    try { ({ error } = await fn()); } catch (e) { error = e; }
+    if (error) {
+      btn.disabled = false; btn.textContent = txt;
+      if (error.code === '23505' && String(error.message || '').includes('fornecedores_user_cnpj_unique'))
+        return showErr(body, 'Este CNPJ já está cadastrado em outro fornecedor. Abra o cadastro existente para atualizar os dados.');
+      return showErr(body, 'Não consegui salvar. Tente de novo. (' + (error.message || error) + ')');
+    }
+    closeSheet2(true);
+    await refresh();
+  }
+  const actionsHtml = (labelSalvar = 'Salvar') => `<div class="sheet-actions">
+    <button class="btn-secondary" data-act="sheet-close">Cancelar</button>
+    <button class="btn-primary" id="s2-save">${labelSalvar}</button></div>`;
+
+  function pick(titulo, cb) {
+    const ativos = fornecedores.filter(f => f.ativo);
+    if (!ativos.length) return alert('Cadastre um fornecedor primeiro.');
+    pickerCb = cb;
+    openSheet2(`<strong>${esc(titulo)}</strong><div class="pick-list">
+      ${ativos.map(f => `<button class="pick-item" data-act="pick" data-id="${f.id}">${esc(f.nome)}</button>`).join('')}</div>`);
+  }
+
+  function openNovoFornecedor() { abrirFormularioFornecedor(null); }
+  function openEditarFornecedor(fid) { const f = fornById(fid); if (f) abrirFormularioFornecedor(f); }
+  function abrirFormularioFornecedor(existing) {
+    const titulo = existing ? 'Editar cadastro' : 'Novo fornecedor';
+    const nome = existing ? esc(existing.nome) : '';
+    const razao = existing ? esc(existing.razao_social || '') : '';
+    const cnpj = existing ? esc(cnpjExibicao(existing.cnpj)) : '';
+    const ajuda = 'Obrigatório para novos cadastros e para completar os antigos. O CNPJ é a chave que bloqueia duplicidades e aceita números e letras no novo padrão.';
+    openSheet2('<strong>' + titulo + '</strong><div class="err" id="s2-err" style="display:none"></div>' +
+      '<label for="f-nome">Nome da empresa</label><input id="f-nome" value="' + nome + '" placeholder="Ex.: Distribuidora Boa Vista">' +
+      '<label for="f-razao">Razão social (opcional)</label><input id="f-razao" value="' + razao + '" placeholder="Ex.: Boa Vista Comércio Ltda">' +
+      '<label for="f-cnpj">CNPJ</label><input id="f-cnpj" required maxlength="18" autocomplete="off" autocapitalize="characters" value="' + cnpj + '" placeholder="00.000.000/0000-00">' +
+      '<div class="muted" style="margin:-4px 0 10px">' + ajuda + '</div>' + actionsHtml(existing ? 'Salvar alterações' : 'Salvar'), body => {
+      body.querySelector('#s2-save').onclick = async () => {
+        const nomeNovo = body.querySelector('#f-nome').value.trim();
+        const razaoNova = body.querySelector('#f-razao').value.trim() || null;
+        const digitado = body.querySelector('#f-cnpj').value.trim();
+        const cnpjNovo = digitado ? logica.normalizarCnpj(digitado) : null;
+        if (!nomeNovo) return showErr(body, 'Informe o nome da empresa.');
+        if (!cnpjNovo) return showErr(body, 'Informe o CNPJ da empresa.');
+        if (!logica.validarCnpj(cnpjNovo)) return showErr(body, 'CNPJ inválido. Confira os 14 caracteres e os dígitos verificadores.');
+        if (cnpjNovo) {
+          let q = sb.from('fornecedores').select('id,nome').eq('user_id', session.user.id).eq('cnpj', cnpjNovo);
+          if (existing) q = q.neq('id', existing.id);
+          const { data: repetido, error } = await q.limit(1).maybeSingle();
+          if (error) return showErr(body, 'Não consegui verificar esse CNPJ. Tente novamente. (' + (error.message || error) + ')');
+          if (repetido) return showErr(body, 'Este CNPJ já está cadastrado em "' + repetido.nome + '". Abra o cadastro existente em vez de criar outro.');
+        }
+        const similares = possiveisDuplicadosFornecedor(nomeNovo, razaoNova, existing && existing.id);
+        if (similares.length) {
+          const nomes = similares.map(f => f.nome).join(', ');
+          if (!confirm('Atenção: já existe cadastro com nome ou razão social semelhante: ' + nomes + '.\\n\\nSe for a mesma empresa, cancele e atualize o cadastro existente. Se forem empresas diferentes, confirme para continuar.')) return;
+        }
+        const dados = { nome: nomeNovo, razao_social: razaoNova, cnpj: cnpjNovo };
+        if (existing) salvar(body, () => sb.from('fornecedores').update(dados).eq('id', existing.id).eq('user_id', session.user.id));
+        else salvar(body, () => sb.from('fornecedores').insert({ ...dados, user_id: session.user.id }));
+      };
+    });
+  }
+
+  function openContato(fid, canal, existing) {
+    openSheet2(`<strong>${existing ? 'Editar contato' : 'Novo contato'}</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="c-canal">Canal</label>
+      <select id="c-canal"><option value="whatsapp">WhatsApp</option><option value="ligacao">Ligação telefônica</option></select>
+      <label for="c-estado">Estado da negociação</label>
+      <select id="c-estado">${opts(ESTADOS, existing ? existing.estado : 'aberta')}</select>
+      <label for="c-obs">Observação (opcional)</label>
+      <textarea id="c-obs" placeholder="Ex.: pediu cotação de 3 itens, prometeu responder até sexta"></textarea>
+      ${actionsHtml()}`, body => {
+      body.querySelector('#c-canal').value = existing ? existing.canal : canal;
+      body.querySelector('#c-obs').value = existing ? (existing.observacao || '') : '';
+      body.querySelector('#s2-save').onclick = () => {
+        const row = {
+          canal: body.querySelector('#c-canal').value,
+          estado: body.querySelector('#c-estado').value,
+          observacao: body.querySelector('#c-obs').value.trim() || null
+        };
+        const fn = existing
+          ? () => sb.from('interacoes').update(row).eq('id', existing.id).eq('user_id', session.user.id)
+          : () => sb.from('interacoes').insert({ ...row, fornecedor_id: fid, user_id: session.user.id });
+        salvar(body, fn);
+      };
+    });
+  }
+
+  function openSaida(v) {
+    openSheet2(`<strong>Registrar saída</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="v-compra">Houve compra?</label>
+      <select id="v-compra"><option value="">Escolha…</option><option value="sim">Sim</option><option value="nao">Não</option></select>
+      <label for="v-obs">Observação (opcional)</label>
+      <textarea id="v-obs">${esc(v.observacao || '')}</textarea>
+      ${actionsHtml()}`, body => {
+      body.querySelector('#s2-save').onclick = () => {
+        const compra = body.querySelector('#v-compra').value;
+        if (!compra) return showErr(body, 'Escolha se houve compra.');
+        const observacao = body.querySelector('#v-obs').value.trim() || null;
+        salvar(body, () => sb.from('interacoes').update({ saida: new Date().toISOString(), houve_compra: compra === 'sim', observacao }).eq('id', v.id).eq('user_id', session.user.id));
+      };
+    });
+  }
+
+  function openAgendar(fidPre) {
+    const ativos = fornecedores.filter(f => f.ativo);
+    if (!ativos.length) return alert('Cadastre um fornecedor primeiro.');
+    openSheet2(`<strong>Agendar visita</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="a-forn">Fornecedor</label>
+      <select id="a-forn">${ativos.map(f => `<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select>
+      <label for="a-quando">Data e horário</label>
+      <input type="datetime-local" id="a-quando">
+      ${actionsHtml('Agendar')}`, body => {
+      body.querySelector('#a-forn').value = fidPre || ativos[0].id;
+      body.querySelector('#a-quando').value = toInputDT(new Date(Date.now() + 3600e3));
+      body.querySelector('#s2-save').onclick = () => {
+        const quando = fromInputDT(body.querySelector('#a-quando').value);
+        if (!quando) return showErr(body, 'Escolha a data e o horário.');
+        salvar(body, () => sb.from('interacoes').insert({
+          fornecedor_id: body.querySelector('#a-forn').value, user_id: session.user.id, canal: 'presencial', programada_para: quando
+        }));
+      };
+    });
+  }
+
+  function openAdiar(fid) {
+    const amanha = addDias(1);
+    openSheet2(`<strong>Adiar visita</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="d-data">Nova data</label>
+      <input type="date" id="d-data" value="${amanha}" min="${amanha}">
+      ${actionsHtml('Adiar')}`, body => {
+      body.querySelector('#s2-save').onclick = async () => {
+        const nova = body.querySelector('#d-data').value;
+        if (!nova) return showErr(body, 'Escolha a nova data.');
+        closeSheet2(true);
+        await decidir(fid, 'adiar', nova);
+      };
+    });
+  }
+
+  function openCondicao(fid) {
+    openSheet2(`<strong>Nova condição comercial</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="k-tipo">Tipo</label><select id="k-tipo">${opts(TIPOS_COND, 'desconto')}</select>
+      <label for="k-valor">Valor (opcional)</label><input id="k-valor" placeholder="Ex.: 5%, R$ 4,50, 30 dias">
+      <label for="k-obs">Observação (opcional)</label><textarea id="k-obs"></textarea>
+      ${actionsHtml()}`, body => {
+      body.querySelector('#s2-save').onclick = () => {
+        const tipo = body.querySelector('#k-tipo').value;
+        const valor = body.querySelector('#k-valor').value.trim() || null;
+        const observacao = body.querySelector('#k-obs').value.trim() || null;
+        salvar(body, () => sb.from('condicoes_comerciais').insert({ fornecedor_id: fid, user_id: session.user.id, tipo, valor, observacao }));
+      };
+    });
+  }
+
+  function openOcorrencia(fid) {
+    openSheet2(`<strong>Registrar ocorrência</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="o-cat">Categoria</label><select id="o-cat">${opts(CAT_OCORR, 'mudou_dia_habitual')}</select>
+      <label for="o-obs">Observação (opcional)</label><textarea id="o-obs"></textarea>
+      <p class="muted" style="margin:4px 0 0">A data é registrada automaticamente.</p>
+      ${actionsHtml()}`, body => {
+      body.querySelector('#s2-save').onclick = () => {
+        const categoria = body.querySelector('#o-cat').value;
+        const observacao = body.querySelector('#o-obs').value.trim() || null;
+        salvar(body, () => sb.from('ocorrencias').insert({ fornecedor_id: fid, user_id: session.user.id, categoria, observacao }));
+      };
+    });
+  }
+
+  async function openEntrega(fid) {
+    const { data: pedidos, error: pedidosError } = await sb.from('pedidos_dia')
+      .select('id,data_pedido,descricao,status').eq('user_id', session.user.id).eq('fornecedor_id', fid)
+      .order('data_pedido', { ascending: false }).limit(50);
+    openSheet2(`<strong>Registrar entrega</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="e-pedido">Pedido relacionado <span class="muted">(opcional)</span></label>
+      <select id="e-pedido"><option value="">Entrega sem vínculo com pedido</option>${(pedidos || []).map(p => {
+        const rotulo = [p.data_pedido, p.descricao || 'Pedido sem descrição', p.status].filter(Boolean).join(' · ');
+        return `<option value="${p.id}">${esc(rotulo)}</option>`;
+      }).join('')}</select>
+      ${pedidosError ? '<p class="muted">Não foi possível carregar pedidos. A entrega poderá ser registrada sem vínculo.</p>' : '<p class="muted">Selecione um pedido somente quando esta entrega corresponder a ele. A entrega não conclui o pedido automaticamente.</p>'}
+      <label for="e-nf">Nota fiscal (opcional)</label><input id="e-nf">
+      <label for="e-prev">Previsão de chegada (opcional)</label><input type="datetime-local" id="e-prev">
+      <label for="e-obs">Observação (opcional)</label><textarea id="e-obs"></textarea>
+      <p class="muted" style="margin:4px 0 0">A data e o horário de chegada são registrados agora.</p>
+      ${actionsHtml('Registrar entrega')}`, body => {
+      body.querySelector('#s2-save').onclick = () => {
+        const pedido_dia_id = body.querySelector('#e-pedido').value || null;
+        const nota = body.querySelector('#e-nf').value.trim() || null;
+        const previsao = fromInputDT(body.querySelector('#e-prev').value);
+        const observacao = body.querySelector('#e-obs').value.trim() || null;
+        salvar(body, () => sb.from('entregas').insert({
+          fornecedor_id: fid, user_id: session.user.id, pedido_dia_id, chegada: new Date().toISOString(), previsao, nota_fiscal: nota, observacao
+        }));
+      };
+    });
+  }
+
+  function openNovaPendencia(fidPre) {
+    const ativos = fornecedores.filter(f => f.ativo);
+    openSheet2(`<strong>Nova pendência</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="p-desc">Descrição</label><input id="p-desc" placeholder="Ex.: confirmar preço do queijo">
+      <label for="p-forn">Fornecedor (opcional)</label>
+      <select id="p-forn"><option value="">Sem fornecedor</option>${ativos.map(f => `<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select>
+      <label for="p-limite">Data limite (opcional)</label><input type="date" id="p-limite">
+      <label for="p-lembrete">Lembrete (opcional)</label><input type="datetime-local" id="p-lembrete">
+      <label for="p-resp">Responsável</label><select id="p-resp">${opts(RESPONSAVEIS, 'eu')}</select>
+      ${actionsHtml()}`, body => {
+      if (fidPre) body.querySelector('#p-forn').value = fidPre;
+      body.querySelector('#s2-save').onclick = () => {
+        const descricao = body.querySelector('#p-desc').value.trim();
+        if (!descricao) return showErr(body, 'Descreva a pendência.');
+        salvar(body, () => sb.from('pendencias').insert({
+          user_id: session.user.id,
+          descricao,
+          fornecedor_id: body.querySelector('#p-forn').value || null,
+          data_limite: body.querySelector('#p-limite').value || null,
+          lembrete: fromInputDT(body.querySelector('#p-lembrete').value),
+          responsavel: body.querySelector('#p-resp').value
+        }));
+      };
+    });
+  }
+
+  async function openNovoPedidoDia(fidPre = '') {
+    const ativos = fornecedores.filter(f => f.ativo);
+    openSheet2(`<strong>Novo pedido do dia</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="pd-data">Data</label><input type="date" id="pd-data" value="${esc(diaPedidos)}">
+      <label for="pd-forn">Fornecedor (opcional)</label>
+      <select id="pd-forn"><option value="">Sem fornecedor</option>${ativos.map(f => `<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select>
+      <label for="pd-visita">Vincular à visita de origem <span class="muted">(opcional)</span></label>
+      <select id="pd-visita" disabled><option value="">Selecione um fornecedor primeiro</option></select>
+      <p class="muted" id="pd-visita-info">O vínculo é escolhido manualmente. Lembretes pessoais não podem ser vinculados a visitas.</p>
+      <label for="pd-desc">O que precisa pedir? <span class="muted">(opcional)</span></label><input id="pd-desc" placeholder="Se quiser, descreva o pedido">
+      <label for="pd-obs">Observação (opcional)</label><textarea id="pd-obs" placeholder="Quantidade, condição ou detalhe importante"></textarea>
+      ${actionsHtml('Adicionar pedido')}`, body => {
+      const fornecedor = body.querySelector('#pd-forn');
+      const visita = body.querySelector('#pd-visita');
+      const info = body.querySelector('#pd-visita-info');
+      const saveButton = body.querySelector('#s2-save');
+      const carregarVisitas = async () => {
+        const fornecedor_id = fornecedor.value || null;
+        visita.innerHTML = '<option value="">Não vincular a uma visita</option>';
+        visita.disabled = !fornecedor_id;
+        if (!fornecedor_id) {
+          info.textContent = 'Lembretes pessoais sem fornecedor não podem ser vinculados a visitas.';
+          saveButton.disabled = false;
+          return;
+        }
+        saveButton.disabled = true;
+        info.textContent = 'Carregando visitas deste fornecedor…';
+        const { data, error } = await sb.from('interacoes')
+          .select('id,programada_para,chegada,saida,criado_em')
+          .eq('user_id', session.user.id).eq('fornecedor_id', fornecedor_id).eq('canal', 'presencial')
+          .order('criado_em', { ascending: false }).limit(30);
+        if (fornecedor.value !== fornecedor_id) return;
+        if (error) {
+          info.textContent = 'Não foi possível carregar as visitas. O pedido pode ser salvo sem vínculo.';
+          visita.disabled = true;
+          saveButton.disabled = false;
+          return;
+        }
+        visita.disabled = false;
+        saveButton.disabled = false;
+        for (const v of (data || [])) {
+          const dataBase = v.programada_para || v.chegada || v.criado_em;
+          const quando = dataBase ? new Date(dataBase).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'Data não informada';
+          const estado = v.saida ? ' · encerrada' : v.chegada ? ' · em andamento' : ' · agendada';
+          const option = document.createElement('option');
+          option.value = v.id;
+          option.textContent = quando + estado;
+          visita.appendChild(option);
+        }
+        info.textContent = data?.length ? 'Escolha somente se este pedido nasceu desta visita.' : 'Nenhuma visita presencial registrada para este fornecedor.';
+      };
+      if (fidPre) fornecedor.value = fidPre;
+      fornecedor.addEventListener('change', carregarVisitas);
+      if (fornecedor.value) carregarVisitas();
+      body.querySelector('#s2-save').onclick = () => {
+        const data_pedido = body.querySelector('#pd-data').value;
+        const fornecedor_id = fornecedor.value || null;
+        const interacao_id = fornecedor_id && !visita.disabled ? (visita.value || null) : null;
+        const descricao = body.querySelector('#pd-desc').value.trim();
+        const observacao = body.querySelector('#pd-obs').value.trim() || null;
+        if (!data_pedido) return showErr(body, 'Escolha a data do pedido.');
+        if (interacao_id && !fornecedor_id) return showErr(body, 'Escolha um fornecedor para vincular à visita.');
+        salvar(body, () => sb.from('pedidos_dia').insert({ user_id: session.user.id, fornecedor_id, interacao_id, data_pedido, descricao, observacao }));
+        diaPedidos = data_pedido;
+      };
+    });
+  }
+
+  function openIniciarPedidoDia(p, concluirAgora = false) {
+    if (!p) return;
+    openSheet2(`<strong>${concluirAgora ? 'Registrar pedido concluído' : 'Iniciar pedido'}</strong>
+      <div class="muted" style="margin:4px 0 10px">${esc(p.fornecedor_id ? nomeForn(p.fornecedor_id) : (p.descricao || 'Pedido sem fornecedor'))}</div>
+      <div class="err" id="s2-err" style="display:none"></div>
+      <label for="pd-canal">Como o pedido será feito?</label>
+      <select id="pd-canal">${opts(CANAIS_PEDIDO, p.canal_pedido || 'whatsapp')}</select>
+      ${actionsHtml(concluirAgora ? 'Concluir pedido' : 'Iniciar pedido')}`, body => {
+      body.querySelector('#s2-save').onclick = () => {
+        const canal_pedido = body.querySelector('#pd-canal').value;
+        const agora = new Date().toISOString();
+        const patch = concluirAgora
+          ? { status: 'concluido', canal_pedido, iniciado_em: p.iniciado_em || agora, concluido_em: agora, concluido_por: session.user.id, origem_conclusao: 'manual' }
+          : { status: 'em_andamento', canal_pedido, iniciado_em: agora, concluido_em: null, concluido_por: null, origem_conclusao: 'manual' };
+        salvar(body, () => sb.from('pedidos_dia').update(patch).eq('id', p.id).eq('user_id', session.user.id));
+      };
+    });
+  }
+
+  function openFrequenciaFornecedor(fid) {
+    const f = fornById(fid);
+    if (!f) return;
+    openSheet2(`<strong>Frequência de atendimento</strong><div class="err" id="s2-err" style="display:none"></div>
+      <label for="ff-freq">Frequência</label>
+      <select id="ff-freq"><option value="">Não definir</option><option value="semanal">Semanal</option><option value="quinzenal">Quinzenal</option><option value="mensal">Mensal</option></select>
+      <label for="ff-data">Próxima visita de referência</label><input type="date" id="ff-data" value="${esc(f.proxima_visita_em || hoje())}">
+      <p class="muted" style="margin:2px 0 0">Semanal: repete a cada 7 dias. Quinzenal: a cada 14 dias. Mensal: mantém o dia do mês, ajustando para o último dia quando necessário.</p>
+      ${actionsHtml()}`, body => {
+      body.querySelector('#ff-freq').value = f.frequencia_atendimento || '';
+      body.querySelector('#s2-save').onclick = () => {
+        const frequencia_atendimento = body.querySelector('#ff-freq').value || null;
+        const proxima_visita_em = frequencia_atendimento ? body.querySelector('#ff-data').value : null;
+        if (frequencia_atendimento && !proxima_visita_em) return showErr(body, 'Informe a próxima visita de referência.');
+        salvar(body, () => sb.from('fornecedores').update({ frequencia_atendimento, proxima_visita_em }).eq('id', fid).eq('user_id', session.user.id));
+      };
+    });
+  }
+
+  function openResolver(p) {
+    openSheet2(`<strong>Resolver pendência</strong><div class="row-sub" style="margin:4px 0 10px">${esc(p.descricao)}</div>
+      <div class="err" id="s2-err" style="display:none"></div>
+      <label for="r-obs">Observação de resolução (opcional)</label>
+      <textarea id="r-obs">${esc(p.observacao_resolucao || '')}</textarea>
+      ${actionsHtml('Marcar como resolvida')}`, body => {
+      body.querySelector('#s2-save').onclick = () => {
+        const observacao_resolucao = body.querySelector('#r-obs').value.trim() || null;
+        salvar(body, () => sb.from('pendencias').update({ estado: 'resolvida', resolvida_em: new Date().toISOString(), observacao_resolucao }).eq('id', p.id).eq('user_id', session.user.id));
+      };
+    });
+  }
+
+  // ---------- ações diretas (sem formulário) ----------
+  async function registrarChegada(fid) {
+    const { error } = await sb.from('interacoes').insert({ fornecedor_id: fid, user_id: session.user.id, canal: 'presencial', chegada: new Date().toISOString() });
+    if (error) return alert('Não consegui registrar a chegada. Tente de novo.');
+    openFornecedorId = fid; current = 'fornecedores';
+    refresh();
+  }
+  // Decisão sobre a sugestão de hoje. "nao_precisa" não vira visita e não mexe na frequência.
+  async function decidir(fid, decisao, novaData = null) {
+    const { error: e1 } = await sb.from('decisoes_agenda').upsert(
+      { user_id: session.user.id, fornecedor_id: fid, data_referencia: hoje(), decisao, nova_data: novaData },
+      { onConflict: 'user_id,fornecedor_id,data_referencia' });
+    if (e1) return alert('Não consegui salvar a decisão. Tente de novo.');
+    if (decisao === 'comprar') {
+      const { error } = await sb.from('interacoes').insert({ fornecedor_id: fid, user_id: session.user.id, canal: 'presencial', programada_para: new Date().toISOString() });
+      if (error) alert('Decisão salva, mas não consegui agendar a visita. Agende pela Agenda.');
+    }
+    if (decisao === 'adiar' && novaData) {
+      const { error } = await sb.from('interacoes').insert({ fornecedor_id: fid, user_id: session.user.id, canal: 'presencial', programada_para: new Date(novaData + 'T09:00').toISOString() });
+      if (error) alert('Decisão salva, mas não consegui agendar a nova data. Agende pela Agenda.');
+    }
+    refresh();
+  }
+  async function confirmarMudanca(fid, dia) {
+    const { error } = await sb.from('ocorrencias').insert({
+      fornecedor_id: fid, user_id: session.user.id, categoria: 'mudou_dia_habitual',
+      observacao: 'Confirmado: passou a vir às ' + dia + 's'
+    });
+    if (error) return alert('Não consegui registrar a mudança. Tente de novo.');
+    refresh();
+  }
+  async function agendaChegou(id) {
+    const { data, error } = await sb.from('interacoes').update({ chegada: new Date().toISOString() })
+      .eq('id', id).eq('user_id', session.user.id).eq('canal', 'presencial').is('chegada', null)
+      .select('id').maybeSingle();
+    if (error) return alert('Não consegui registrar a chegada. Tente de novo.');
+    if (!data) return alert('Esta visita já recebeu chegada ou não está mais disponível. Atualize a Agenda.');
+    await refresh();
+  }
+  async function agendaRemover(id) {
+    if (!confirm('Remover esta visita da agenda?')) return;
+    const { error } = await sb.from('interacoes').delete().eq('id', id).eq('user_id', session.user.id).is('chegada', null);
+    if (error) return alert('Não consegui remover. Tente de novo.');
+    refresh();
+  }
+  async function pendReabrir(id) {
+    const { error } = await sb.from('pendencias').update({ estado: 'pendente', resolvida_em: null }).eq('id', id).eq('user_id', session.user.id);
+    if (error) return alert('Não consegui reabrir. Tente de novo.');
+    refresh();
+  }
+  async function toggleAtivo(id, ativo) {
+    const { error } = await sb.from('fornecedores').update({ ativo: !ativo }).eq('id', id).eq('user_id', session.user.id);
+    if (error) return alert('Não consegui salvar agora. Tente de novo.');
+    refresh();
+  }
+  async function atualizarPedidoDia(id, status) {
+    const p = pedidosDia.find(x => x.id === id) || (profile.pedidos_dia || []).find(x => x.id === id);
+    if (!p) return alert('Não encontrei esse pedido. Atualize a tela e tente novamente.');
+    if (status === 'em_andamento') return openIniciarPedidoDia(p, false);
+    if (status === 'concluido' && !p.canal_pedido) return openIniciarPedidoDia(p, true);
+    const concluido = status === 'concluido';
+    const agora = new Date().toISOString();
+    const patch = concluido
+      ? { status, iniciado_em: p.iniciado_em || agora, concluido_em: agora, concluido_por: session.user.id, origem_conclusao: 'manual' }
+      : { status, canal_pedido: null, iniciado_em: null, concluido_em: null, concluido_por: null, origem_conclusao: 'manual' };
+    const { error } = await sb.from('pedidos_dia').update(patch).eq('id', id).eq('user_id', session.user.id);
+    if (error) return alert('Não consegui atualizar este pedido. Nenhuma alteração foi confirmada.');
+    refresh();
+  }
+  async function excluirPedidoDia(id) {
+    if (!confirm('Excluir este pedido do dia?')) return;
+    const { error } = await sb.from('pedidos_dia').delete().eq('id', id).eq('user_id', session.user.id);
+    if (error) return alert('Não consegui excluir este pedido.');
+    refresh();
+  }
+  async function finalizarPedidoSite(id) {
+    if (!session?.user?.id || !id) return;
+    const { data, error } = await sb.from('pedidos_site')
+      .update({ status: 'finalizado', finalizado_em: new Date().toISOString() })
+      .eq('id', id).eq('user_id', session.user.id)
+      .eq('status', 'em_andamento').is('finalizado_em', null)
+      .select('id').maybeSingle();
+    if (error) return alert('Não consegui finalizar o pedido antigo pelo site. Ele continua registrado como em andamento.');
+    if (!data) return alert('Este pedido antigo já foi finalizado ou não está mais disponível. Atualize o histórico.');
+    // Registro legado é finalizado isoladamente. Nunca baixa pedidos_dia por coincidência.
+    await refresh();
+  }
+
+  function alternarMenu(abrir = !$('app').classList.contains('menu-open')) {
+    $('app').classList.toggle('menu-open', abrir);
+    $('sidemenu').classList.toggle('open', abrir);
+    $('scrim').classList.toggle('open', abrir);
+  }
+  function voltarGesto() {
+    if ($('app').classList.contains('menu-open')) return alternarMenu(false);
+    if (current === 'fornecedores' && openFornecedorId) { openFornecedorId = null; refresh(); }
+  }
+  function trocarAba(dir) {
+    if (document.querySelector('.sheet.open')) return;
+    const ordem = ['inicio', 'fornecedores', 'operacao', 'relatorios'];
+    const prox = ordem[ordem.indexOf(current) + dir];
+    if (!prox || (current === 'fornecedores' && openFornecedorId)) return;
+    current = prox; openFornecedorId = null; search = ''; refresh();
+  }
+  const ATALHOS = {
+    fornecedores: [['fab-novo-forn', 'Novo fornecedor']],
+    operacao: [['op-agenda', 'Agenda'], ['op-pedidos', 'Pedidos'], ['op-pendencias', 'Pendências']],
+    relatorios: [['rel-excel', 'Exportar Excel']]
+  };
+  function mostrarAtalhos(area) {
+    const itens = ATALHOS[area] || [];
+    if (!itens.length) return;
+    openSheet2(`<strong>${esc(TITLES[area])}</strong><div class="pick-list">${itens.map(([k, l]) => `<button class="pick-item" data-act="atalho" data-key="${k}">${l}</button>`).join('')}</div>`);
+  }
+  function executarAtalho(k) {
+    if (k === 'fab-novo-forn') return openNovoFornecedor();
+    if (k === 'rel-excel') return exportarExcel();
+    const op = { 'op-agenda': 'agenda', 'op-pedidos': 'pedidos', 'op-pendencias': 'pendencias' }[k];
+    current = 'operacao'; operacaoView = op; openFornecedorId = null; refresh();
+  }
+
+  function fabAction() {
+    if (current === 'fornecedores') openNovoFornecedor();
+    else if (current === 'operacao' && operacaoView === 'agenda') openAgendar('');
+    else if (current === 'operacao' && operacaoView === 'pendencias') openNovaPendencia('');
+    else if (current === 'operacao' && operacaoView === 'pedidos') openNovoPedidoDia();
+  }
+
+  // ---------- eventos (delegação única) ----------
+  document.addEventListener('click', async e => {
+    if (pressouLongo) { pressouLongo = false; return; }
+    const alvo = e.target.closest('[data-nav], [data-act="fab"], [data-act="theme"], [data-act="menu"], .back-btn');
+    if (alvo) { alvo.classList.remove('pulse'); void alvo.offsetWidth; alvo.classList.add('pulse'); }
+    if ($('app').classList.contains('menu-open') && !e.target.closest('#sidemenu, [data-act="menu"]')) { alternarMenu(false); return; }
+    const tab = e.target.closest('[data-operacao]');
+    if (tab) { operacaoView = tab.dataset.operacao; return refresh(); }
+    const nav = e.target.closest('[data-nav]');
+    if (nav) { alternarMenu(false); current = nav.dataset.nav; openFornecedorId = null; search = ''; return refresh(); }
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    const a = el.dataset.act, id = el.dataset.id, fid = el.dataset.fid;
+    switch (a) {
+      case 'theme': {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('gv-theme', next); } catch (_) {}
+        return;
+      }
+      case 'back': openFornecedorId = null; return refresh();
+      case 'profile-activities': { const menu = $('profile-activities'); if (menu) menu.hidden = !menu.hidden; return; }
+      case 'retry': return refresh();
+      case 'sair': return sb.auth.signOut();
+      case 'fab': return fabAction();
+      case 'menu': return alternarMenu();
+      case 'menu-close': return alternarMenu(false);
+      case 'atalho': closeSheet2(true); return executarAtalho(el.dataset.key);
+      case 'sheet-close': return closeSheet2(false);
+      case 'open-forn': profile = emptyProfile(); openFornecedorId = id; current = 'fornecedores'; return refresh();
+      case 'fornecedor-edit': return openEditarFornecedor(id);
+      case 'toggle-forn': return toggleAtivo(id, el.dataset.ativo === 'true');
+      case 'qa-visita': return pick('Registrar visita em qual fornecedor?', f => registrarChegada(f));
+      case 'qa-contato': return pick('Contato com qual fornecedor?', f => {
+        profile = emptyProfile(); openFornecedorId = f; current = 'fornecedores'; refresh(); openContato(f, 'whatsapp', null);
+      });
+      case 'qa-entrega': return pick('Chegou mercadoria de qual fornecedor?', f => {
+        profile = emptyProfile(); openFornecedorId = f; current = 'fornecedores'; refresh(); openEntrega(f);
+      });
+      case 'qa-pendencia': return openNovaPendencia('');
+      case 'qa-pedidos-dia': current = 'operacao'; operacaoView = 'pedidos'; openFornecedorId = null; diaPedidos = hoje(); return refresh();
+      case 'pedido-dia-novo': return openNovoPedidoDia(fid || '');
+      case 'pedido-dia-status': return atualizarPedidoDia(id, el.dataset.status);
+      case 'pedido-dia-excluir': return excluirPedidoDia(id);
+      case 'frequencia-config': return openFrequenciaFornecedor(id);
+      case 'pedido-site-finalizar': return finalizarPedidoSite(id);
+      case 'pick': { const cb = pickerCb; closeSheet2(true); if (cb) cb(id); return; }
+      case 'visita-chegou': return registrarChegada(id);
+      case 'visita-saida': { const v = profile.interacoes.find(i => i.id === id); if (v) openSaida(v); return; }
+      case 'contato': return openContato(fid, el.dataset.canal, null);
+      case 'contato-edit': { const it = profile.interacoes.find(i => i.id === id); if (it) openContato(fid, it.canal, it); return; }
+      case 'cond-nova': return openCondicao(id);
+      case 'ocorr-nova': return openOcorrencia(id);
+      case 'entrega-nova': return openEntrega(id);
+      case 'agendar-para': return openAgendar(id);
+      case 'dec-comprar': return decidir(id, 'comprar');
+      case 'dec-nao': return decidir(id, 'nao_precisa');
+      case 'dec-adiar': return openAdiar(id);
+      case 'mudanca-confirmar': return confirmarMudanca(id, el.dataset.dia);
+      case 'agenda-chegou': return agendaChegou(id);
+      case 'agenda-remover': return agendaRemover(id);
+      case 'pend-nova': return openNovaPendencia(id);
+      case 'pend-resolver': { const p = pendencias.find(x => x.id === id); if (p) openResolver(p); return; }
+      case 'pend-reabrir': return pendReabrir(id);
+      case 'rel-excel': return exportarExcel();
+      case 'rel-pdf': return window.print();
+    }
+  });
+
+  document.addEventListener('input', e => {
+    const el = e.target.closest && e.target.closest('[data-input]');
+    if (!el) return;
+    if (el.dataset.input === 'busca') { search = el.value; renderKeepFocus(el); }
+    if (el.dataset.input === 'busca-inicio') { buscaInicio = el.value; renderKeepFocus(el); }
+  });
+  document.addEventListener('change', e => {
+    const el = e.target.closest && e.target.closest('[data-input]');
+    if (!el) return;
+    const k = el.dataset.input;
+    if (k === 'pedidos-dia-data' && el.value) { diaPedidos = el.value; return refresh(); }
+    if (k === 'hist-tipo') { histFiltro.tipo = el.value; render(); }
+    if (k === 'hist-dias') { histFiltro.dias = Number(el.value); render(); }
+    if (k === 'rel-modo') { rel.modo = el.value; render(); }
+    if (k === 'rel-mes' && el.value) { rel.mes = el.value; render(); }
+    if (k === 'rel-ano') { rel.ano = el.value; render(); }
+    if (k === 'rel-forn') { rel.forn = el.value; render(); }
+  });
+  // ---------- gestos: trocar de aba e voltar pela borda esquerda ----------
+  let gestoX = null, gestoY = null;
+  document.addEventListener('touchstart', e => { gestoX = e.touches[0].clientX; gestoY = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (gestoX === null) return;
+    const dx = e.changedTouches[0].clientX - gestoX, dy = e.changedTouches[0].clientY - gestoY, origem = gestoX;
+    gestoX = null;
+    if (Math.abs(dy) > Math.abs(dx)) return;
+    if (origem < 24) { if (dx > 80) voltarGesto(); return; }
+    if (Math.abs(dx) > 60 && !e.target.closest('input, textarea, select, .bottomnav, .sidemenu')) trocarAba(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  // ---------- atalhos ao segurar uma aba (500 ms) ----------
+  let pressTimer = null, pressouLongo = false;
+  document.addEventListener('pointerdown', e => {
+    const nav = e.target.closest && e.target.closest('[data-nav]');
+    pressouLongo = false;
+    clearTimeout(pressTimer);
+    if (nav) pressTimer = setTimeout(() => { pressouLongo = true; mostrarAtalhos(nav.dataset.nav); }, 500);
+  });
+  ['pointerup', 'pointermove', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => clearTimeout(pressTimer)));
+
+  window.addEventListener('online', render);
+  window.addEventListener('offline', render);
+
+  // ---------- inicialização ----------
+  let acessoOk = false, verificandoAcesso = false;
+  sb.auth.onAuthStateChange(async (_event, s) => {
+    session = s;
+    if (!session) { location.replace('/'); return; }
+    if (!acessoOk) {
+      if (verificandoAcesso) return;
+      verificandoAcesso = true;
+      const tem = await temAcessoGestor(session.user.id);
+      verificandoAcesso = false;
+      if (tem !== true) { telaSemAcesso(tem === null ? 'Não foi possível verificar seu acesso. Recarregue a página.' : null); return; }
+      acessoOk = true;
+    }
+    if (!appMounted) { renderApp(); appMounted = true; }
+    refresh();
+  });
+
+  // Service worker: só a estrutura do app fica em cache. Dados passam sempre pelo banco.
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+</script>
+</body>
+</html>

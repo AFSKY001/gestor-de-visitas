@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Backup — Central</title>
+<style>
+  :root { --bg:#F4F1EA; --text:#282828; --muted:#89877F; --bronze:#A28B70; --surface:#FFFFFF; --line:#E4DFD3; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:1rem; margin:0; font-weight:600; }
+  header a { color:var(--muted); font-size:.9rem; text-decoration:none; }
+  main { max-width:620px; margin:0 auto; padding:22px 18px 40px; }
+  .bloco { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:16px; }
+  .bloco h2 { font-size:1rem; margin:0 0 6px; font-weight:600; }
+  .bloco p { font-size:.9rem; color:var(--muted); margin:0 0 14px; }
+  button { font:inherit; cursor:pointer; border-radius:10px; border:1px solid var(--text); background:var(--text); color:var(--bg); padding:10px 16px; }
+  button.secundario { background:var(--surface); color:var(--text); border-color:var(--line); }
+  button:disabled { opacity:.5; cursor:wait; }
+  input[type=file] { margin-bottom:12px; }
+  .msg { font-size:.9rem; color:var(--muted); min-height:1.2em; margin-top:10px; }
+  .msg.erro { color:#A33; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body data-theme="light">
+<header>
+  <h1>Backup e restauração</h1>
+  <a href="/">← Central</a>
+</header>
+
+<main>
+  <div class="bloco">
+    <h2>Exportar</h2>
+    <p>Baixa um arquivo com todos os seus registros do Gestor de Visitas. Guarde esse arquivo em um lugar seguro.</p>
+    <button id="btnExportar">Exportar dados</button>
+    <p class="msg" id="msgExportar"></p>
+  </div>
+
+  <div class="bloco">
+    <h2>Restaurar</h2>
+    <p>Lê um arquivo exportado antes e grava os registros de volta. Registros que já existem com o mesmo código são atualizados. Nada é apagado.</p>
+    <input type="file" id="arquivo" accept="application/json,.json">
+    <button class="secundario" id="btnRestaurar">Restaurar do arquivo</button>
+    <p class="msg" id="msgRestaurar"></p>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0/dist/umd/supabase.min.js"></script>
+<script>
+  const sb = supabase.createClient('https://xfkyxssykcbduwdcceuj.supabase.co', 'sb_publishable_eheIlyQJkB692tUzEYIqow_t1nw9sWv');
+  const TABELAS = ['fornecedores', 'interacoes', 'condicoes_comerciais', 'ocorrencias', 'entregas', 'pendencias', 'decisoes_agenda', 'pedidos_dia', 'pedidos_site'];
+
+  const mostrar = (id, texto, erro = false) => {
+    const el = document.getElementById(id);
+    el.textContent = texto;
+    el.classList.toggle('erro', erro);
+  };
+
+  async function usuarioAtual() {
+    const { data } = await sb.auth.getSession();
+    if (!data.session) { window.location.href = '/'; return null; }
+    return data.session.user.id;
+  }
+
+  document.getElementById('btnExportar').addEventListener('click', async (e) => {
+    const botao = e.currentTarget;
+    botao.disabled = true;
+    mostrar('msgExportar', 'Exportando...');
+    try {
+      const userId = await usuarioAtual();
+      if (!userId) return;
+      const dados = { versao: 1, exportado_em: new Date().toISOString(), usuario: userId, tabelas: {} };
+      for (const tabela of TABELAS) {
+        const { data, error } = await sb.from(tabela).select('*');
+        if (error) throw new Error(tabela + ': ' + error.message);
+        dados.tabelas[tabela] = data;
+      }
+      const total = TABELAS.reduce((s, t) => s + dados.tabelas[t].length, 0);
+      const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'backup-gestor-visitas-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      mostrar('msgExportar', 'Exportado: ' + total + ' registros.');
+    } catch (err) {
+      mostrar('msgExportar', 'Não foi possível exportar. ' + err.message, true);
+    } finally {
+      botao.disabled = false;
+    }
+  });
+
+  document.getElementById('btnRestaurar').addEventListener('click', async (e) => {
+    const arquivo = document.getElementById('arquivo').files[0];
+    if (!arquivo) { mostrar('msgRestaurar', 'Escolha um arquivo primeiro.', true); return; }
+    if (!confirm('Restaurar os registros do arquivo? Registros existentes com o mesmo código serão atualizados.')) return;
+
+    const botao = e.currentTarget;
+    botao.disabled = true;
+    mostrar('msgRestaurar', 'Restaurando...');
+    try {
+      const userId = await usuarioAtual();
+      if (!userId) return;
+      const dados = JSON.parse(await arquivo.text());
+      if (!dados || dados.versao !== 1 || typeof dados.tabelas !== 'object') {
+        throw new Error('Arquivo não reconhecido.');
+      }
+      if (dados.usuario && dados.usuario !== userId) {
+        throw new Error('Este arquivo pertence a outra conta.');
+      }
+
+      let gravados = 0;
+      for (const tabela of TABELAS) {
+        const linhas = (dados.tabelas[tabela] || []).filter(l => !l.user_id || l.user_id === userId);
+        if (!linhas.length) continue;
+        const { error } = await sb.from(tabela).upsert(linhas, { onConflict: 'id' });
+        if (error) throw new Error(tabela + ': ' + error.message);
+        gravados += linhas.length;
+      }
+      mostrar('msgRestaurar', 'Restaurado: ' + gravados + ' registros gravados no servidor.');
+    } catch (err) {
+      mostrar('msgRestaurar', 'Não foi restaurado. ' + err.message, true);
+    } finally {
+      botao.disabled = false;
+    }
+  });
+
+  usuarioAtual();
+</script>
+</body>
+</html>

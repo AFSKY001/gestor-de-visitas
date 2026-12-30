@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Administração — Central</title>
+<style>
+  :root { --bg:#F4F1EA; --text:#282828; --muted:#89877F; --bronze:#A28B70; --surface:#FFFFFF; --line:#E4DFD3; }
+  [data-theme="dark"] { --bg:#222320; --text:#F4F1EA; --muted:#9C9A92; --surface:#34352F; --line:#44453E; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:1rem; margin:0; font-weight:600; }
+  header a { color:var(--muted); font-size:.9rem; text-decoration:none; }
+  main { max-width:960px; margin:0 auto; padding:22px 18px 40px; }
+  h2 { font-size:1rem; font-weight:600; margin:24px 0 10px; color:var(--bronze); }
+  .msg { font-size:.9rem; color:var(--muted); margin:10px 0; min-height:1.2em; }
+  .msg.erro { color:#A33; }
+  table { width:100%; border-collapse:collapse; background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  th, td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--line); font-size:.9rem; }
+  th { font-weight:600; color:var(--muted); font-size:.8rem; }
+  td.centro, th.centro { text-align:center; }
+  input[type=checkbox] { width:18px; height:18px; cursor:pointer; }
+  input[type=checkbox]:disabled { cursor:wait; }
+  .vazio { color:var(--muted); padding:24px 0; text-align:center; }
+  .situacao { font-size:.75rem; color:var(--bronze); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body data-theme="light">
+<header>
+  <h1>Administração de acessos</h1>
+  <a href="/">← Central</a>
+</header>
+
+<main>
+  <p class="vazio" id="semAcesso" hidden>Esta área é só para administradores.</p>
+  <p class="vazio" id="carregando">Carregando...</p>
+
+  <section id="conteudo" hidden>
+    <h2>Apps</h2>
+    <table>
+      <thead><tr><th>Nome</th><th>Identificador</th><th>Situação</th></tr></thead>
+      <tbody id="tbApps"></tbody>
+    </table>
+
+    <h2>Pessoas e acessos</h2>
+    <table>
+      <thead id="cabPessoas"></thead>
+      <tbody id="tbPessoas"></tbody>
+    </table>
+    <p class="msg" id="msg"></p>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0/dist/umd/supabase.min.js"></script>
+<script>
+  const sb = supabase.createClient('https://xfkyxssykcbduwdcceuj.supabase.co', 'sb_publishable_eheIlyQJkB692tUzEYIqow_t1nw9sWv');
+
+  const escapar = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const msg = document.getElementById('msg');
+  const mostrarMsg = (texto, erro = false) => { msg.textContent = texto; msg.classList.toggle('erro', erro); };
+
+  async function carregar(userId) {
+    const [meuPerfil, apps, perfis, acessos] = await Promise.all([
+      sb.from('perfis').select('is_admin').eq('user_id', userId).single(),
+      sb.from('apps').select('id, nome, situacao').order('nome'),
+      sb.from('perfis').select('user_id, nome, email').order('email'),
+      sb.from('acessos_apps').select('user_id, app_id')
+    ]);
+
+    document.getElementById('carregando').hidden = true;
+
+    if (meuPerfil.error || !meuPerfil.data?.is_admin) {
+      document.getElementById('semAcesso').hidden = false;
+      return;
+    }
+    if (apps.error || perfis.error || acessos.error) {
+      mostrarMsg('Não foi possível carregar os dados. Tente recarregar a página.', true);
+      document.getElementById('conteudo').hidden = false;
+      return;
+    }
+
+    document.getElementById('conteudo').hidden = false;
+    document.getElementById('tbApps').innerHTML = apps.data.map(a =>
+      '<tr><td>' + escapar(a.nome) + '</td><td>' + escapar(a.id) + '</td><td class="situacao">' +
+      escapar(a.situacao.replace(/_/g, ' ')) + '</td></tr>').join('') || '<tr><td colspan="3" class="vazio">Nenhum app.</td></tr>';
+
+    document.getElementById('cabPessoas').innerHTML = '<tr><th>Pessoa</th>' +
+      apps.data.map(a => '<th class="centro">' + escapar(a.nome) + '</th>').join('') + '</tr>';
+
+    const liberados = new Set(acessos.data.map(a => a.user_id + '|' + a.app_id));
+    document.getElementById('tbPessoas').innerHTML = perfis.data.map(p => {
+      const celulas = apps.data.map(a => {
+        const marcado = liberados.has(p.user_id + '|' + a.id) ? 'checked' : '';
+        return '<td class="centro"><input type="checkbox" data-user="' + escapar(p.user_id) +
+          '" data-app="' + escapar(a.id) + '" ' + marcado + '></td>';
+      }).join('');
+      return '<tr><td>' + escapar(p.nome || p.email) + '<div class="situacao">' + escapar(p.email || '') + '</div></td>' + celulas + '</tr>';
+    }).join('') || '<tr><td class="vazio" colspan="99">Nenhuma pessoa cadastrada.</td></tr>';
+  }
+
+  document.getElementById('tbPessoas').addEventListener('change', async (e) => {
+    const cb = e.target;
+    if (!cb.matches('input[type=checkbox]')) return;
+    const userId = cb.dataset.user, appId = cb.dataset.app, liberar = cb.checked;
+    cb.disabled = true;
+    mostrarMsg('Salvando...');
+
+    const resultado = liberar
+      ? await sb.from('acessos_apps').insert({ user_id: userId, app_id: appId })
+      : await sb.from('acessos_apps').delete().eq('user_id', userId).eq('app_id', appId);
+
+    cb.disabled = false;
+    if (resultado.error) {
+      cb.checked = !liberar;
+      mostrarMsg('Não foi salvo: ' + resultado.error.message, true);
+      return;
+    }
+    mostrarMsg(liberar ? 'Acesso liberado.' : 'Acesso removido.');
+  });
+
+  (async () => {
+    const { data } = await sb.auth.getSession();
+    if (!data.session) {
+      window.location.href = '/';
+      return;
+    }
+    await carregar(data.session.user.id);
+  })();
+</script>
+</body>
+</html>
