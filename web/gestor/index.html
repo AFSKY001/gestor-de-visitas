@@ -1574,6 +1574,15 @@
     refresh();
   });
 
+  // Se algo falhar antes de desenhar a tela, mostra o motivo em vez de deixar a página em branco.
+  function mostrarFalha(msg) {
+    if (appMounted || app.innerHTML.trim()) return;
+    app.innerHTML = `<div class="topbar"><h1>Gestor de Visitas</h1></div><main><div class="card"><p class="err">${esc(msg)}</p></div></main>`;
+  }
+  window.addEventListener('error', e => mostrarFalha('Erro: ' + (e.message || 'falha ao carregar')));
+  window.addEventListener('unhandledrejection', e => mostrarFalha('Erro: ' + ((e.reason && e.reason.message) || e.reason || 'falha')));
+  setTimeout(() => mostrarFalha('Demorou demais para carregar. Recarregue a página.'), 10000);
+
   // Service worker: só a estrutura do app fica em cache. Dados passam sempre pelo banco.
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
