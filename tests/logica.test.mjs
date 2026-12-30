@@ -161,3 +161,38 @@ test('rejeita CNPJ com dígito verificador inválido ou formato incompleto', () 
   assert.equal(logica.validarCnpj('11.222.333/0001'), false);
   assert.equal(logica.validarCnpj('11.111.111/1111-11'), false);
 });
+
+
+test('pedidos e lembretes em aberto persistem após a data e concluídos não reaparecem', () => {
+  const itens = [
+    { id: 'forn-atrasado', fornecedor_id: 'f1', status: 'pendente', data_pedido: '2026-12-28' },
+    { id: 'pessoal-atrasado', fornecedor_id: null, status: 'em_andamento', data_pedido: '2026-12-29' },
+    { id: 'concluido', fornecedor_id: 'f1', status: 'concluido', data_pedido: '2026-12-28' },
+    { id: 'hoje', fornecedor_id: null, status: 'pendente', data_pedido: '2026-12-30' }
+  ];
+  const abertos = logica.pedidosAbertosPersistentes(itens, '2026-12-30');
+  assert.deepEqual(abertos.map(p => p.id), ['forn-atrasado', 'pessoal-atrasado', 'hoje']);
+  assert.equal(abertos[0].atrasado, true);
+  assert.equal(abertos[1].atrasado, true);
+  assert.equal(abertos[2].atrasado, false);
+  assert.equal(abertos[0].fornecedor_id, 'f1');
+  assert.equal(abertos[1].fornecedor_id, null);
+});
+
+test('próximos passos destaca pedido de fornecedor e lembrete pessoal vencidos', () => {
+  const result = proximosPassos({
+    fornecedores: [], pendencias: [], agenda: [], contatosAbertos: [],
+    historico: { visitas: [] }, decisoesHoje: [],
+    pedidosDia: [
+      { id: 'pedido-1', fornecedor_id: 'f1', descricao: 'Queijo', status: 'pendente', data_pedido: '2026-12-29' },
+      { id: 'lembrete-1', fornecedor_id: null, descricao: 'Comprar pilhas', status: 'em_andamento', data_pedido: '2026-12-28' }
+    ],
+    nomeForn: id => id === 'f1' ? 'Fornecedor A' : 'Fornecedor',
+    fmtData: x => x, fmtDataHora: x => x, diasSemana: [],
+    hoje: () => '2026-12-30', addDias: () => '2027-01-02',
+    now: new Date(2026, 11, 30, 12).getTime()
+  });
+  assert.equal(result.filter(x => x.act === 'open-pedidos').length, 2);
+  assert.ok(result.some(x => x.titulo.includes('Pedido em atraso: Queijo')));
+  assert.ok(result.some(x => x.titulo.includes('Lembrete pessoal em atraso: Comprar pilhas')));
+});
