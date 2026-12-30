@@ -138,11 +138,13 @@
     if (error) throw error; pendencias = data;
   }
   async function loadPedidosDia() {
-    const { data, error } = await sb.from('pedidos_dia').select('*').eq('data_pedido', diaPedidos).order('criado_em');
+    // Carrega também pedidos anteriores ainda em aberto; concluídos ficam limitados à data escolhida na tela.
+    const { data, error } = await sb.from('pedidos_dia').select('*').lte('data_pedido', diaPedidos).order('data_pedido', { ascending: false }).order('criado_em');
     if (error) throw error; pedidosDia = data || [];
   }
   async function loadPedidosHoje() {
-    const { data, error } = await sb.from('pedidos_dia').select('id,status,fornecedor_id').eq('data_pedido', hoje());
+    // Itens antigos não concluídos continuam no Hoje até serem resolvidos.
+    const { data, error } = await sb.from('pedidos_dia').select('*').lte('data_pedido', hoje()).neq('status', 'concluido').order('data_pedido');
     if (error) throw error; pedidosHoje = data || [];
   }
   async function loadHistorico() {
@@ -218,13 +220,13 @@
   function proximosPassos() {
     return logica.proximosPassos({
       fornecedores, pendencias, agenda, contatosAbertos, historico, decisoesHoje,
-      nomeForn, fmtData, fmtDataHora, diasSemana: DIAS_SEMANA, hoje, addDias
+      nomeForn, fmtData, fmtDataHora, diasSemana: DIAS_SEMANA, hoje, addDias, pedidosDia: pedidosHoje
     });
   }
   function blocoProximos() {
     const it = proximosPassos();
     if (!it.length) return '<div class="empty">Nada urgente agora. Sem pendências vencidas, visitas esperando registro ou negociações paradas.</div>';
-    const rotuloAcao = { 'pend-resolver': 'Resolver', 'agenda-chegou': 'Chegou agora', 'open-forn': 'Abrir' };
+    const rotuloAcao = { 'pend-resolver': 'Resolver', 'agenda-chegou': 'Chegou agora', 'open-forn': 'Abrir', 'open-pedidos': 'Ver pedido' };
     return it.map(x => `<div class="row">
       <div class="row-main"><div class="row-title">${esc(x.titulo)}</div><div class="row-sub">${esc(x.detalhe)}</div></div>
       <div class="row-actions"><button class="pill-btn" data-act="${x.act}" data-id="${x.id}">${rotuloAcao[x.act] || 'Abrir'}</button></div></div>`).join('');
@@ -601,6 +603,8 @@
     const estado = p.status === 'concluido' ? 'Concluído' : p.status === 'em_andamento' ? 'Em andamento' : 'Pendente';
     const badge = p.status === 'concluido' ? '' : ' live';
     const origem = p.status === 'concluido' ? 'Concluído' : (p.status === 'em_andamento' ? 'Pedido iniciado' : 'Aguardando realização');
+    const atrasado = p.status !== 'concluido' && p.data_pedido < diaPedidos;
+    const dataLabel = atrasado ? 'Atrasado · previsto para ' + fmtData(p.data_pedido) : 'Data ' + fmtData(p.data_pedido);
     const canal = p.canal_pedido ? ' · ' + canalPedidoLabel(p.canal_pedido) : '';
     let acoes = '';
     if (p.status === 'pendente') {
@@ -613,7 +617,7 @@
       acoes = `<button class="pill-btn" data-act="pedido-dia-status" data-id="${p.id}" data-status="pendente">Reabrir</button>`;
     }
     const titulo = p.descricao || (p.fornecedor_id ? fornecedor : 'Lembrete pessoal de compra');
-    const complemento = (p.descricao ? `${esc(fornecedor)} · ` : '') + esc(origem + canal);
+    const complemento = (p.descricao ? `${esc(fornecedor)} · ` : '') + esc(origem + ' · ' + dataLabel + canal);
     return `<div class="row">
       <div class="row-main">
         <div class="row-title">${esc(titulo)}</div>
@@ -631,8 +635,8 @@
     const fornecedoresPedidos = pedidosDia.filter(p => Boolean(p.fornecedor_id));
     const lembretes = pedidosDia.filter(p => !p.fornecedor_id);
     const contar = lista => ({
-      abertos: lista.filter(p => p.status !== 'concluido'),
-      concluidos: lista.filter(p => p.status === 'concluido')
+      abertos: logica.pedidosAbertosPersistentes(lista, diaPedidos),
+      concluidos: lista.filter(p => p.status === 'concluido' && p.data_pedido === diaPedidos)
     });
     const pf = contar(fornecedoresPedidos), lp = contar(lembretes);
     const previstos = logica.fornecedoresPrevistos({ fornecedores, data: diaPedidos })
@@ -661,10 +665,14 @@
       <div class="section-title">Fornecedores previstos</div>
       <div class="card">${blocoPrevistos}</div>
       <div class="section-title">Pedidos de fornecedor em aberto</div>
-      <div class="card">${lista(pf.abertos, 'Nenhum pedido de fornecedor em aberto nesta data.')}</div>
+      <div class="card">
+        <p class="muted" style="margin-top:0">Os pedidos anteriores continuam aqui até serem concluídos.</p>
+        ${lista(pf.abertos, 'Nenhum pedido de fornecedor em aberto.')}</div>
       ${pf.concluidos.length ? `<div class="section-title">Pedidos de fornecedor concluídos</div><div class="card">${lista(pf.concluidos, '')}</div>` : ''}
       <div class="section-title">Lembretes pessoais em aberto</div>
-      <div class="card">${lista(lp.abertos, 'Nenhum lembrete pessoal em aberto nesta data.')}</div>
+      <div class="card">
+        <p class="muted" style="margin-top:0">Lembretes vencidos permanecem aqui até você concluí-los.</p>
+        ${lista(lp.abertos, 'Nenhum lembrete pessoal em aberto.')}</div>
       ${lp.concluidos.length ? `<div class="section-title">Lembretes pessoais concluídos</div><div class="card">${lista(lp.concluidos, '')}</div>` : ''}`;
   }
 
@@ -1377,6 +1385,7 @@
       case 'qa-pedidos-dia': current = 'operacao'; operacaoView = 'pedidos'; openFornecedorId = null; diaPedidos = hoje(); return refresh();
       case 'pedido-dia-novo': return openNovoPedidoDia(fid || '');
       case 'pedido-dia-status': return atualizarPedidoDia(id, el.dataset.status);
+      case 'open-pedidos': current = 'operacao'; operacaoView = 'pedidos'; diaPedidos = hoje(); return refresh();
       case 'pedido-dia-excluir': return excluirPedidoDia(id);
       case 'frequencia-config': return openFrequenciaFornecedor(id);
       case 'pedido-site-finalizar': return finalizarPedidoSite(id);
