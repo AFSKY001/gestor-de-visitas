@@ -384,7 +384,6 @@
     const dock = $('search-dock');
     dock.hidden = emPerfil || current !== 'fornecedores';
     dock.innerHTML = dock.hidden ? '' : `<input class="search" data-input="busca" placeholder="Buscar por nome, razão social ou CNPJ" value="${esc(search)}">`;
-    document.querySelector('[data-act="menu"]').style.display = emPerfil ? 'none' : '';
     if (emPerfil) return renderProfile(view);
     document.querySelector('[data-act="back"]').style.display = 'none';
     $('bottomnav').style.display = 'flex';
