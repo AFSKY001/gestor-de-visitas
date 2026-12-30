@@ -1555,10 +1555,6 @@
   window.addEventListener('unhandledrejection', e => mostrarFalha('Erro: ' + ((e.reason && e.reason.message) || e.reason || 'falha')));
   setTimeout(() => mostrarFalha('Demorou demais para carregar. Recarregue a página.'), 10000);
 
-  // Service worker: só a estrutura do app fica em cache. Dados passam sempre pelo banco.
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-  }
 </script>
 </body>
 </html>
