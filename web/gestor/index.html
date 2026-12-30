@@ -1348,8 +1348,6 @@
   // ---------- eventos (delegação única) ----------
   document.addEventListener('click', async e => {
     if (pressouLongo) { pressouLongo = false; return; }
-    const alvo = e.target.closest('[data-nav], [data-act="fab"], [data-act="theme"], .back-btn');
-    if (alvo) { alvo.classList.remove('pulse'); void alvo.offsetWidth; alvo.classList.add('pulse'); }
     const tab = e.target.closest('[data-operacao]');
     if (tab) { operacaoView = tab.dataset.operacao; return refresh(); }
     const nav = e.target.closest('[data-nav]');
