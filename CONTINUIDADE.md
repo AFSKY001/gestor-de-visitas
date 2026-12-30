@@ -45,7 +45,8 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 
 ### 2.5 Publicação no Cloudflare Pages
 
-- **Produção:** projeto `gestor-de-visitas` (conta `d5c42f7e3b18d14a12db0610b88eb8c9`), branch de produção `main`, raiz `web`, domínio `https://gestor-de-visitas-bor.pages.dev`. Para publicar: `POST /accounts/{id}/pages/projects/gestor-de-visitas/deployments` com `{"branch":"main"}` e aguarde a etapa `deploy` com status `success`.
+- **Central principal (produção):** projeto `central-de-aplicativos` (id `a2aa46f4-cee4-4d0f-a226-cfe7b237bb52`), branch `main`, raiz `web`, endereço principal `https://central-de-aplicativos-5c2.pages.dev`. Para publicar: `POST /accounts/{id}/pages/projects/central-de-aplicativos/deployments` com `{"branch":"main"}` e aguarde `deploy: success`.
+- **Hospedagem anterior do Gestor:** projeto `gestor-de-visitas` (id `d4979268-7c8e-4c3a-8dd4-cb1b28ed84b9`), branch `main`, raiz `web`, endereço antigo `https://gestor-de-visitas-bor.pages.dev`. Mantido sem exclusão; não divulgar como link principal. O Gestor continua acessível em `/gestor/` a partir da Central.
 - **Preview:** projeto `central-preview` (domínio `https://central-preview-dgz.pages.dev`). Para testar um branch: `PATCH` no projeto com `production_branch` = branch de teste; depois `POST` em `central-preview/deployments` com `{"branch": "<branch>"}`. Ao final, o preview aponta para o branch escolhido.
 - **Lição:** o `POST` com `{branch}` no projeto de produção compila o branch de produção (`main`), não o branch pedido. Por isso o preview tem projeto próprio.
 - Outros projetos do Cloudflare (`super-tudo-preview`, `novo-supertudo`) são de outros apps. Não mexer.
@@ -97,6 +98,7 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 
 ## 4. Concluído recentemente
 
+- **30/12/2026:** criado o projeto Cloudflare Pages `central-de-aplicativos` e publicada a Central na raiz com endereço principal `https://central-de-aplicativos-5c2.pages.dev`. Deployment `78a1bfe7-623a-41b2-9691-165b7e13a639`, status `success`, branch `main`, commit `3b0eb393199c8a1e571b6f00eff5fe04be7f7c01`. O projeto anterior `gestor-de-visitas` foi mantido; Novo-Supertudo permanece fora da Central. A Central lista somente Gestor de Visitas e Cotação conforme cadastro de aplicativos/acessos no Supabase.
 - **30/12/2026:** pedidos de fornecedor e lembretes pessoais em aberto continuam visíveis depois da data prevista, identificados como atrasados no Hoje e na lista de Pedidos. Concluir um item não afeta os demais. Implementado em `web/gestor/index.html` e `web/gestor/logica.mjs`; testes específicos adicionados em `tests/logica.test.mjs` e verificação funcional da lógica executada no ambiente da sessão. Publicado na produção Cloudflare Pages: deployment `5a211c4d-0443-484d-9a7c-7e0b7a071b38`, status `success`, commit `de02b14d1897319a4c472a01393b83f3ffc46a6c`. Falta teste manual no celular com dados reais do usuário.
 - **30/12/2026 (noite):** Central instalável: manifesto na raiz, ícones PNG 192/512, Service Worker de rede (sem cache) em `web/sw.js`. Commit `22d3872` publicado na produção (deployment `591d000b-b423-4a80-acbc-328e112f8c00`, status success).
 - **30/12/2026 (tarde):** padrão visual comum integrado à `main` e publicado (deployment `23e1d622-fa29-4d27-992a-e4c925787923`, commit `8d21c50`). Menu inferior do Gestor igual à cotação (pulso removido). Projeto Supabase renomeado para `Alisson App`; cards no banco conferidos.
