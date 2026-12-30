@@ -225,8 +225,8 @@
     ]);
     if (e.error || c.error || m.error) { aviso('msgCot', 'Não foi possível carregar os dados: ' + (e.error || c.error || m.error).message, true); return; }
     S.empresas = e.data; S.cotacoes = c.data; S.modelos = m.data;
+    await carregarResumosCotacoes();
     desenharListas();
-    if (!S.cur && S.cotacoes.length) S.cur = S.cotacoes[0].id;
     if (S.cur && !S.cotacoes.find(x => x.id === S.cur)) S.cur = S.cotacoes[0]?.id || null;
     await carregarCotacao();
   }
@@ -300,7 +300,7 @@
     $('empChecks').innerHTML = S.empresas.length
       ? S.empresas.map(e => `<label class="chip"><input type="checkbox" data-emp="${e.id}" ${marcadas.includes(e.id) ? 'checked' : ''}> ${esc(e.nome)}</label>`).join('')
       : '';
-    $('empAviso').textContent = S.empresas.length ? '' : 'Cadastre as empresas na aba Empresas.';
+    $('empAviso').textContent = S.empresas.length ? '' : 'Cadastre os fornecedores na aba Fornecedores.';
 
     $('listaProdutos').innerHTML = S.produtos.length
       ? S.produtos.map(p => `<div class="row" data-p="${p.id}"><div class="row-main"><div class="row-title">${esc(p.nome)}</div><div class="row-sub">${esc(p.categoria || '')} ${esc(p.codigo || '')}</div></div><div class="row-actions"><button class="btn-danger" data-a="rmprod">Remover</button></div></div>`).join('')
@@ -393,6 +393,7 @@
     $('btnExcluirCot').hidden = false;
     $('selCotacao').value = S.cur;
     $('painelNova').hidden = true;
+    $('fab').hidden = true;
   });
   $('btnVoltarCotacoes').onclick = () => {
     S.cur = null;
