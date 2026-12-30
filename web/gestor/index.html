@@ -1558,21 +1558,18 @@
   window.addEventListener('offline', render);
 
   // ---------- inicialização ----------
-  let acessoOk = false, verificandoAcesso = false;
-  sb.auth.onAuthStateChange(async (_event, s) => {
-    session = s;
+  // Verifica a sessão fora de onAuthStateChange: consultas dentro do callback travam no Supabase.
+  (async () => {
+    const { data } = await sb.auth.getSession();
+    session = data.session;
     if (!session) { location.replace('/'); return; }
-    if (!acessoOk) {
-      if (verificandoAcesso) return;
-      verificandoAcesso = true;
-      const tem = await temAcessoGestor(session.user.id);
-      verificandoAcesso = false;
-      if (tem !== true) { telaSemAcesso(tem === null ? 'Não foi possível verificar seu acesso. Recarregue a página.' : null); return; }
-      acessoOk = true;
-    }
-    if (!appMounted) { renderApp(); appMounted = true; }
-    refresh();
-  });
+    const tem = await temAcessoGestor(session.user.id);
+    if (tem !== true) { telaSemAcesso(tem === null ? 'Não foi possível verificar seu acesso. Recarregue a página.' : null); return; }
+    renderApp(); appMounted = true; refresh();
+  })();
+
+  // Saída: volta para a Central depois de sair
+  sb.auth.onAuthStateChange((_event, s) => { if (!s) location.replace('/'); });
 
   // Se algo falhar antes de desenhar a tela, mostra o motivo em vez de deixar a página em branco.
   function mostrarFalha(msg) {
