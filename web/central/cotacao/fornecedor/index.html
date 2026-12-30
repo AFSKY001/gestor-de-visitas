@@ -11,17 +11,17 @@
   /* só o que é específico da página do fornecedor; o padrão visual está em /assets/gv.css */
   .cotacao { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; margin: 8px 0; }
   .cotacao small { display: block; color: var(--muted); font-weight: 400; }
-  .item { padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .item { padding:10px 0; border-bottom:1px solid var(--border); }
   .item:last-child { border-bottom: 0; }
-  .item summary { list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:2px 0 10px; }
+  .item summary { list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:48px; padding:6px 2px; }
   .item summary::-webkit-details-marker { display:none; }
   .item summary::after { content:'＋'; color:var(--muted); font-weight:400; }
   .item[open] summary::after { content:'−'; }
   .item .resumo { color:var(--muted); font-size:.8rem; font-weight:400; text-align:right; }
   .grupo-categoria { margin:18px 0 8px; font-size:1rem; }
-  .item .nome { font-weight: 600; margin-bottom: 8px; }
+  .item .nome { font-weight:600; margin:0; min-width:0; flex:1; font-size:.9rem; }
   .item.nao { opacity: .5; }
-  .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grade { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:4px 0 10px; }\n  .grade label { min-width:0; margin:0; }\n  .grade input { min-width:0; margin:4px 0 0; padding:9px 10px; }\n  .grade .check { min-height:40px; }\n  .grade .full { grid-column:1/-1; }\n  .detalhes-extra { grid-column:1/-1; border-top:1px solid var(--border); padding-top:8px; }\n  .detalhes-extra summary { min-height:36px; color:var(--muted); font-size:.8rem; }
   .grade .full { grid-column: 1 / -1; }
   .fixo { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--border); z-index: 9; }
   .fixo .inner { max-width: 600px; margin: 0 auto; display: flex; gap: 10px; }
@@ -58,7 +58,7 @@
 
   <!-- PREENCHIMENTO -->
   <section id="telaCotacao" hidden>
-    <button id="btnVoltar" style="margin-bottom:6px">← Outras cotações</button>
+    <button id="btnVoltar" class="back-btn" type="button" style="margin-bottom:10px"><span aria-hidden="true">←</span> Outras cotações</button>
     <h2 id="nomeCotacao"></h2>
     <p class="muted">Preencha o preço e a marca do que você tem. O que não tiver, marque “Não tem”.</p>
     <div class="card" id="itens"></div>
@@ -135,17 +135,20 @@
       if (p.categoria !== ultimaCat) { html += p.categoria ? `<h2 class="grupo-categoria">${esc(p.categoria)}</h2>` : ''; ultimaCat = p.categoria; }
       const o = p.oferta || {}, nao = !!o.nao_tem, dis = nao ? ' disabled' : '';
       const resumo = nao ? 'Não tenho' : o.preco != null ? 'R$ ' + fmtPreco(o.preco) : 'Toque para preencher';
-      html += '<details class="item ' + (nao ? 'nao' : '') + '" data-p="' + p.id + '" ' + (i === 0 ? 'open' : '') + '>' +
+      html += '<details class="item ' + (nao ? 'nao' : '') + '" data-p="' + p.id + '">' +
         '<summary class="nome">' + esc(p.nome) + (p.codigo ? ' <span class="muted">' + esc(p.codigo) + '</span>' : '') + '<span class="resumo">' + resumo + '</span></summary>' +
         '<div class="grade">' +
-          '<label class="full">Marca<input data-f="marca" value="' + esc(o.marca || '') + '"' + dis + '></label>' +
-          '<label>Preço (R$)<input data-f="preco" inputmode="decimal" placeholder="0,00" value="' + fmtPreco(o.preco) + '"' + dis + '></label>' +
-          '<label>Quantidade<input data-f="quantidade" value="' + esc(o.quantidade || '') + '"' + dis + '></label>' +
-          '<label>Embalagem<input data-f="embalagem" value="' + esc(o.embalagem || '') + '"' + dis + '></label>' +
-          '<label class="full">Observação<input data-f="obs" value="' + esc(o.obs || '') + '"' + dis + '></label>' +
-          '<label class="check"><input type="checkbox" data-f="venc" ' + (o.venc ? 'checked' : '') + dis + '> Validade próxima</label>' +
-          '<label>Data de validade<input type="date" data-f="vdata" value="' + esc(o.vdata || '') + '"' + dis + '></label>' +
           '<label class="check full"><input type="checkbox" data-f="nao_tem" ' + (nao ? 'checked' : '') + '> Não tenho este produto</label>' +
+          '<label>Preço (R$)<input data-f="preco" inputmode="decimal" placeholder="0,00" value="' + fmtPreco(o.preco) + '"' + dis + '></label>' +
+          '<label>Quantidade<input data-f="quantidade" placeholder="Ex.: 10" value="' + esc(o.quantidade || '') + '"' + dis + '></label>' +
+          '<label>Marca<input data-f="marca" value="' + esc(o.marca || '') + '"' + dis + '></label>' +
+          '<label>Embalagem<input data-f="embalagem" value="' + esc(o.embalagem || '') + '"' + dis + '></label>' +
+          '<details class="detalhes-extra">' +
+            '<summary>Observação e validade</summary>' +
+            '<label class="full">Observação<input data-f="obs" value="' + esc(o.obs || '') + '"' + dis + '></label>' +
+            '<label class="check"><input type="checkbox" data-f="venc" ' + (o.venc ? 'checked' : '') + dis + '> Validade próxima</label>' +
+            '<label>Data de validade<input type="date" data-f="vdata" value="' + esc(o.vdata || '') + '"' + dis + '></label>' +
+          '</details>' +
         '</div></details>';
     });
     $('itens').innerHTML = html || '<p class="muted">Esta cotação não tem produtos.</p>';
