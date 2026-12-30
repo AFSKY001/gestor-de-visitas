@@ -572,3 +572,9 @@ Regras (valem para o Gestor e para os próximos apps):
 Lições desta sessão:
 - A implantação via API em `gestor-de-visitas` com `{branch}` compila o branch de produção (`main`), não o branch pedido. Para preview de outro branch, usar um projeto separado (como `central-preview`).
 - Conector do GitHub aceita no máximo 64 KB por gravação; para arquivos grandes, usar `git` no clone.
+
+### Publicação da junção — 30/12/2026
+- `main` em 86830a6 (junção Gestor + Central). Deploy de produção do projeto `gestor-de-visitas` concluído (deployment bf3e9d25).
+- Banco `apps` atualizado: `gestor-visitas` → `/gestor/`; `cotacao` → `/central/cotacao/`.
+- Banco: há dois projetos Supabase. O `gestor-de-visitas` (xfkyxssykcbduwdcceuj) é o único em uso. O `novo-supertudo` (hdrdtmpivgiodsxkqhxq) está inativo e não foi mexido.
+- Pendente: teste no navegador (login na raiz, Gestor pelo card sem novo login, conta sem acesso, cotação, admin, backup). Se a tela antiga aparecer, limpar os dados do site (Service Worker antigo registrado na raiz).
