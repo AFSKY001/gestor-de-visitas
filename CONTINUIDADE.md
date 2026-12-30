@@ -91,7 +91,7 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 5. **Backup:** validar a restauração de ponta a ponta (exportar, apagar em conta de teste, restaurar).
 6. **Ícones PNG 192 e 512** da Central: feitos (`web/assets/icon-192.png`, `icon-512.png`). Falta gerar os do Gestor, se a instalação dele for necessária.
 7. **Decisão do usuário:** o que fazer com o projeto `novo-supertudo` (migrar, apagar ou manter).
-8. **Padrão de navegação — testar no preview:** validar no celular o novo botão de início nos cabeçalhos do Gestor e da Cotação: ícone de casa próximo ao botão de tema, ambos levam corretamente às ações esperadas, tamanho de toque e leitura acessível. A implementação está na branch `ajuste-botao-inicio`; não foi publicada na produção.
+8. **Padrão de navegação — testar no preview:** validar no celular o novo botão de início nos cabeçalhos do Gestor e da Cotação: ícone de casa próximo ao botão de tema, ambos levam corretamente às ações esperadas, tamanho de toque e leitura acessível. Preview publicado com sucesso: [https://3815360f.central-preview-dgz.pages.dev](https://3815360f.central-preview-dgz.pages.dev), deployment `3815360f-0589-4093-bcd7-242b99efe7ab`, commit de código `010f5dd`. Falta teste manual do usuário no celular. Não foi publicado na produção.
 9. Manter `web/sw.js` na raiz: ele é necessário para a instalação. Remover só se a instalação deixar de depender dele.
 
 ### Decisões de interface aprovadas
