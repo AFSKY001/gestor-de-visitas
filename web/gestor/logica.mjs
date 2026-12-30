@@ -68,7 +68,7 @@ export function mudancas({ fornecedores, historico, now = Date.now() }) {
   return fornecedores.filter(f => f.ativo).map(f => ({ f, p: padroesVisitas({ fid: f.id, historico, now }) })).filter(x => x.p.mudouPara !== null);
 }
 export function proximosPassos(ctx) {
-  const { fornecedores, pendencias, agenda, contatosAbertos, historico, decisoesHoje,
+  const { fornecedores, pendencias, agenda, contatosAbertos, historico, decisoesHoje, pedidosDia = [],
     nomeForn, fmtData, fmtDataHora, diasSemana, hoje, addDias, now = Date.now() } = ctx;
   const t = hoje(), lim = addDias(3), itens = [];
   pendencias.filter(p => p.estado === 'pendente').forEach(p => {
