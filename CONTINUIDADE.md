@@ -84,21 +84,24 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 
 ### Pendências (em ordem)
 
-1. **Testar em produção pela Central principal** (`https://central-de-aplicativos-5c2.pages.dev`), no celular. Não usar o domínio antigo do projeto Gestor como endereço principal. Conferir: Central na raiz (login, cartões, Backup, Administração, Tema, Sair); Gestor em `/gestor/` (abre sem pedir login; menu inferior; "← Central"; dados em "Hoje"; tema); cotação em `/central/cotacao/` (menu inferior igual ao Gestor); administração; backup; página do fornecedor.
-2. **Próximo passo:** testar a instalação da Central no Android (Chrome: menu → "Instalar aplicativo" ou "Adicionar à tela inicial") usando `https://central-de-aplicativos-5c2.pages.dev` e conferir a produção (item 1). Se algo quebrar, corrigir em branch e publicar de novo. Um PWA já instalado do Gestor pode ainda apontar para a raiz antiga: desinstalar e instalar de novo.
-3. Testar no celular o Gestor após a junção: conta sem acesso (mensagem "Sem acesso liberado"), saída só pela Central.
-4. Validar no celular os recursos do Gestor que ficaram sem teste manual: pedidos do dia (incluir, iniciar, concluir, reabrir e persistência de itens vencidos), pedidos pelo site, painel Hoje, vínculos entre pedidos, visitas e entregas, relatórios e exportações Excel.
-5. Completar o CNPJ dos 24 fornecedores antigos sem CNPJ (manual, pelo botão Editar cadastro). Não preencher números por suposição.
-6. **Cotação:** definir a senha das 13 empresas importadas (aba Empresas) antes de os fornecedores entrarem.
-7. **Cotação:** portar a importação de modelos por Excel e os produtos próprios de cada empresa (`eprods`) do app antigo.
-8. **Cotação:** decidir se a página de login do fornecedor terá limite de tentativas (código curto pode ser adivinhado).
-9. **Backup:** validar a restauração de ponta a ponta (exportar, apagar em conta de teste, restaurar).
-10. **Ícones PNG 192 e 512** da Central: feitos (`web/assets/icon-192.png`, `icon-512.png`). Falta gerar os do Gestor, se a instalação dele for necessária.
-11. **Decisão do usuário:** o que fazer com o projeto `novo-supertudo` (migrar, apagar ou manter).
-12. Manter `web/sw.js` na raiz: ele é necessário para a instalação. Remover só se a instalação deixar de depender dele.
+1. **Concluir a conferência da produção pela Central principal** (`https://central-de-aplicativos-5c2.pages.dev`). Já foram testados no celular: acesso à Central, login e cartões, troca de tema e saída da conta, instalação da Central no Android e abertura do Gestor e da Cotação pelos respectivos cartões. Ainda falta conferir: Backup, Administração e página do fornecedor; no Gestor, conta sem acesso (mensagem "Sem acesso liberado") e confirmação de que a saída ocorre somente pela Central.
+2. Validar no celular os recursos do Gestor que ainda não tiveram teste manual confirmado: pedidos do dia (incluir, iniciar, concluir, reabrir e persistência de itens vencidos), pedidos pelo site, painel Hoje, vínculos entre pedidos, visitas e entregas, relatórios e exportações Excel.
+3. **Cotação:** portar a importação de modelos por Excel e os produtos próprios de cada empresa (`eprods`) do app antigo.
+4. **Cotação:** decidir se a página de login do fornecedor terá limite de tentativas (código curto pode ser adivinhado).
+5. **Backup:** validar a restauração de ponta a ponta (exportar, apagar em conta de teste, restaurar).
+6. **Ícones PNG 192 e 512** da Central: feitos (`web/assets/icon-192.png`, `icon-512.png`). Falta gerar os do Gestor, se a instalação dele for necessária.
+7. **Decisão do usuário:** o que fazer com o projeto `novo-supertudo` (migrar, apagar ou manter).
+8. Manter `web/sw.js` na raiz: ele é necessário para a instalação. Remover só se a instalação deixar de depender dele.
+
+### Concluído nesta atualização
+
+- Testes no celular confirmados pelo usuário: Central (acesso/login e cartões), troca de tema, saída da conta, instalação da Central no Android e abertura do Gestor e da Cotação pela Central.
+- Cotação: senhas definidas para as 13 empresas importadas.
+- Cadastros: CNPJs preenchidos para os 24 fornecedores antigos que estavam sem essa informação.
 
 ## 4. Concluído recentemente
 
+- **30/12/2026:** conforme confirmação do usuário, testados no celular: acesso à Central, login e cartões, troca de tema e saída da conta, instalação da Central no Android e abertura do Gestor e da Cotação pelos cartões da Central. Também foram definidas as senhas das 13 empresas importadas na Cotação e preenchidos os CNPJs dos 24 fornecedores antigos pendentes. Permanecem pendentes os testes de Backup, Administração, página do fornecedor, permissões/saída pela Central e demais fluxos do Gestor listados na seção 3.
 - **30/12/2026:** criado o projeto Cloudflare Pages `central-de-aplicativos` e publicada a Central na raiz com endereço principal `https://central-de-aplicativos-5c2.pages.dev`. Deployment `78a1bfe7-623a-41b2-9691-165b7e13a639`, status `success`, branch `main`, commit `3b0eb393199c8a1e571b6f00eff5fe04be7f7c01`. O projeto anterior `gestor-de-visitas` foi mantido; Novo-Supertudo permanece fora da Central. A Central lista somente Gestor de Visitas e Cotação conforme cadastro de aplicativos/acessos no Supabase.
 - **30/12/2026:** pedidos de fornecedor e lembretes pessoais em aberto continuam visíveis depois da data prevista, identificados como atrasados no Hoje e na lista de Pedidos. Concluir um item não afeta os demais. Implementado em `web/gestor/index.html` e `web/gestor/logica.mjs`; testes específicos adicionados em `tests/logica.test.mjs` e verificação funcional da lógica executada no ambiente da sessão. Publicado na produção Cloudflare Pages: deployment `5a211c4d-0443-484d-9a7c-7e0b7a071b38`, status `success`, commit `de02b14d1897319a4c472a01393b83f3ffc46a6c`. Falta teste manual no celular com dados reais do usuário.
 - **30/12/2026 (noite):** Central instalável: manifesto na raiz, ícones PNG 192/512, Service Worker de rede (sem cache) em `web/sw.js`. Commit `22d3872` publicado na produção (deployment `591d000b-b423-4a80-acbc-328e112f8c00`, status success).
