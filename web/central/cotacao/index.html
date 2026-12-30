@@ -343,7 +343,7 @@
       const nao = !!o.nao_tem;
       const resumo = nao ? 'Não tem' : o.preco != null ? 'R$ ' + fmtPreco(o.preco) : 'Pendente';
       html += `<details class="item cot-produto ${nao ? 'nao' : ''}" data-p="${p.id}">
-        <summary><span class="nome">${esc(p.nome)}</span><span class="cot-produto-status">${resumo}</span></summary>
+        <summary><span class="nome">${esc(p.nome)}</span><span class="cot-produto-meta">${esc(p.categoria || "")}</span><span class="cot-produto-status">${resumo}</span></summary>
         <div class="cot-produto-campos">
           <label class="check cot-produto-indisponivel"><input type="checkbox" data-f="nao_tem" ${nao ? 'checked' : ''}> Não tem este produto</label>
           <label>Preço (R$)<input data-f="preco" inputmode="decimal" placeholder="0,00" value="${fmtPreco(o.preco)}" ${nao ? 'disabled' : ''}></label>
