@@ -40,7 +40,7 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 
 - Estilos comuns (cores e tema, topo `.topbar`, botões `.btn-primary`, `.btn-danger`, `.pill-btn`, `.link-btn`, `.theme-btn`, `.back-btn`, `.central-btn`, campos, `.card`, `.row`, `.lista`, `.rel-table`, menu inferior `.bottomnav`, botão flutuante `.fab`, folha de ações `.sheet`, impressão) ficam só em `web/assets/gv.css`.
 - Tema claro/escuro: `web/assets/gv.js`, função `gvAlternarTema()`, chave `gv-theme`.
-- Navegação: só o menu inferior em pílula. Sem menu lateral. Sem animação de pulso ao tocar nas abas. Botão `← Central` no topo para voltar à Central. Sair da conta só na Central.
+- Navegação: só o menu inferior em pílula. Sem menu lateral. Sem animação de pulso ao tocar nas abas. **Acesso à Central:** substituir o botão textual `← Central` por um botão compacto com ícone de casa (ou ícone equivalente de início), posicionado próximo ao botão de tema no topo. O botão deve levar à página inicial da Central (`/`) e manter aparência, posição e comportamento consistentes em todos os aplicativos. Não usar texto "Voltar à Central" como botão principal. Sair da conta só na Central.
 - Gestos (deslizar para trocar de aba e para voltar) e atalhos ao segurar uma aba ficaram no Gestor, mas só entram em outro app depois de decisão do usuário.
 - Referências de design: Material Design (Google) e Apple HIG. Os padrões escolhidos para o Gestor foram: menu inferior com 3 a 5 destinos, botão flutuante simples (sem menu de ações com menos de 3 opções), busca fixa no alcance do dedão, título que encolhe ao rolar.
 
@@ -91,7 +91,12 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 5. **Backup:** validar a restauração de ponta a ponta (exportar, apagar em conta de teste, restaurar).
 6. **Ícones PNG 192 e 512** da Central: feitos (`web/assets/icon-192.png`, `icon-512.png`). Falta gerar os do Gestor, se a instalação dele for necessária.
 7. **Decisão do usuário:** o que fazer com o projeto `novo-supertudo` (migrar, apagar ou manter).
-8. Manter `web/sw.js` na raiz: ele é necessário para a instalação. Remover só se a instalação deixar de depender dele.
+8. **Padrão de navegação:** substituir o botão textual `← Central` pelo botão com ícone de casa próximo ao botão de tema, de forma consistente na Central? (somente nos apps internos: Gestor e Cotação; a Central é a página de destino). Pesquisar referências oficiais do Google/Apple antes de alterar o código e validar o ícone, acessibilidade e posicionamento no preview.
+9. Manter `web/sw.js` na raiz: ele é necessário para a instalação. Remover só se a instalação deixar de depender dele.
+
+### Decisões de interface aprovadas
+
+- O usuário prefere substituir o botão textual `← Central` por um botão compacto com ícone de casa/início, próximo ao botão de tema, levando à Central. A mudança deve ser padronizada nos aplicativos internos (Gestor e Cotação). Ainda não implementada.
 
 ### Concluído nesta atualização
 
