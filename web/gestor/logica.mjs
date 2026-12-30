@@ -84,6 +84,17 @@ export function proximosPassos(ctx) {
     itens.push({ prio: 90, titulo: 'Decidir sobre ' + f.nome,
       detalhe: 'Costuma vir hoje e ainda não tem visita marcada. Escolha Comprar, Adiar ou Não precisa na lista abaixo.', act: 'open-forn', id: f.id });
   });
+  (pedidosDia || []).filter(p => p.status !== 'concluido' && p.data_pedido && p.data_pedido < t).forEach(p => {
+    const pessoal = !p.fornecedor_id;
+    const titulo = p.descricao || (pessoal ? 'Lembrete pessoal' : nomeForn(p.fornecedor_id));
+    itens.push({
+      prio: 99,
+      titulo: (pessoal ? 'Lembrete pessoal em atraso: ' : 'Pedido em atraso: ') + titulo,
+      detalhe: (pessoal ? 'Sem fornecedor · ' : nomeForn(p.fornecedor_id) + ' · ') + 'previsto para ' + fmtData(p.data_pedido),
+      act: 'open-pedidos',
+      id: p.id
+    });
+  });
   contatosAbertos.forEach(c => {
     const dias = Math.floor((now - new Date(c.criado_em)) / 864e5);
     if (dias >= 3) itens.push({ prio: 80, titulo: 'Negociação aberta há ' + dias + ' dias: ' + nomeForn(c.fornecedor_id),
@@ -232,6 +243,12 @@ export function fornecedoresPrevistos({ fornecedores, data }) {
 
 
 // Classificação explícita: não inferir fornecedor para lembrete pessoal nem conciliar legado.
+export function pedidosAbertosPersistentes(pedidos = [], dataReferencia) {
+  return pedidos
+    .filter(p => p.status !== 'concluido')
+    .map(p => ({ ...p, atrasado: Boolean(dataReferencia && p.data_pedido && p.data_pedido < dataReferencia) }));
+}
+
 export function classificarPedidoDia(pedido) {
   return pedido?.fornecedor_id ? 'fornecedor' : 'pessoal';
 }
