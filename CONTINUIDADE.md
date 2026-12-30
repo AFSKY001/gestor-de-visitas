@@ -5,6 +5,7 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 ## 1. Antes de prosseguir: leia este arquivo inteiro
 
 - Leia este arquivo inteiro antes de mudar qualquer coisa.
+- **Antes de qualquer edição no código, pesquise referências e boas práticas atualizadas** nas fontes oficiais do Google e da Apple e em outras fontes confiáveis e pertinentes ao assunto. Consulte primeiro a documentação oficial (por exemplo, Material Design/Android e Apple Human Interface Guidelines); complemente com estudos, padrões reconhecidos e referências especializadas quando necessário. Compare as alternativas, considere acessibilidade, usabilidade, desempenho e compatibilidade com o projeto, e registre brevemente as referências e a decisão técnica no planejamento ou na continuidade. Não comece a editar o código antes dessa pesquisa. Se não houver referência aplicável, explique isso em vez de inventar uma.
 - Confirme em qual branch você está. `main` é a produção. Os branches de trabalho são listados na seção 3.
 - Ao terminar cada bloco de trabalho, atualize este arquivo: a seção 3 (pendências e próximo passo) e a seção 4 (concluídos). Remova o que deixou de ser pendente.
 - Não declare nada como testado se não foi testado no navegador. Quem testa no navegador é o usuário, no celular.
@@ -83,8 +84,8 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 
 ### Pendências (em ordem)
 
-1. **Testar em produção** (`https://gestor-de-visitas-bor.pages.dev`), no celular. O usuário já confirmou o menu inferior do Gestor. Conferir também: Central na raiz (login, cartões, Backup, Administração, Tema, Sair); Gestor em `/gestor/` (abre sem pedir login; menu inferior; "← Central"; dados em "Hoje"; tema); cotação (menu inferior igual ao Gestor); administração; backup; página do fornecedor.
-2. **Próximo passo:** testar a instalação da Central no Android (Chrome: menu → "Instalar aplicativo" ou "Adicionar à tela inicial") e conferir a produção (item 1). Se algo quebrar, corrigir em branch e publicar de novo. Um PWA já instalado do Gestor pode ainda apontar para a raiz antiga: desinstalar e instalar de novo.
+1. **Testar em produção pela Central principal** (`https://central-de-aplicativos-5c2.pages.dev`), no celular. Não usar o domínio antigo do projeto Gestor como endereço principal. Conferir: Central na raiz (login, cartões, Backup, Administração, Tema, Sair); Gestor em `/gestor/` (abre sem pedir login; menu inferior; "← Central"; dados em "Hoje"; tema); cotação em `/central/cotacao/` (menu inferior igual ao Gestor); administração; backup; página do fornecedor.
+2. **Próximo passo:** testar a instalação da Central no Android (Chrome: menu → "Instalar aplicativo" ou "Adicionar à tela inicial") usando `https://central-de-aplicativos-5c2.pages.dev` e conferir a produção (item 1). Se algo quebrar, corrigir em branch e publicar de novo. Um PWA já instalado do Gestor pode ainda apontar para a raiz antiga: desinstalar e instalar de novo.
 3. Testar no celular o Gestor após a junção: conta sem acesso (mensagem "Sem acesso liberado"), saída só pela Central.
 4. Validar no celular os recursos do Gestor que ficaram sem teste manual: pedidos do dia (incluir, iniciar, concluir, reabrir e persistência de itens vencidos), pedidos pelo site, painel Hoje, vínculos entre pedidos, visitas e entregas, relatórios e exportações Excel.
 5. Completar o CNPJ dos 24 fornecedores antigos sem CNPJ (manual, pelo botão Editar cadastro). Não preencher números por suposição.
