@@ -74,7 +74,7 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 
 ### Estado atual
 
-- **Branches:** `main` = `22d3872` (produção). Inclui o padrão visual comum e a instalação da Central (manifesto, ícones PNG 192/512, Service Worker de rede na raiz). `padrao-visual` foi integrado à `main`.
+- **Branches:** `main` = produção. `ajuste-botao-inicio` = branch de trabalho desta alteração visual; último commit de código `010f5dd`. `padrao-visual` foi integrado à `main`.
 - **Central de aplicativos:** `/` (raiz). Login único. Lista os apps liberados para o usuário. Botões Backup, Administração (só admin), Tema e Sair.
 - **Gestor de Visitas:** `/gestor/`. Sem login próprio; usa a sessão da Central.
 - **Cotação de preços:** `/central/cotacao/`. Página do fornecedor: `/central/cotacao/fornecedor/`.
@@ -91,7 +91,7 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 5. **Backup:** validar a restauração de ponta a ponta (exportar, apagar em conta de teste, restaurar).
 6. **Ícones PNG 192 e 512** da Central: feitos (`web/assets/icon-192.png`, `icon-512.png`). Falta gerar os do Gestor, se a instalação dele for necessária.
 7. **Decisão do usuário:** o que fazer com o projeto `novo-supertudo` (migrar, apagar ou manter).
-8. **Padrão de navegação:** substituir o botão textual `← Central` pelo botão com ícone de casa próximo ao botão de tema, de forma consistente na Central? (somente nos apps internos: Gestor e Cotação; a Central é a página de destino). Pesquisar referências oficiais do Google/Apple antes de alterar o código e validar o ícone, acessibilidade e posicionamento no preview.
+8. **Padrão de navegação — testar no preview:** validar no celular o novo botão de início nos cabeçalhos do Gestor e da Cotação: ícone de casa próximo ao botão de tema, ambos levam corretamente às ações esperadas, tamanho de toque e leitura acessível. A implementação está na branch `ajuste-botao-inicio`; não foi publicada na produção.
 9. Manter `web/sw.js` na raiz: ele é necessário para a instalação. Remover só se a instalação deixar de depender dele.
 
 ### Decisões de interface aprovadas
@@ -105,6 +105,9 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 - Cadastros: CNPJs preenchidos para os 24 fornecedores antigos que estavam sem essa informação.
 
 ## 4. Concluído recentemente
+
+- **30/12/2026:** implementado na branch `ajuste-botao-inicio` o botão de início com ícone de casa no topo do Gestor e da Cotação, próximo ao botão de tema. O botão substitui o retorno textual/seta e leva à Central (`/`). Estilo compartilhado em `web/assets/gv.css`, com área de toque de 48×48 px, rótulo acessível `aria-label="Ir para a Central"`, título e SVG decorativo. Não publicado na produção; aguarda teste no preview/celular.
+  - Referências consultadas antes da edição: [Android Developers — IconButton](https://developer.android.com/reference/kotlin/androidx/compose/material3/IconButton.composable), [Apple HIG — Icons](https://developer.apple.com/design/human-interface-guidelines/icons), [Apple HIG — Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons). Decisão: metáfora familiar de casa, ícone vetorial simples e consistente, rótulo acessível, alvo de toque de 48 px.
 
 - **30/12/2026:** conforme confirmação do usuário, testados no celular: acesso à Central, login e cartões, troca de tema e saída da conta, instalação da Central no Android e abertura do Gestor e da Cotação pelos cartões da Central. Também foram definidas as senhas das 13 empresas importadas na Cotação e preenchidos os CNPJs dos 24 fornecedores antigos pendentes. Permanecem pendentes os testes de Backup, Administração, página do fornecedor, permissões/saída pela Central e demais fluxos do Gestor listados na seção 3.
 - **30/12/2026:** criado o projeto Cloudflare Pages `central-de-aplicativos` e publicada a Central na raiz com endereço principal `https://central-de-aplicativos-5c2.pages.dev`. Deployment `78a1bfe7-623a-41b2-9691-165b7e13a639`, status `success`, branch `main`, commit `3b0eb393199c8a1e571b6f00eff5fe04be7f7c01`. O projeto anterior `gestor-de-visitas` foi mantido; Novo-Supertudo permanece fora da Central. A Central lista somente Gestor de Visitas e Cotação conforme cadastro de aplicativos/acessos no Supabase.
