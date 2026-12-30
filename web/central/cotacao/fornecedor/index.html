@@ -33,7 +33,7 @@
 <div class="topbar">
   <div class="topbar-left"><div>
     <h1 id="titulo">Cotação de preços</h1>
-    <div class="sub" id="subtitulo">Entre com o código e a senha da sua empresa</div>
+    <div class="sub" id="subtitulo">Entre com o código e a senha de acesso do fornecedor</div>
   </div></div>
 </div>
 
@@ -41,7 +41,7 @@
   <!-- LOGIN -->
   <section id="telaLogin">
     <div class="card">
-      <label>Código da empresa<input id="codigo" autocomplete="username" autocapitalize="characters"></label>
+      <label>Código do fornecedor<input id="codigo" autocomplete="username" autocapitalize="characters"></label>
       <label style="margin-top:10px">Senha<input id="senha" type="password" autocomplete="current-password"></label>
       <div style="margin-top:14px"><button class="btn-primary" id="btnEntrar">Entrar</button></div>
       <p class="msg" id="msgLogin"></p>
@@ -50,7 +50,7 @@
 
   <!-- LISTA DE COTAÇÕES -->
   <section id="telaLista" hidden>
-    <h2>Cotações para a sua empresa</h2>
+    <h2>Cotações disponíveis para você</h2>
     <div id="lista"></div>
     <p class="msg" id="msgLista"></p>
     <button id="btnSair" style="margin-top:10px">Sair</button>
