@@ -13,6 +13,12 @@
   .cotacao small { display: block; color: var(--muted); font-weight: 400; }
   .item { padding: 14px 0; border-bottom: 1px solid var(--border); }
   .item:last-child { border-bottom: 0; }
+  .item summary { list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:2px 0 10px; }
+  .item summary::-webkit-details-marker { display:none; }
+  .item summary::after { content:'＋'; color:var(--muted); font-weight:400; }
+  .item[open] summary::after { content:'−'; }
+  .item .resumo { color:var(--muted); font-size:.8rem; font-weight:400; text-align:right; }
+  .grupo-categoria { margin:18px 0 8px; font-size:1rem; }
   .item .nome { font-weight: 600; margin-bottom: 8px; }
   .item.nao { opacity: .5; }
   .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -125,22 +131,22 @@
     $('telaLista').hidden = true; $('telaCotacao').hidden = false; $('barraSalvar').hidden = false;
     $('nomeCotacao').textContent = c.nome;
     let html = '', ultimaCat = null;
-    c.produtos.forEach(p => {
-      if (p.categoria !== ultimaCat) { html += p.categoria ? `<h2>${esc(p.categoria)}</h2>` : ''; ultimaCat = p.categoria; }
+    c.produtos.forEach((p, i) => {
+      if (p.categoria !== ultimaCat) { html += p.categoria ? `<h2 class="grupo-categoria">${esc(p.categoria)}</h2>` : ''; ultimaCat = p.categoria; }
       const o = p.oferta || {}, nao = !!o.nao_tem, dis = nao ? ' disabled' : '';
-      html += `<div class="item ${nao ? 'nao' : ''}" data-p="${p.id}">
-        <div class="nome">${esc(p.nome)}${p.codigo ? ` <span class="muted">${esc(p.codigo)}</span>` : ''}</div>
-        <div class="grade">
-          <label class="full">Marca<input data-f="marca" value="${esc(o.marca || '')}"${dis}></label>
-          <label>Preço (R$)<input data-f="preco" inputmode="decimal" placeholder="0,00" value="${fmtPreco(o.preco)}"${dis}></label>
-          <label>Quantidade<input data-f="quantidade" value="${esc(o.quantidade || '')}"${dis}></label>
-          <label>Embalagem<input data-f="embalagem" value="${esc(o.embalagem || '')}"${dis}></label>
-          <label class="full">Observação<input data-f="obs" value="${esc(o.obs || '')}"${dis}></label>
-          <label class="check"><input type="checkbox" data-f="venc" ${o.venc ? 'checked' : ''}${dis}> Validade próxima</label>
-          <label>Data de validade<input type="date" data-f="vdata" value="${esc(o.vdata || '')}"${dis}></label>
-          <label class="check full"><input type="checkbox" data-f="nao_tem" ${nao ? 'checked' : ''}> Não tenho este produto</label>
-        </div>
-      </div>`;
+      const resumo = nao ? 'Não tenho' : o.preco != null ? 'R$ ' + fmtPreco(o.preco) : 'Toque para preencher';
+      html += '<details class="item ' + (nao ? 'nao' : '') + '" data-p="' + p.id + '" ' + (i === 0 ? 'open' : '') + '>' +
+        '<summary class="nome">' + esc(p.nome) + (p.codigo ? ' <span class="muted">' + esc(p.codigo) + '</span>' : '') + '<span class="resumo">' + resumo + '</span></summary>' +
+        '<div class="grade">' +
+          '<label class="full">Marca<input data-f="marca" value="' + esc(o.marca || '') + '"' + dis + '></label>' +
+          '<label>Preço (R$)<input data-f="preco" inputmode="decimal" placeholder="0,00" value="' + fmtPreco(o.preco) + '"' + dis + '></label>' +
+          '<label>Quantidade<input data-f="quantidade" value="' + esc(o.quantidade || '') + '"' + dis + '></label>' +
+          '<label>Embalagem<input data-f="embalagem" value="' + esc(o.embalagem || '') + '"' + dis + '></label>' +
+          '<label class="full">Observação<input data-f="obs" value="' + esc(o.obs || '') + '"' + dis + '></label>' +
+          '<label class="check"><input type="checkbox" data-f="venc" ' + (o.venc ? 'checked' : '') + dis + '> Validade próxima</label>' +
+          '<label>Data de validade<input type="date" data-f="vdata" value="' + esc(o.vdata || '') + '"' + dis + '></label>' +
+          '<label class="check full"><input type="checkbox" data-f="nao_tem" ' + (nao ? 'checked' : '') + '> Não tenho este produto</label>' +
+        '</div></details>';
     });
     $('itens').innerHTML = html || '<p class="muted">Esta cotação não tem produtos.</p>';
     msg('msgSalvar', '');
@@ -153,7 +159,7 @@
       const p = el.querySelector('[data-f="preco"]');
       return p && !isNaN(lerPreco(p.value)) && lerPreco(p.value) !== null;
     }).length;
-    $('contagem').textContent = `${n} de ${ATUAL.produtos.length} produtos com preço`;
+    $('contagem').textContent = `${n} de ${ATUAL.produtos.length} produtos preenchidos`;
   }
 
   // ao marcar "Não tenho", bloqueia os campos do produto
