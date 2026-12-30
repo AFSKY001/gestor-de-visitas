@@ -491,6 +491,16 @@
     await carregarCotacao();
   };
 
+  // Mantém apenas um produto expandido por vez; trocar de produto recolhe o anterior.
+  $('painelPreco').addEventListener('click', e => {
+    const summary = e.target.closest('summary');
+    if (!summary) return;
+    const item = summary.parentElement;
+    if (!item.matches('.cot-produto') || item.open) return;
+    $('painelPreco').querySelectorAll('.cot-produto[open]').forEach(aberto => {
+      if (aberto !== item) aberto.open = false;
+    });
+  });
   $('painelPreco').addEventListener('input', e => {
     const item = e.target.closest('.cot-produto');
     if (!item) return;
