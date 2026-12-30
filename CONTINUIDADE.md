@@ -74,7 +74,7 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 
 ### Estado atual
 
-- **Branches:** `main` = produção. `ajuste-botao-inicio` = branch de trabalho desta alteração visual; último commit de código `010f5dd`. `padrao-visual` foi integrado à `main`.
+- **Branches:** `main` = produção. A branch `ajuste-botao-inicio` foi integrada à `main` pelo PR #7. `padrao-visual` também está integrado.
 - **Central de aplicativos:** `/` (raiz). Login único. Lista os apps liberados para o usuário. Botões Backup, Administração (só admin), Tema e Sair.
 - **Gestor de Visitas:** `/gestor/`. Sem login próprio; usa a sessão da Central.
 - **Cotação de preços:** `/central/cotacao/`. Página do fornecedor: `/central/cotacao/fornecedor/`.
@@ -106,7 +106,7 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 
 ## 4. Concluído recentemente
 
-- **30/12/2026:** implementado na branch `ajuste-botao-inicio` o botão de início com ícone de casa no topo do Gestor e da Cotação, próximo ao botão de tema. Substitui o retorno textual/seta e leva à Central (`/`). Estilo compartilhado em `web/assets/gv.css`, área de toque de 48×48 px, rótulo acessível `aria-label="Ir para a Central"`, título e SVG decorativo. Preview publicado e testado pelo usuário no celular; aprovado visualmente nos dois aplicativos. Integração e publicação em produção em andamento.
+- **30/12/2026:** implementado o botão de início com ícone de casa no topo do Gestor e da Cotação, próximo ao botão de tema. Substitui o retorno textual/seta e leva à Central (`/`). Estilo compartilhado em `web/assets/gv.css`, área de toque de 48×48 px, rótulo acessível `aria-label="Ir para a Central"`, título e SVG decorativo. Preview publicado e testado pelo usuário no celular; aprovado visualmente nos dois aplicativos. Integrado à `main` pelo PR [#7](https://github.com/AFSKY001/gestor-de-visitas/pull/7), commit `5d7ac0561d7213319af7d2f044d356841c6592ee`. Publicado na produção Cloudflare Pages: deployment `e19e6af8-fb26-460a-b13f-c6a2f2ebfd8a`, status `success`, commit `5d7ac0561d7213319af7d2f044d356841c6592ee`, endereço principal `https://central-de-aplicativos-5c2.pages.dev`.
   - Referências consultadas antes da edição: [Android Developers — IconButton](https://developer.android.com/reference/kotlin/androidx/compose/material3/IconButton.composable), [Apple HIG — Icons](https://developer.apple.com/design/human-interface-guidelines/icons), [Apple HIG — Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons). Decisão: metáfora familiar de casa, ícone vetorial simples e consistente, rótulo acessível, alvo de toque de 48 px.
 
 - **30/12/2026:** conforme confirmação do usuário, testados no celular: acesso à Central, login e cartões, troca de tema e saída da conta, instalação da Central no Android e abertura do Gestor e da Cotação pelos cartões da Central. Também foram definidas as senhas das 13 empresas importadas na Cotação e preenchidos os CNPJs dos 24 fornecedores antigos pendentes. Permanecem pendentes os testes de Backup, Administração, página do fornecedor, permissões/saída pela Central e demais fluxos do Gestor listados na seção 3.
