@@ -31,7 +31,7 @@
   .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .topbar h1 { font-size: 1.6rem; font-weight: 700; margin: 0; transition: font-size .2s ease; }
   .topbar.compact h1 { font-size: 1.05rem; font-weight: 600; }
-  .back-btn, .menu-btn { border: none; background: none; color: var(--text); font-size: 1.1rem; cursor: pointer; padding: 2px 4px; }
+  .back-btn { border: none; background: none; color: var(--text); font-size: 1.1rem; cursor: pointer; padding: 2px 4px; }
   .pulse { animation: pulse .3s ease; }
   @keyframes pulse { 50% { transform: scale(1.3); } }
   .status-bar { display: none; padding: 8px 18px; font-size: .82rem; color: var(--muted); background: var(--surface); border-bottom: 1px solid var(--border); gap: 8px; justify-content: space-between; align-items: center; }
@@ -46,8 +46,6 @@
   @media (min-width: 840px) {
     main { max-width: 960px; padding: 24px 28px 130px; }
     .operation-tabs { max-width: 960px; padding: 14px 28px 0; }
-    #app.menu-open { transform: translateX(240px); }
-    .scrim { display: none !important; }
   }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
   .section-title { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 18px 4px 8px; }
@@ -61,6 +59,7 @@
   .btn-secondary { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid var(--border); background: none; color: var(--muted); font-size: .9rem; cursor: pointer; }
   .link-btn { background: none; border: none; color: var(--accent); font-size: .8rem; cursor: pointer; padding: 6px 0; }
   .pill-btn { border: 1px solid var(--border); background: none; color: var(--muted); border-radius: 8px; padding: 7px 10px; font-size: .75rem; cursor: pointer; white-space: nowrap; }
+  .central-btn { border: 1px solid var(--border); background: none; color: var(--text); border-radius: 8px; padding: 6px 10px; font-size: .75rem; text-decoration: none; }
   .theme-btn { border: 1px solid var(--border); background: none; color: var(--muted); border-radius: 8px; padding: 6px 10px; font-size: .75rem; cursor: pointer; }
   .forn-item, .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
   .forn-item { cursor: pointer; }
@@ -96,13 +95,6 @@
     border: 1px solid var(--border); border-radius: 999px; box-shadow: 0 6px 20px rgba(0,0,0,.14); }
   .bottomnav button { flex: 1; min-width: 0; border: none; background: none; padding: 9px 4px; border-radius: 999px; color: var(--muted); font-size: .66rem; cursor: pointer; }
   .bottomnav button.active { background: var(--border); color: var(--text); font-weight: 600; }
-  .sidemenu { position: fixed; top: 0; bottom: 0; left: 0; width: 240px; z-index: 12; display: flex; flex-direction: column; gap: 4px;
-    padding: 84px 14px 20px; background: var(--surface); border-right: 1px solid var(--border); transform: translateX(-100%); transition: transform .25s ease; }
-  .sidemenu.open { transform: translateX(0); }
-  .sidemenu button { flex: none; text-align: left; border: none; background: none; color: var(--muted); padding: 12px; border-radius: 12px; font-size: .95rem; cursor: pointer; }
-  .sidemenu button.active { background: var(--border); color: var(--text); font-weight: 600; }
-  .scrim { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,.35); display: none; }
-  .scrim.open { display: block; }
   .search-dock { position: fixed; left: 14px; right: 84px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 8; }
   .fab { position: fixed; right: 18px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 9; width: 52px; height: 52px; border-radius: 999px; background: #282828; color: #F4F1EA; border: none; font-size: 1.4rem; cursor: pointer; }
   .sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; display: none; }
@@ -117,7 +109,7 @@
   @media print {
     :root { --bg: #fff; --surface: #fff; --text: #000; --muted: #555; --border: #ccc; --accent: #8a7358; }
     body { background: #fff; }
-    .theme-btn, .menu-btn, .bottomnav, .fab, .search-dock, .sidemenu, .scrim, .status-bar, .operation-tabs, .no-print, .sheet, .sheet-backdrop { display: none !important; }
+    .theme-btn, .central-btn, .bottomnav, .fab, .search-dock, .status-bar, .operation-tabs, .no-print, .sheet, .sheet-backdrop { display: none !important; }
     main { max-width: none; padding: 0; overflow: visible; }
     .card { break-inside: avoid; }
   }
@@ -125,13 +117,6 @@
 </head>
 <body>
 <div id="app"></div>
-<nav class="sidemenu" id="sidemenu" aria-label="Menu">
-  <button data-nav="inicio">Hoje</button>
-  <button data-nav="fornecedores">Fornecedores</button>
-  <button data-nav="operacao">Operação</button>
-  <button data-nav="relatorios">Relatórios</button>
-</nav>
-<div class="scrim" id="scrim" data-act="menu-close"></div>
 <div class="sheet-backdrop" id="sheet2-backdrop" data-act="sheet-close"></div>
 <div class="sheet" id="sheet2" role="dialog" aria-modal="true">
   <div class="sheet-handle"></div>
@@ -348,7 +333,7 @@
     app.innerHTML = `
       <div class="topbar" id="topbar">
         <div class="topbar-left">
-          <button class="menu-btn" data-act="menu" aria-label="Abrir menu">☰</button>
+          <a class="central-btn" href="/" aria-label="Voltar para a Central">← Central</a>
           <button class="back-btn" data-act="back" style="display:none" aria-label="Voltar">←</button>
           <h1 id="page-title">Hoje</h1>
         </div>
@@ -471,7 +456,7 @@
       <div class="section-title">Precisa de atenção</div>
       <div class="card">${proximos || '<div class="empty">Nenhum item exige atenção agora.</div>'}</div>
       <p class="muted" style="margin:8px 4px">As previsões por frequência são estimativas; visitas agendadas são compromissos registrados. Abra Agenda, Pedidos ou Pendências em Operação para consultar as listas completas.</p>
-      <div style="margin-top:18px;text-align:center"><button class="link-btn" data-act="sair">Sair da conta</button></div>`;
+`;
   }
 
   // ---------- Fornecedores ----------
@@ -1405,13 +1390,7 @@
     await refresh();
   }
 
-  function alternarMenu(abrir = !$('app').classList.contains('menu-open')) {
-    $('app').classList.toggle('menu-open', abrir);
-    $('sidemenu').classList.toggle('open', abrir);
-    $('scrim').classList.toggle('open', abrir);
-  }
   function voltarGesto() {
-    if ($('app').classList.contains('menu-open')) return alternarMenu(false);
     if (current === 'fornecedores' && openFornecedorId) { openFornecedorId = null; refresh(); }
   }
   function trocarAba(dir) {
@@ -1448,13 +1427,12 @@
   // ---------- eventos (delegação única) ----------
   document.addEventListener('click', async e => {
     if (pressouLongo) { pressouLongo = false; return; }
-    const alvo = e.target.closest('[data-nav], [data-act="fab"], [data-act="theme"], [data-act="menu"], .back-btn');
+    const alvo = e.target.closest('[data-nav], [data-act="fab"], [data-act="theme"], .back-btn');
     if (alvo) { alvo.classList.remove('pulse'); void alvo.offsetWidth; alvo.classList.add('pulse'); }
-    if ($('app').classList.contains('menu-open') && !e.target.closest('#sidemenu, [data-act="menu"]')) { alternarMenu(false); return; }
     const tab = e.target.closest('[data-operacao]');
     if (tab) { operacaoView = tab.dataset.operacao; return refresh(); }
     const nav = e.target.closest('[data-nav]');
-    if (nav) { alternarMenu(false); current = nav.dataset.nav; openFornecedorId = null; search = ''; return refresh(); }
+    if (nav) { current = nav.dataset.nav; openFornecedorId = null; search = ''; return refresh(); }
     const el = e.target.closest('[data-act]');
     if (!el) return;
     const a = el.dataset.act, id = el.dataset.id, fid = el.dataset.fid;
@@ -1468,10 +1446,7 @@
       case 'back': openFornecedorId = null; return refresh();
       case 'profile-activities': { const menu = $('profile-activities'); if (menu) menu.hidden = !menu.hidden; return; }
       case 'retry': return refresh();
-      case 'sair': return sb.auth.signOut();
       case 'fab': return fabAction();
-      case 'menu': return alternarMenu();
-      case 'menu-close': return alternarMenu(false);
       case 'atalho': closeSheet2(true); return executarAtalho(el.dataset.key);
       case 'sheet-close': return closeSheet2(false);
       case 'open-forn': profile = emptyProfile(); openFornecedorId = id; current = 'fornecedores'; return refresh();
@@ -1541,7 +1516,7 @@
     gestoX = null;
     if (Math.abs(dy) > Math.abs(dx)) return;
     if (origem < 24) { if (dx > 80) voltarGesto(); return; }
-    if (Math.abs(dx) > 60 && !e.target.closest('input, textarea, select, .bottomnav, .sidemenu')) trocarAba(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > 60 && !e.target.closest('input, textarea, select, .bottomnav')) trocarAba(dx < 0 ? 1 : -1);
   }, { passive: true });
 
   // ---------- atalhos ao segurar uma aba (500 ms) ----------
