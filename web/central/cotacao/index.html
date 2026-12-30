@@ -73,7 +73,7 @@
 
       <div id="cotDetalhe" hidden>
         <div class="cotacao-cabecalho">
-          <button class="link-btn" id="btnVoltarCotacoes" type="button">← Todas as cotações</button>
+          <div class="linha"><button class="link-btn" id="btnVoltarCotacoes" type="button">← Todas as cotações</button><button class="btn-danger" id="btnExcluirCot" type="button">Excluir cotação</button></div>
           <div>
             <h2 id="tituloCotacaoAtual"></h2>
             <p class="muted" id="resumoCotacaoAtual"></p>
@@ -392,9 +392,11 @@
     $('painelNova').hidden = true;
   });
   $('btnVoltarCotacoes').onclick = () => {
+    S.cur = null;
     $('cotDetalhe').hidden = true;
     $('listaCotacoes').hidden = false;
     $('btnExcluirCot').hidden = true;
+    $('fab').hidden = false;
   };
 
   /* ---------- cotação: eventos ---------- */
@@ -595,7 +597,8 @@
     $('aba-cot').hidden = a !== 'cot'; $('aba-mod').hidden = a !== 'mod'; $('aba-emp').hidden = a !== 'emp';
     $('page-title').textContent = TITULOS[a];
     $('fab').hidden = a === 'emp' || (a === 'cot' && !!S.cur);
-    $('fab').setAttribute('aria-label', a === 'mod' ? 'Novo modelo' : 'Nova cotação');\n    if (a === 'cot' && S.cur) { $('listaCotacoes').hidden = true; $('cotDetalhe').hidden = false; }
+    $('fab').setAttribute('aria-label', a === 'mod' ? 'Novo modelo' : 'Nova cotação');
+    if (a === 'cot' && S.cur) { $('listaCotacoes').hidden = true; $('cotDetalhe').hidden = false; }
   }
   document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => mostrarAba(b.dataset.nav));
 
