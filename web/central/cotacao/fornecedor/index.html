@@ -175,6 +175,17 @@
     $('contagem').setAttribute('aria-live', 'polite');
   }
 
+  // Mantém apenas um produto expandido por vez, sem interferir nos detalhes internos.
+  $('itens').addEventListener('click', e => {
+    const summary = e.target.closest('summary');
+    if (!summary) return;
+    const item = summary.parentElement;
+    if (!item.matches('.item') || item.tagName !== 'DETAILS' || item.open) return;
+    $('itens').querySelectorAll('details.item[open]').forEach(aberto => {
+      if (aberto !== item) aberto.open = false;
+    });
+  });
+
   // ao marcar "Não tenho", bloqueia os campos do produto
   $('itens').addEventListener('change', e => {
     const t = e.target;
