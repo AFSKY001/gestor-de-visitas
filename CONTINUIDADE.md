@@ -578,3 +578,14 @@ Lições desta sessão:
 - Banco `apps` atualizado: `gestor-visitas` → `/gestor/`; `cotacao` → `/central/cotacao/`.
 - Banco: há dois projetos Supabase. O `gestor-de-visitas` (xfkyxssykcbduwdcceuj) é o único em uso. O `novo-supertudo` (hdrdtmpivgiodsxkqhxq) está inativo e não foi mexido.
 - Pendente: teste no navegador (login na raiz, Gestor pelo card sem novo login, conta sem acesso, cotação, admin, backup). Se a tela antiga aparecer, limpar os dados do site (Service Worker antigo registrado na raiz).
+
+## Padrão visual dos apps (regra) — 30/12/2026 (branch `padrao-visual`)
+
+Regra: todo app novo, e toda alteração visual em qualquer app, segue este padrão.
+- Estilos comuns ficam só em `web/assets/gv.css`: cores e tema, topo (`.topbar`), botões (`.btn-primary`, `.btn-danger`, `.pill-btn`, `.link-btn`, `.theme-btn`, `.back-btn`, `.central-btn`), campos, `.card`, `.row`, `.lista`, `.rel-table`, menu inferior em pílula (`.bottomnav`), botão flutuante (`.fab`), folha de ações (`.sheet`), impressão.
+- Tema claro/escuro: `web/assets/gv.js` (`gvAlternarTema()`), carregado no `<head>` antes do CSS. Chave: `gv-theme`.
+- Cada app guarda no próprio arquivo só o específico da tela. Não sobrepor CSS nem deixar regra sem uso: se não é usada, apaga.
+- Menu: só o inferior em pílula. Sem menu lateral. Botão "← Central" no topo para voltar à Central (Gestor e cotação). Sair da conta só na Central.
+- Mudou um visual em `gv.css`, muda em todos os apps.
+
+Pendências: testar no preview `central-preview-dgz.pages.dev` (raiz, /gestor/, /central/cotacao/, /central/admin.html, /central/backup.html, página do fornecedor); depois juntar `padrao-visual` no `main` e publicar a produção.
