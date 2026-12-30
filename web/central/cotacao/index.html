@@ -272,7 +272,10 @@
     if (!S.cur) { $('cotDetalhe').hidden = true; return; }
     $('cotDetalhe').hidden = false;
     const cot = S.cotacoes.find(x => x.id === S.cur);
-    $('cotNome').value = cot.nome; $('cotData').value = cot.data;\n    $('tituloCotacaoAtual').textContent = cot.nome;\n    const resumo = S.resumosCotacoes[S.cur] || { produtos: 0, respostas: 0 };\n    $('resumoCotacaoAtual').textContent = dataBr(cot.data) + ' · ' + resumo.produtos + ' produto(s) · ' + resumo.respostas + ' resposta(s)';
+    $('cotNome').value = cot.nome; $('cotData').value = cot.data;
+    $('tituloCotacaoAtual').textContent = cot.nome;
+    const resumo = S.resumosCotacoes[S.cur] || { produtos: 0, respostas: 0 };
+    $('resumoCotacaoAtual').textContent = dataBr(cot.data) + ' · ' + resumo.produtos + ' produto(s) · ' + resumo.respostas + ' resposta(s)';
 
     const [ce, pr] = await Promise.all([
       sb.from('cot_cotacao_empresas').select('empresa_id').eq('cotacao_id', S.cur),
