@@ -6,11 +6,6 @@
 <title>Administração — Central</title>
 <script src="/assets/gv.js"></script>
 <link rel="stylesheet" href="/assets/gv.css">
-<style>
-  /* só o que é específico desta tela; o padrão visual está em /assets/gv.css */
-  .topbar-acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
-  .situacao { font-size: .75rem; color: var(--accent); }
-</style>
 </head>
 <body>
 <div class="topbar">
@@ -69,7 +64,7 @@
     document.getElementById('conteudo').hidden = false;
     document.getElementById('tbApps').innerHTML = apps.data.map(a =>
       '<tr><td>' + escapar(a.nome) + '</td><td>' + escapar(a.id) + '</td><td class="situacao">' +
-      escapar(a.situacao.replace(/_/g, ' ')) + '</td></tr>').join('') || '<tr><td colspan="3" class="empty">Nenhum app.</td></tr>';
+      escapar(String(a.situacao || '').replace(/_/g, ' ')) + '</td></tr>').join('') || '<tr><td colspan="3" class="empty">Nenhum app.</td></tr>';
 
     document.getElementById('cabPessoas').innerHTML = '<tr><th>Pessoa</th>' +
       apps.data.map(a => '<th class="centro">' + escapar(a.nome) + '</th>').join('') + '</tr>';

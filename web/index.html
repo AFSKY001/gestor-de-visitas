@@ -15,7 +15,6 @@
 <link rel="stylesheet" href="/assets/gv.css">
 <style>
   /* só o que é específico da Central; o padrão visual está em /assets/gv.css */
-  .topbar-acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
   .login { max-width: 360px; margin: 48px auto; }
   .login h2 { font-size: 1.3rem; margin: 0 0 16px; font-weight: 600; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
@@ -125,7 +124,7 @@
         '<h3>' + escapar(app.nome) + '</h3>' +
         '<p>' + escapar(app.descricao || '') + '</p>' +
         (liberados.has(app.id) && app.situacao !== 'disponivel'
-          ? '<div class="situacao">' + escapar(app.situacao.replace(/_/g, ' ')) + '</div>' : '');
+          ? '<div class="situacao">' + escapar(String(app.situacao || '').replace(/_/g, ' ')) + '</div>' : '');
       grade.appendChild(el);
     }
   }

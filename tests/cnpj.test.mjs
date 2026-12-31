@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validarCnpj } from '../web/logica.mjs';
+import { validarCnpj } from '../web/gestor/logica.mjs';
 
 test('rejeita CNPJ com todos os dígitos iguais, inclusive zeros', () => {
   for (const d of '0123456789') {

@@ -44,7 +44,8 @@ button:disabled { opacity: .6; cursor: default; }
 .btn-danger { color: var(--warn); }
 .btn-secondary { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid var(--border); background: none; color: var(--muted); font-size: .9rem; }
 .pill-btn { border: 1px solid var(--border); background: none; color: var(--muted); border-radius: 8px; padding: 7px 10px; font-size: .75rem; white-space: nowrap; }
-.link-btn { background: none; border: none; color: var(--accent); font-size: .8rem; padding: 6px 0; }
+.topbar-acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.situacao { font-size: .75rem; color: var(--accent); }
 .back-btn { border: none; background: none; color: var(--text); font-size: 1.1rem; padding: 2px 4px; }
 .central-btn { border: 1px solid var(--border); background: none; color: var(--text); border-radius: 8px; padding: 6px 10px; font-size: .75rem; text-decoration: none; }
 .topbar-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }

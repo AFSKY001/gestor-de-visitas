@@ -21,6 +21,10 @@
   .fixo .inner { max-width: 600px; margin: 0 auto; display: flex; gap: 10px; }
   .topbar .sub { color: var(--muted); font-size: .85rem; margin-top: 2px; }
   .topbar h1 { font-size: 1.2rem; }
+  .gap-10 { margin-top: 10px; }
+  .gap-14 { margin-top: 14px; }
+  .mb-6 { margin-bottom: 6px; }
+  .msg-wrap { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 </style>
 </head>
 <body>
@@ -36,8 +40,8 @@
   <section id="telaLogin">
     <div class="card">
       <label>Código da empresa<input id="codigo" autocomplete="username" autocapitalize="characters"></label>
-      <label style="margin-top:10px">Senha<input id="senha" type="password" autocomplete="current-password"></label>
-      <div style="margin-top:14px"><button class="btn-primary" id="btnEntrar">Entrar</button></div>
+      <label class="gap-10">Senha<input id="senha" type="password" autocomplete="current-password"></label>
+      <div class="gap-14"><button class="btn-primary" id="btnEntrar">Entrar</button></div>
       <p class="msg" id="msgLogin"></p>
     </div>
   </section>
@@ -47,12 +51,12 @@
     <h2>Cotações para a sua empresa</h2>
     <div id="lista"></div>
     <p class="msg" id="msgLista"></p>
-    <button id="btnSair" style="margin-top:10px">Sair</button>
+    <button id="btnSair" class="gap-10">Sair</button>
   </section>
 
   <!-- PREENCHIMENTO -->
   <section id="telaCotacao" hidden>
-    <button id="btnVoltar" style="margin-bottom:6px">← Outras cotações</button>
+    <button id="btnVoltar" class="mb-6">← Outras cotações</button>
     <h2 id="nomeCotacao"></h2>
     <p class="muted">Preencha o preço e a marca do que você tem. O que não tiver, marque “Não tem”.</p>
     <div class="card" id="itens"></div>
@@ -65,7 +69,7 @@
     <button class="btn-primary" id="btnSalvar">Salvar preços</button>
   </div>
 </div>
-<div style="max-width:600px;margin:0 auto;padding:0 16px"><p class="msg" id="msgSalvar"></p></div>
+<div class="msg-wrap"><p class="msg" id="msgSalvar"></p></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0/dist/umd/supabase.min.js"></script>
 <script>

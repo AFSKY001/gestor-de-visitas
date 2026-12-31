@@ -17,6 +17,8 @@
   .tabela-wrap { overflow-x: auto; }
   .rel-table th:first-child, .rel-table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 120px; }
   .rel-table td.melhor { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); font-weight: 600; }
+  .col-full { grid-column: 1 / -1; }
+  .mt-0 { margin-top: 0; }
 </style>
 </head>
 <body>
@@ -119,7 +121,7 @@
     <!-- EMPRESAS -->
     <section id="aba-emp" hidden>
       <div class="card">
-        <div class="section-title" style="margin-top:0">Cadastrar empresa</div>
+        <div class="section-title mt-0">Cadastrar empresa</div>
         <div class="linha">
           <input id="empNome" placeholder="Nome da empresa / fornecedor">
           <input id="empCodigo" placeholder="Código de acesso">
@@ -252,7 +254,7 @@
         <input data-f="preco" inputmode="decimal" placeholder="R$ 0,00" value="${fmtPreco(o.preco)}" ${nao ? 'disabled' : ''}>
         <input data-f="quantidade" placeholder="Qtd" value="${esc(o.quantidade || '')}" ${nao ? 'disabled' : ''}>
         <input data-f="embalagem" placeholder="Emb." value="${esc(o.embalagem || '')}" ${nao ? 'disabled' : ''}>
-        <input data-f="obs" placeholder="Observação" value="${esc(o.obs || '')}" style="grid-column:1/-1" ${nao ? 'disabled' : ''}>
+        <input data-f="obs" placeholder="Observação" value="${esc(o.obs || '')}" class="col-full" ${nao ? 'disabled' : ''}>
       </div>`;
     }).join('');
   }

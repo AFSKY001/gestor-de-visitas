@@ -1,11 +1,11 @@
 import { test } from 'node:test';
-import * as logica from '../web/logica.mjs';
+import * as logica from '../web/gestor/logica.mjs';
 import assert from 'node:assert/strict';
 import {
   classificaEntrega, padroesVisitas, padroesEntregas,
   sugeridosHoje, atrasados, mudancas, proximosPassos, calcular,
   proximaOcorrencia, fornecedoresPrevistos, classificarPedidoDia, separarPedidosDia
-} from '../web/logica.mjs';
+} from '../web/gestor/logica.mjs';
 
 const visita = (id, chegada) => ({ fornecedor_id: id, chegada });
 const fornecedor = (id, nome = id) => ({ id, nome, ativo: true });
