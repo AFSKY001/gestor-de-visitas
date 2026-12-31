@@ -89,7 +89,7 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 - **Cotação de preços:** `/central/cotacao/`. Página do fornecedor: `/central/cotacao/fornecedor/`.
 - **Administração de acessos:** `/central/admin.html`. **Backup e restauração:** `/central/backup.html`.
 - **Banco:** projeto Supabase `Alisson App` (antes `gestor-de-visitas`; o id `xfkyxssykcbduwdcceuj` não mudou). Tabelas: tabelas do Gestor (`fornecedores`, `interacoes`, `condicoes_comerciais`, `ocorrencias`, `entregas`, `pendencias`, `decisoes_agenda`, `pedidos_dia`, `pedidos_site`), da Central (`apps`, `perfis`, `acessos_apps`) e da cotação (prefixo `cot_`). Todas com RLS.
-- **Projeto `novo-supertudo`** (id `hdrdtmpivgiodsxkqhxq`): inativo e separado. Não foi migrado.
+- **Projeto `novo-supertudo`** (id `hdrdtmpivgiodsxkqhxq`): exclusão pendente. Ver pendência 7.
 
 ### Pendências (em ordem)
 
@@ -99,7 +99,7 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 4. **Cotação:** decidir se a página de login do fornecedor terá limite de tentativas (código curto pode ser adivinhado).
 5. **Backup:** validar a restauração de ponta a ponta (exportar, apagar em conta de teste, restaurar).
 6. **Ícones PNG 192 e 512** da Central: feitos (`web/assets/icon-192.png`, `icon-512.png`). Falta gerar os do Gestor, se a instalação dele for necessária.
-7. **Decisão do usuário:** o que fazer com o projeto `novo-supertudo` (migrar, apagar ou manter).
+7. **Exclusão do Novo Super Tudo (confirmada pelo usuário, parcialmente concluída):** projeto Cloudflare Pages `novo-supertudo` apagado. Falta apagar manualmente: (a) banco Supabase `novo-supertudo` (id `hdrdtmpivgiodsxkqhxq`), que as ferramentas disponíveis não conseguem excluir; (b) repositório GitHub `AFSKY001/Novo-Supertudo`, que a integração recusou com erro 403.
 8. **Botão de início — concluído em produção:** implementado no Gestor e na Cotação, testado e aprovado pelo usuário no preview/celular, integrado à `main` pelo PR #7 e publicado com sucesso na Central principal (deployment `e19e6af8-fb26-460a-b13f-c6a2f2ebfd8a`).
 9. **Cabeçalho compacto ao rolar — concluído em produção:** correção aprovada pelo usuário no preview/celular, integrada à `main` pelo PR #8 e publicada com sucesso na Central principal. Deployment registrado na seção 4.
 10. Manter `web/sw.js` na raiz: ele é necessário para a instalação.
@@ -117,6 +117,7 @@ Este arquivo guia qualquer pessoa ou sessão (inclusive o Claude) que for contin
 
 ## 4. Concluído recentemente
 
+- **31/12/2026:** projeto Cloudflare Pages `novo-supertudo` apagado a pedido do usuário. Exclusão do banco Supabase e do repositório GitHub não concluída pelas ferramentas disponíveis; ver pendência 7.
 - **31/12/2026:** regra de revisão pela equipe (seis papéis) antes de qualquer modificação, prioridade a referências da Apple e do Google, e permissão para os papéis proporem melhorias nas regras. Incluída na seção 1 a pedido do usuário.
 - **30/12/2026 — Diretrizes de qualidade visual e navegação (aprovadas como regra permanente):** o usuário reforçou que todos os aplicativos devem ter acabamento profissional de nível sênior e evitar aparência genérica/de template de IA. Registrar pesquisa de referências reais antes de mudanças, sem copiar padrões cegamente; priorizar hierarquia, compactação adequada, alinhamento, consistência, acessibilidade e identidade própria. Para produtos: agrupar por categoria, usar apresentação compacta, nome em destaque, preço e quantidade próximos, marca/embalagem bem distribuídas e detalhes secundários recolhidos. No portal, mostrar resumo e expandir apenas o produto em edição. Para navegação: diferenciar “Voltar” contextual de “Ir para a Central” (ícone de casa), com destinos previsíveis e consistentes em todos os aplicativos. O usuário identificou no preview da Cotação que a apresentação atual dos produtos ainda está alta/desorganizada; portanto, essa parte não está aprovada e precisa ser redesenhada antes de produção. Nenhuma alteração de código foi feita nesta atualização; somente esta continuidade foi atualizada.
 
